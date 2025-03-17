@@ -49,35 +49,58 @@ class ImageDuplicateFinderApp:
             sys.exit(1)
 
     def setup_ui(self):
-        self.frame = Frame(self.root)
-        self.frame.pack(padx=10, pady=10)
+        # Frame principal pour contenir tous les widgets
+        self.main_frame = Frame(self.root)
+        self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
 
-        self.select_button = Button(self.frame, text="Select Image Folder", command=self.select_folder)
+        # Frame pour contenir les deux zones côte à côte en haut
+        self.top_frame = Frame(self.main_frame, bd=1, relief="solid")
+        self.top_frame.pack(side='top', fill='x', pady=5)
+
+        # Zone de gauche pour les boutons et la barre de progression
+        self.left_frame = Frame(self.top_frame, bd=1, relief="solid")
+        self.left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+
+        self.select_button = Button(self.left_frame, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
 
-        self.start_button = Button(self.frame, text="Start Finding Duplicates", command=self.start_finding_duplicates, state='disabled')
+        self.start_button = Button(self.left_frame, text="Start Finding Duplicates", command=self.start_finding_duplicates, state='disabled')
         self.start_button.pack(pady=5)
 
-        self.status_label = Label(self.frame, text="Status: Idle")
+        self.status_label = Label(self.left_frame, text="Status: Idle")
         self.status_label.pack(pady=5)
 
-        self.progress_bar = ttk.Progressbar(self.frame, maximum=100, length=300)
+        self.progress_bar = ttk.Progressbar(self.left_frame, maximum=100, length=300)
         self.progress_bar.pack(pady=5)
 
-        self.image_frame = Frame(self.root)
-        self.image_frame.pack(padx=10, pady=10)
+        # Zone de droite pour la description
+        self.right_frame = Frame(self.top_frame, bd=1, relief="solid")
+        self.right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
+
+        self.description_text = Text(self.right_frame, height=5, width=80, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
+        self.description_text.pack(fill='both', expand=True)
+        self.description_text.config(state='normal')
+        self.description_text.insert(END, "Bienvenue dans l'application Image Duplicate Finder!\n\n"
+                                          "Cette application vous permet de trouver et de gérer les images en double dans un dossier.\n"
+                                          "Sélectionnez un dossier contenant vos images, et l'application calculera les doublons en fonction d'un seuil de similarité.\n"
+                                          "Vous pouvez ensuite choisir de déplacer les doublons vers un dossier de sauvegarde.")
+        self.description_text.config(state='disabled')
+
+        # Frame pour les images, centré en dessous
+        self.image_frame = Frame(self.main_frame, bd=2, relief="groove")
+        self.image_frame.place(relx=0.5, rely=0.55, anchor="center")
 
         self.image_label1 = Label(self.image_frame)
-        self.image_label1.grid(row=0, column=0)
+        self.image_label1.grid(row=0, column=0, padx=10, pady=10)
 
         self.image_label2 = Label(self.image_frame)
-        self.image_label2.grid(row=0, column=1)
+        self.image_label2.grid(row=0, column=1, padx=10, pady=10)
 
         self.image_name_label1 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
-        self.image_name_label1.grid(row=1, column=0)
+        self.image_name_label1.grid(row=1, column=0, padx=10, pady=5)
 
         self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
-        self.image_name_label2.grid(row=1, column=1)
+        self.image_name_label2.grid(row=1, column=1, padx=10, pady=5)
 
         self.info_label = Label(self.image_frame, text="")
         self.info_label.grid(row=2, column=0, columnspan=2, pady=10)
@@ -91,9 +114,12 @@ class ImageDuplicateFinderApp:
         self.cancel_button = Button(self.image_frame, text="Cancel", command=self.cancel_operation, state='disabled')
         self.cancel_button.grid(row=4, column=0, columnspan=2, pady=10)
 
-        # Ajout du widget Text pour les logs
-        self.log_text = Text(self.root, height=10, state='disabled')
-        self.log_text.pack(padx=10, pady=10, fill='x')
+        # Frame dédiée pour les logs en bas avec une hauteur réduite
+        self.log_frame = Frame(self.main_frame, bd=1, relief="solid")
+        self.log_frame.pack(side='bottom', fill='x', pady=5)
+
+        self.log_text = Text(self.log_frame, height=5, state='disabled')
+        self.log_text.pack(padx=10, pady=5, fill='x')
 
         # Configuration des tags pour la couleur et le style
         self.log_text.tag_configure("normal", foreground="black")
