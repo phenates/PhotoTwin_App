@@ -34,14 +34,13 @@ check_libraries()
 
 import cv2
 import numpy as np
-import os
 import shutil
 import argparse
-from tkinter import Tk, Label, Button, filedialog, messagebox, simpledialog
+from tkinter import Tk, Label, Button, filedialog, messagebox, simpledialog, Toplevel
 from PIL import Image, ImageTk
 
 # Configuration des variables
-threshold = 10  # Seuil de similarité pour la distance de Hamming
+threshold = 15  # Seuil de similarité pour la distance de Hamming
 
 def calculate_image_hash(image_path):
     """Calculate the perceptual hash of an image."""
@@ -87,6 +86,8 @@ def find_and_delete_duplicates(image_folder):
                     distance = hamming_distance(image_hash, existing_hash)
                     print(f"Comparing {filename} with {existing_filename}: Hamming Distance = {distance}")
                     if distance <= threshold:
+                        
+
                         show_images(image_path, os.path.join(image_folder, existing_filename))
 
                         choice = display_choice_dialog(filename, existing_filename)
@@ -117,27 +118,44 @@ def find_and_delete_duplicates(image_folder):
     except Exception as e:
         print(f"Error processing images in folder: {e}")
 
+def stop(): # stop button to close the gui and should terminate the download function too
+    root.destroy()
+
+
 def show_images(image_path1, image_path2):
-    """Display two images side by side."""
-    root = Tk()
-    root.title("Compare Images")
+    """Display two images side by side with an Exit button."""
+    top_level = Toplevel()
+    top_level.title("Compare Images")
 
-    img1 = Image.open(image_path1)
-    img2 = Image.open(image_path2)
+    try:
+        img1 = Image.open(image_path1)
+        img2 = Image.open(image_path2)
+    except Exception as e:
+        print(f"Error opening images: {e}")
+        return
 
-    img1 = img1.resize((300, 300), Image.ANTIALIAS)
-    img2 = img2.resize((300, 300), Image.ANTIALIAS)
+    img1 = img1.resize((300, 300), Image.LANCZOS)
+    img2 = img2.resize((300, 300), Image.LANCZOS)
 
     img1_tk = ImageTk.PhotoImage(img1)
     img2_tk = ImageTk.PhotoImage(img2)
 
-    label1 = Label(root, image=img1_tk)
-    label2 = Label(root, image=img2_tk)
+    label1 = Label(top_level, image=img1_tk)
+    label2 = Label(top_level, image=img2_tk)
+
+    label1.image = img1_tk  # Keep a reference!
+    label2.image = img2_tk  # Keep a reference!
 
     label1.grid(row=0, column=0)
     label2.grid(row=0, column=1)
 
-    root.mainloop()
+    # Add an Exit button
+    exit_button = Button(top_level, text="Exit", command=top_level.destroy)
+    exit_button.grid(row=1, column=0, columnspan=2, pady=10)
+
+    # Wait for the window to be closed
+    top_level.wait_window()
+
 
 def display_choice_dialog(filename1, filename2):
     """Display a dialog to choose which file to move."""
@@ -145,10 +163,11 @@ def display_choice_dialog(filename1, filename2):
     return choice
 
 def select_folder():
-    """Select the image folder using a dialog."""
+    """Select the image folder using a dialog with the script's directory as the default."""
     root = Tk()
     root.withdraw()  # Hide the root window
-    folder_selected = filedialog.askdirectory()
+    script_directory = os.path.dirname(os.path.abspath(__file__))
+    folder_selected = filedialog.askdirectory(initialdir=script_directory)
     return folder_selected
 
 def main():
