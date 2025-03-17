@@ -65,6 +65,55 @@ def hamming_distance(hash1, hash2):
         print(f"Error calculating Hamming distance: {e}")
         return float('inf')  # Return a high value to indicate an error
 
+def show_images(image_path1, image_path2):
+    """Display two images side by side with buttons to choose which image to move."""
+    top_level = Toplevel()
+    top_level.title("Compare Images")
+
+    try:
+        img1 = Image.open(image_path1)
+        img2 = Image.open(image_path2)
+    except Exception as e:
+        print(f"Error opening images: {e}")
+        return None
+
+    img1 = img1.resize((300, 300), Image.LANCZOS)
+    img2 = img2.resize((300, 300), Image.LANCZOS)
+
+    img1_tk = ImageTk.PhotoImage(img1)
+    img2_tk = ImageTk.PhotoImage(img2)
+
+    label1 = Label(top_level, image=img1_tk)
+    label2 = Label(top_level, image=img2_tk)
+
+    label1.image = img1_tk  # Keep a reference!
+    label2.image = img2_tk  # Keep a reference!
+
+    label1.grid(row=0, column=0)
+    label2.grid(row=0, column=1)
+
+    # Variable to store the choice
+    choice = None
+
+    def set_choice(selected_image_path):
+        nonlocal choice
+        choice = selected_image_path
+        top_level.destroy()
+
+    # Add buttons to choose which image to move
+    button1 = Button(top_level, text="Move This Image", command=lambda: set_choice(image_path1))
+    button2 = Button(top_level, text="Move This Image", command=lambda: set_choice(image_path2))
+    exit_button = Button(top_level, text="Cancel", command=top_level.destroy)
+
+    button1.grid(row=1, column=0, pady=10)
+    button2.grid(row=1, column=1, pady=10)
+    exit_button.grid(row=2, column=0, columnspan=2, pady=10)
+
+    # Wait for the window to be closed
+    top_level.wait_window()
+
+    return choice
+
 def find_and_delete_duplicates(image_folder):
     """Find and move duplicate images to a backup folder."""
     backup_folder = os.path.join(image_folder, 'backup')  # Dossier de sauvegarde pour les duplicatas
@@ -86,21 +135,13 @@ def find_and_delete_duplicates(image_folder):
                     distance = hamming_distance(image_hash, existing_hash)
                     print(f"Comparing {filename} with {existing_filename}: Hamming Distance = {distance}")
                     if distance <= threshold:
-                        
+                        choice = show_images(image_path, os.path.join(image_folder, existing_filename))
 
-                        show_images(image_path, os.path.join(image_folder, existing_filename))
-
-                        choice = display_choice_dialog(filename, existing_filename)
-                        if choice == '0':
+                        if choice is None:
                             print("Operation canceled. No files will be moved.")
                             break
-                        elif choice == '1':
-                            file_to_move = image_path
-                        elif choice == '2':
-                            file_to_move = os.path.join(image_folder, existing_filename)
                         else:
-                            print("Invalid choice. Skipping these files.")
-                            continue
+                            file_to_move = choice
 
                         move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the backup folder?")
                         if move_confirmation:
@@ -117,44 +158,6 @@ def find_and_delete_duplicates(image_folder):
                     image_hashes[filename] = image_hash
     except Exception as e:
         print(f"Error processing images in folder: {e}")
-
-def stop(): # stop button to close the gui and should terminate the download function too
-    root.destroy()
-
-
-def show_images(image_path1, image_path2):
-    """Display two images side by side with an Exit button."""
-    top_level = Toplevel()
-    top_level.title("Compare Images")
-
-    try:
-        img1 = Image.open(image_path1)
-        img2 = Image.open(image_path2)
-    except Exception as e:
-        print(f"Error opening images: {e}")
-        return
-
-    img1 = img1.resize((300, 300), Image.LANCZOS)
-    img2 = img2.resize((300, 300), Image.LANCZOS)
-
-    img1_tk = ImageTk.PhotoImage(img1)
-    img2_tk = ImageTk.PhotoImage(img2)
-
-    label1 = Label(top_level, image=img1_tk)
-    label2 = Label(top_level, image=img2_tk)
-
-    label1.image = img1_tk  # Keep a reference!
-    label2.image = img2_tk  # Keep a reference!
-
-    label1.grid(row=0, column=0)
-    label2.grid(row=0, column=1)
-
-    # Add an Exit button
-    exit_button = Button(top_level, text="Exit", command=top_level.destroy)
-    exit_button.grid(row=1, column=0, columnspan=2, pady=10)
-
-    # Wait for the window to be closed
-    top_level.wait_window()
 
 
 def display_choice_dialog(filename1, filename2):
