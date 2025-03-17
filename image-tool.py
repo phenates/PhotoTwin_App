@@ -5,7 +5,7 @@ import shutil
 import argparse
 
 # Configuration des variables
-threshold = 10  # Seuil de similarité pour la distance de Hamming
+threshold = 15  # Seuil de similarité pour la distance de Hamming
 
 def calculate_image_hash(image_path):
     """Calculate the perceptual hash of an image."""
@@ -60,15 +60,27 @@ def find_and_delete_duplicates(image_folder):
                                 print(f"Error opening files: {e}")
                                 continue
 
-                            move_confirmation = input(f"Do you want to move the duplicate image: {filename} to the backup folder? (yes/no/y/n): ")
-                            if move_confirmation.lower() in ['yes', 'y']:
-                                try:
-                                    backup_path = os.path.join(backup_folder, filename)
-                                    print(f"Moving duplicate image to backup: {filename}")
-                                    shutil.move(image_path, backup_path)
-                                    duplicate = True
-                                except Exception as e:
-                                    print(f"Error moving file {filename} to backup: {e}")
+                        choice = input(f"Which file do you want to move to the backup folder?\n0: Cancel\n1: {filename}\n2: {existing_filename}\nEnter 0, 1, or 2: ")
+                        if choice == '0':
+                            print("Operation canceled. No files will be moved.")
+                            break
+                        elif choice == '1':
+                            file_to_move = image_path
+                        elif choice == '2':
+                            file_to_move = os.path.join(image_folder, existing_filename)
+                        else:
+                            print("Invalid choice. Skipping these files.")
+                            continue
+
+                        move_confirmation = input(f"Do you want to move the selected image to the backup folder? (yes/no/y/n): ")
+                        if move_confirmation.lower() in ['yes', 'y']:
+                            try:
+                                backup_path = os.path.join(backup_folder, os.path.basename(file_to_move))
+                                print(f"Moving duplicate image to backup: {os.path.basename(file_to_move)}")
+                                shutil.move(file_to_move, backup_path)
+                                duplicate = True
+                            except Exception as e:
+                                print(f"Error moving file {os.path.basename(file_to_move)} to backup: {e}")
                         break
 
                 if not duplicate:
