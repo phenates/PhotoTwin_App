@@ -3,17 +3,24 @@ import sys
 import shutil
 import cv2
 import numpy as np
-from tkinter import Tk, Label, Button, Toplevel, filedialog, messagebox, ttk
+from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar
 from PIL import Image, ImageTk
 
-class ImageDuplicateFinder:
-    def __init__(self, threshold=15):
-        self.threshold = threshold
+class ImageDuplicateFinderApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Image Duplicate Finder")
+        self.threshold = 15
         self.required_libraries = {
             "cv2": "opencv-python",
             "numpy": "numpy",
             "PIL": "Pillow"
         }
+        self.image_folder = ""
+        self.image_hashes = {}
+
+        self.check_libraries()
+        self.setup_ui()
 
     def check_libraries(self):
         missing_libraries = []
@@ -29,10 +36,51 @@ class ImageDuplicateFinder:
                 missing_libraries.append(package)
 
         if missing_libraries:
-            print(f"Les bibliothèques suivantes sont manquantes : {', '.join(missing_libraries)}")
-            print("Pour les installer, exécutez la commande suivante :")
-            print(f"pip install {' '.join(missing_libraries)}")
+            messagebox.showerror("Missing Libraries", f"Les bibliothèques suivantes sont manquantes : {', '.join(missing_libraries)}\nPour les installer, exécutez la commande suivante :\npip install {' '.join(missing_libraries)}")
             sys.exit(1)
+
+    def setup_ui(self):
+        self.frame = Frame(self.root)
+        self.frame.pack(padx=10, pady=10)
+
+        self.select_button = Button(self.frame, text="Select Image Folder", command=self.select_folder)
+        self.select_button.pack(pady=5)
+
+        self.start_button = Button(self.frame, text="Start Finding Duplicates", command=self.start_finding_duplicates, state='disabled')
+        self.start_button.pack(pady=5)
+
+        self.status_label = Label(self.frame, text="Status: Idle")
+        self.status_label.pack(pady=5)
+
+        self.progress_bar = ttk.Progressbar(self.frame, maximum=100, length=300)
+        self.progress_bar.pack(pady=5)
+
+        self.image_frame = Frame(self.root)
+        self.image_frame.pack(padx=10, pady=10)
+
+        self.image_label1 = Label(self.image_frame)
+        self.image_label1.grid(row=0, column=0)
+
+        self.image_label2 = Label(self.image_frame)
+        self.image_label2.grid(row=0, column=1)
+
+        self.info_label = Label(self.image_frame, text="")
+        self.info_label.grid(row=1, column=0, columnspan=2, pady=10)
+
+        self.choice_button1 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path1), state='disabled')
+        self.choice_button1.grid(row=2, column=0, pady=10)
+
+        self.choice_button2 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path2), state='disabled')
+        self.choice_button2.grid(row=2, column=1, pady=10)
+
+        self.cancel_button = Button(self.image_frame, text="Cancel", command=self.cancel_operation, state='disabled')
+        self.cancel_button.grid(row=3, column=0, columnspan=2, pady=10)
+
+    def select_folder(self):
+        self.image_folder = filedialog.askdirectory()
+        if self.image_folder:
+            self.status_label.config(text=f"Folder selected: {self.image_folder}")
+            self.start_button.config(state='normal')
 
     @staticmethod
     def calculate_image_hash(image_path):
@@ -58,8 +106,8 @@ class ImageDuplicateFinder:
             return float('inf')
 
     def show_images(self, image_path1, image_path2, distance):
-        top_level = Toplevel()
-        top_level.title("Compare Images")
+        self.current_image_path1 = image_path1
+        self.current_image_path2 = image_path2
 
         try:
             img1 = Image.open(image_path1)
@@ -68,77 +116,67 @@ class ImageDuplicateFinder:
             print(f"Error opening images: {e}")
             return None
 
-        img1 = img1.resize((300, 300), Image.LANCZOS)
-        img2 = img2.resize((300, 300), Image.LANCZOS)
+        img1 = img1.resize((400, 400), Image.LANCZOS)
+        img2 = img2.resize((400, 400), Image.LANCZOS)
 
-        img1_tk = ImageTk.PhotoImage(img1)
-        img2_tk = ImageTk.PhotoImage(img2)
+        self.img1_tk = ImageTk.PhotoImage(img1)
+        self.img2_tk = ImageTk.PhotoImage(img2)
 
-        label1 = Label(top_level, image=img1_tk)
-        label2 = Label(top_level, image=img2_tk)
+        self.image_label1.config(image=self.img1_tk)
+        self.image_label2.config(image=self.img2_tk)
 
-        label1.image = img1_tk
-        label2.image = img2_tk
+        self.info_label.config(text=f"Hamming Distance: {distance}")
 
-        label1.grid(row=0, column=0)
-        label2.grid(row=0, column=1)
+        self.choice_button1.config(state='normal')
+        self.choice_button2.config(state='normal')
+        self.cancel_button.config(state='normal')
 
-        info_label = Label(top_level, text=f"Hamming Distance: {distance}")
-        info_label.grid(row=2, column=0, columnspan=2, pady=10)
+        self.choice_var = BooleanVar()
+        self.root.wait_variable(self.choice_var)
 
-        choice = None
+        self.choice_button1.config(state='disabled')
+        self.choice_button2.config(state='disabled')
+        self.cancel_button.config(state='disabled')
 
-        def set_choice(selected_image_path):
-            nonlocal choice
-            choice = selected_image_path
-            top_level.destroy()
+        return self.choice
 
-        button1 = Button(top_level, text="Move This Image", command=lambda: set_choice(image_path1))
-        button2 = Button(top_level, text="Move This Image", command=lambda: set_choice(image_path2))
-        exit_button = Button(top_level, text="Cancel", command=top_level.destroy)
+    def set_choice(self, selected_image_path):
+        self.choice = selected_image_path
+        self.choice_var.set(True)
 
-        button1.grid(row=3, column=0, pady=10)
-        button2.grid(row=3, column=1, pady=10)
-        exit_button.grid(row=4, column=0, columnspan=2, pady=10)
+    def cancel_operation(self):
+        self.choice = None
+        self.choice_var.set(True)
 
-        top_level.wait_window()
-
-        return choice
-
-    def find_and_move_duplicates(self, image_folder):
-        backup_folder = os.path.join(image_folder, 'backup')
+    def find_and_move_duplicates(self):
+        backup_folder = os.path.join(self.image_folder, 'backup')
         os.makedirs(backup_folder, exist_ok=True)
 
-        image_hashes = {}
-        total_images = len([f for f in os.listdir(image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+        total_images = len([f for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+        self.progress_bar['maximum'] = total_images
         progress = 0
 
-        progress_window = Toplevel()
-        progress_window.title("Progress")
-        progress_label = Label(progress_window, text="Processing images...")
-        progress_label.pack()
-        progress_bar = ttk.Progressbar(progress_window, maximum=total_images, length=300)
-        progress_bar.pack()
-
         try:
-            for filename in os.listdir(image_folder):
+            for filename in os.listdir(self.image_folder):
                 if filename.lower().endswith(('.png', '.jpg', '.jpeg')):
-                    image_path = os.path.join(image_folder, filename)
+                    image_path = os.path.join(self.image_folder, filename)
                     image_hash = self.calculate_image_hash(image_path)
 
                     if image_hash is None:
                         continue
 
                     duplicate = False
-                    for existing_filename, existing_hash in image_hashes.items():
+                    for existing_filename, existing_hash in self.image_hashes.items():
                         distance = self.hamming_distance(image_hash, existing_hash)
                         print(f"Comparing {filename} with {existing_filename}: Hamming Distance = {distance}")
                         if distance <= self.threshold:
-                            choice = self.show_images(image_path, os.path.join(image_folder, existing_filename), distance)
+                            self.choice = None
+                            choice = self.show_images(image_path, os.path.join(self.image_folder, existing_filename), distance)
 
                             if choice is None:
-                                print("Operation canceled. No files will be moved.")
+                                self.status_label.config(text="Operation canceled. No files will be moved.")
                                 break
+                                # return
                             else:
                                 file_to_move = choice
 
@@ -155,31 +193,26 @@ class ImageDuplicateFinder:
                             break
 
                     if not duplicate:
-                        image_hashes[filename] = image_hash
+                        self.image_hashes[filename] = image_hash
 
                 progress += 1
-                progress_bar['value'] = progress
-                progress_window.update_idletasks()
+                self.progress_bar['value'] = progress
+                self.root.update_idletasks()
 
         except Exception as e:
             print(f"Error processing images in folder: {e}")
 
-        progress_window.destroy()
+        self.status_label.config(text="Duplicate search completed.")
 
-    @staticmethod
-    def select_folder():
-        root = Tk()
-        root.withdraw()
-        script_directory = os.path.dirname(os.path.abspath(__file__))
-        folder_selected = filedialog.askdirectory(initialdir=script_directory)
-        return folder_selected
+    def start_finding_duplicates(self):
+        self.status_label.config(text="Processing images...")
+        self.image_hashes = {}
+        self.find_and_move_duplicates()
 
 def main():
-    finder = ImageDuplicateFinder()
-    finder.check_libraries()
-    image_folder = finder.select_folder()
-    if image_folder:
-        finder.find_and_move_duplicates(image_folder)
+    root = Tk()
+    app = ImageDuplicateFinderApp(root)
+    root.mainloop()
 
 if __name__ == "__main__":
     main()
