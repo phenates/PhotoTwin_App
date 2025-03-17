@@ -3,7 +3,7 @@ import sys
 import shutil
 import cv2
 import numpy as np
-from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar
+from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar, Text, END, font
 from PIL import Image, ImageTk
 
 class ImageDuplicateFinderApp:
@@ -21,6 +21,15 @@ class ImageDuplicateFinderApp:
 
         self.check_libraries()
         self.setup_ui()
+        self.set_fullscreen()  # Appel de la méthode pour configurer le plein écran
+
+    def set_fullscreen(self):
+        # self.root.attributes('-fullscreen', True)
+        self.root.state('zoomed')
+        self.root.bind("<Escape>", self.exit_fullscreen)
+
+    def exit_fullscreen(self, event=None):
+        self.root.attributes('-fullscreen', False)
 
     def check_libraries(self):
         missing_libraries = []
@@ -64,17 +73,35 @@ class ImageDuplicateFinderApp:
         self.image_label2 = Label(self.image_frame)
         self.image_label2.grid(row=0, column=1)
 
+        self.image_name_label1 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
+        self.image_name_label1.grid(row=1, column=0)
+
+        self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
+        self.image_name_label2.grid(row=1, column=1)
+
         self.info_label = Label(self.image_frame, text="")
-        self.info_label.grid(row=1, column=0, columnspan=2, pady=10)
+        self.info_label.grid(row=2, column=0, columnspan=2, pady=10)
 
         self.choice_button1 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path1), state='disabled')
-        self.choice_button1.grid(row=2, column=0, pady=10)
+        self.choice_button1.grid(row=3, column=0, pady=10)
 
         self.choice_button2 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path2), state='disabled')
-        self.choice_button2.grid(row=2, column=1, pady=10)
+        self.choice_button2.grid(row=3, column=1, pady=10)
 
         self.cancel_button = Button(self.image_frame, text="Cancel", command=self.cancel_operation, state='disabled')
-        self.cancel_button.grid(row=3, column=0, columnspan=2, pady=10)
+        self.cancel_button.grid(row=4, column=0, columnspan=2, pady=10)
+
+        # Ajout du widget Text pour les logs
+        self.log_text = Text(self.root, height=10, state='disabled')
+        self.log_text.pack(padx=10, pady=10, fill='x')
+
+        # Configuration des tags pour la couleur et le style
+        self.log_text.tag_configure("normal", foreground="black")
+        self.log_text.tag_configure("image_name", foreground="blue", font=font.Font(weight="bold"))
+
+        # Redirection de la sortie standard vers le widget Text
+        sys.stdout = self.TextRedirector(self.log_text, "stdout")
+        sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
     def select_folder(self):
         self.image_folder = filedialog.askdirectory()
@@ -124,6 +151,10 @@ class ImageDuplicateFinderApp:
 
         self.image_label1.config(image=self.img1_tk)
         self.image_label2.config(image=self.img2_tk)
+
+        # Mettre à jour les labels avec les noms des images
+        self.image_name_label1.config(text=os.path.basename(image_path1))
+        self.image_name_label2.config(text=os.path.basename(image_path2))
 
         self.info_label.config(text=f"Hamming Distance: {distance}")
 
@@ -208,6 +239,37 @@ class ImageDuplicateFinderApp:
         self.status_label.config(text="Processing images...")
         self.image_hashes = {}
         self.find_and_move_duplicates()
+
+    class TextRedirector:
+        def __init__(self, widget, tag="stdout"):
+            self.widget = widget
+            self.tag = tag
+
+        def write(self, str):
+            self.widget.config(state='normal')
+            # Utilisation des tags pour colorer et mettre en gras le texte
+            if "Comparing" in str:
+                parts = str.split("Comparing")
+                self.widget.insert(END, parts[0], (self.tag,))
+                self.widget.insert(END, "Comparing", (self.tag,))
+                image_names_part = parts[1].split(": Hamming Distance")[0]
+                image_names = image_names_part.split(" with ")
+                self.widget.insert(END, image_names[0], ("image_name",))
+                self.widget.insert(END, " with ", (self.tag,))
+                self.widget.insert(END, image_names[1], ("image_name",))
+                self.widget.insert(END, ": Hamming Distance", (self.tag,))
+                self.widget.insert(END, parts[1].split(": Hamming Distance")[1], (self.tag,))
+            elif "Moving duplicate image" in str:
+                parts = str.split("Moving duplicate image to backup: ")
+                self.widget.insert(END, parts[0], (self.tag,))
+                self.widget.insert(END, parts[1], ("image_name",))
+            else:
+                self.widget.insert(END, str, (self.tag,))
+            self.widget.see(END)
+            self.widget.config(state='disabled')
+
+        def flush(self):
+            pass
 
 def main():
     root = Tk()
