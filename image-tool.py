@@ -114,7 +114,7 @@ def show_images(image_path1, image_path2):
 
     return choice
 
-def find_and_delete_duplicates(image_folder):
+def find_and_move_duplicates(image_folder):
     """Find and move duplicate images to a backup folder."""
     backup_folder = os.path.join(image_folder, 'backup')  # Dossier de sauvegarde pour les duplicatas
     os.makedirs(backup_folder, exist_ok=True)
@@ -143,15 +143,16 @@ def find_and_delete_duplicates(image_folder):
                         else:
                             file_to_move = choice
 
-                        move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the backup folder?")
-                        if move_confirmation:
-                            try:
-                                backup_path = os.path.join(backup_folder, os.path.basename(file_to_move))
-                                print(f"Moving duplicate image to backup: {os.path.basename(file_to_move)}")
-                                shutil.move(file_to_move, backup_path)
-                                duplicate = True
-                            except Exception as e:
-                                print(f"Error moving file {os.path.basename(file_to_move)} to backup: {e}")
+                        # move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the backup folder?")
+                        # if move_confirmation:
+                        try:
+                            backup_path = os.path.join(backup_folder, os.path.basename(file_to_move))
+                            print(f"Moving duplicate image to backup: {os.path.basename(file_to_move)}")
+                            shutil.move(file_to_move, backup_path)
+                            duplicate = True
+                        except Exception as e:
+                            print(f"Error moving file {os.path.basename(file_to_move)} to backup: {e}")
+                        
                         break
 
                 if not duplicate:
@@ -176,7 +177,7 @@ def select_folder():
 def main():
     image_folder = select_folder()
     if image_folder:
-        find_and_delete_duplicates(image_folder)
+        find_and_move_duplicates(image_folder)
 
 if __name__ == "__main__":
     main()
