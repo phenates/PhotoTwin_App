@@ -1,11 +1,47 @@
+import os
+import sys
+import subprocess
+
+# Liste des bibliothèques nécessaires
+required_libraries = {
+    "cv2": "opencv-python",
+    "numpy": "numpy",
+    "PIL": "Pillow"
+}
+
+def check_libraries():
+    """Vérifie si les bibliothèques nécessaires sont installées et propose de les installer si elles sont manquantes."""
+    missing_libraries = []
+    for library, package in required_libraries.items():
+        try:
+            if library == "cv2":
+                import cv2
+            elif library == "numpy":
+                import numpy
+            elif library == "PIL":
+                from PIL import Image
+        except ImportError:
+            missing_libraries.append(package)
+
+    if missing_libraries:
+        print(f"Les bibliothèques suivantes sont manquantes : {', '.join(missing_libraries)}")
+        print("Pour les installer, exécutez la commande suivante :")
+        print(f"pip install {' '.join(missing_libraries)}")
+        sys.exit(1)
+
+# Vérification des bibliothèques
+check_libraries()
+
 import cv2
 import numpy as np
 import os
 import shutil
 import argparse
+from tkinter import Tk, Label, Button, filedialog, messagebox, simpledialog
+from PIL import Image, ImageTk
 
 # Configuration des variables
-threshold = 15  # Seuil de similarité pour la distance de Hamming
+threshold = 10  # Seuil de similarité pour la distance de Hamming
 
 def calculate_image_hash(image_path):
     """Calculate the perceptual hash of an image."""
@@ -51,16 +87,9 @@ def find_and_delete_duplicates(image_folder):
                     distance = hamming_distance(image_hash, existing_hash)
                     print(f"Comparing {filename} with {existing_filename}: Hamming Distance = {distance}")
                     if distance <= threshold:
-                        confirmation = input(f"The images {filename} and {existing_filename} are similar. Do you want to open them? (yes/no/y/n): ")
-                        if confirmation.lower() in ['yes', 'y']:
-                            try:
-                                os.startfile(image_path)  # Ouvre l'image actuelle
-                                os.startfile(os.path.join(image_folder, existing_filename))  # Ouvre l'image existante
-                            except Exception as e:
-                                print(f"Error opening files: {e}")
-                                continue
+                        show_images(image_path, os.path.join(image_folder, existing_filename))
 
-                        choice = input(f"Which file do you want to move to the backup folder?\n0: Cancel\n1: {filename}\n2: {existing_filename}\nEnter 0, 1, or 2: ")
+                        choice = display_choice_dialog(filename, existing_filename)
                         if choice == '0':
                             print("Operation canceled. No files will be moved.")
                             break
@@ -72,8 +101,8 @@ def find_and_delete_duplicates(image_folder):
                             print("Invalid choice. Skipping these files.")
                             continue
 
-                        move_confirmation = input(f"Do you want to move the selected image to the backup folder? (yes/no/y/n): ")
-                        if move_confirmation.lower() in ['yes', 'y']:
+                        move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the backup folder?")
+                        if move_confirmation:
                             try:
                                 backup_path = os.path.join(backup_folder, os.path.basename(file_to_move))
                                 print(f"Moving duplicate image to backup: {os.path.basename(file_to_move)}")
@@ -88,12 +117,44 @@ def find_and_delete_duplicates(image_folder):
     except Exception as e:
         print(f"Error processing images in folder: {e}")
 
-def main():
-    parser = argparse.ArgumentParser(description="Find and move duplicate images.")
-    parser.add_argument("image_folder", type=str, help="Path to the folder containing images.")
-    args = parser.parse_args()
+def show_images(image_path1, image_path2):
+    """Display two images side by side."""
+    root = Tk()
+    root.title("Compare Images")
 
-    find_and_delete_duplicates(args.image_folder)
+    img1 = Image.open(image_path1)
+    img2 = Image.open(image_path2)
+
+    img1 = img1.resize((300, 300), Image.ANTIALIAS)
+    img2 = img2.resize((300, 300), Image.ANTIALIAS)
+
+    img1_tk = ImageTk.PhotoImage(img1)
+    img2_tk = ImageTk.PhotoImage(img2)
+
+    label1 = Label(root, image=img1_tk)
+    label2 = Label(root, image=img2_tk)
+
+    label1.grid(row=0, column=0)
+    label2.grid(row=0, column=1)
+
+    root.mainloop()
+
+def display_choice_dialog(filename1, filename2):
+    """Display a dialog to choose which file to move."""
+    choice = simpledialog.askstring("Input", f"Which file do you want to move to the backup folder?\n0: Cancel\n1: {filename1}\n2: {filename2}\nEnter 0, 1, or 2: ")
+    return choice
+
+def select_folder():
+    """Select the image folder using a dialog."""
+    root = Tk()
+    root.withdraw()  # Hide the root window
+    folder_selected = filedialog.askdirectory()
+    return folder_selected
+
+def main():
+    image_folder = select_folder()
+    if image_folder:
+        find_and_delete_duplicates(image_folder)
 
 if __name__ == "__main__":
     main()
