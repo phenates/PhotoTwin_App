@@ -3,13 +3,13 @@ import sys
 import shutil
 import cv2
 import numpy as np
-from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar, Text, END, font
+from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry
 from PIL import Image, ImageTk
 
-class ImageDuplicateFinderApp:
+class SimilarImageFinderApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Image Duplicate Finder")
+        self.root.title("Image Similar Finder")
         self.threshold = 15
         self.required_libraries = {
             "cv2": "opencv-python",
@@ -73,6 +73,14 @@ class ImageDuplicateFinderApp:
         self.progress_bar = ttk.Progressbar(self.left_frame, maximum=100, length=300)
         self.progress_bar.pack(pady=5)
 
+        # Ajout du champ de saisie pour le seuil
+        self.threshold_label = Label(self.left_frame, text="Threshold:")
+        self.threshold_label.pack(pady=5)
+
+        self.threshold_entry = Entry(self.left_frame)
+        self.threshold_entry.insert(0, str(self.threshold))
+        self.threshold_entry.pack(pady=5)
+
         # Zone de droite pour la description
         self.right_frame = Frame(self.top_frame, bd=1, relief="solid")
         self.right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
@@ -94,25 +102,27 @@ class ImageDuplicateFinderApp:
         self.image_label1.grid(row=0, column=0, padx=10, pady=10)
 
         self.image_label2 = Label(self.image_frame)
-        self.image_label2.grid(row=0, column=1, padx=10, pady=10)
+        self.image_label2.grid(row=0, column=2, padx=10, pady=10)
 
         self.image_name_label1 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
         self.image_name_label1.grid(row=1, column=0, padx=10, pady=5)
 
-        self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
-        self.image_name_label2.grid(row=1, column=1, padx=10, pady=5)
-
         self.info_label = Label(self.image_frame, text="")
-        self.info_label.grid(row=2, column=0, columnspan=2, pady=10)
+        self.info_label.grid(row=1, column=0, columnspan=3, pady=10)
+
+        self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
+        self.image_name_label2.grid(row=1, column=2, padx=10, pady=5)
+
+        
 
         self.choice_button1 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path1), state='disabled')
-        self.choice_button1.grid(row=3, column=0, pady=10)
-
-        self.choice_button2 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path2), state='disabled')
-        self.choice_button2.grid(row=3, column=1, pady=10)
+        self.choice_button1.grid(row=2, column=0, pady=10)
 
         self.cancel_button = Button(self.image_frame, text="Cancel", command=self.cancel_operation, state='disabled')
-        self.cancel_button.grid(row=4, column=0, columnspan=2, pady=10)
+        self.cancel_button.grid(row=2, column=1, pady=10)
+
+        self.choice_button2 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path2), state='disabled')
+        self.choice_button2.grid(row=2, column=2, pady=10)
 
         # Frame dédiée pour les logs en bas avec une hauteur réduite
         self.log_frame = Frame(self.main_frame, bd=1, relief="solid")
@@ -206,6 +216,13 @@ class ImageDuplicateFinderApp:
         self.choice_var.set(True)
 
     def find_and_move_duplicates(self):
+        # Mettre à jour le seuil avec la valeur saisie par l'utilisateur
+        try:
+            self.threshold = int(self.threshold_entry.get())
+        except ValueError:
+            messagebox.showerror("Invalid Threshold", "Please enter a valid integer for the threshold.")
+            return
+
         backup_folder = os.path.join(self.image_folder, 'backup')
         os.makedirs(backup_folder, exist_ok=True)
 
@@ -299,7 +316,7 @@ class ImageDuplicateFinderApp:
 
 def main():
     root = Tk()
-    app = ImageDuplicateFinderApp(root)
+    app = SimilarImageFinderApp(root)
     root.mainloop()
 
 if __name__ == "__main__":
