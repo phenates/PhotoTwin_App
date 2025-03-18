@@ -70,8 +70,7 @@ class PhotoTwinApp:
 
         print(f"""
             !!! Welcome to the PhotoTwin application !!!\n
-            PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
-            The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
+            PhotoTwin is designed to help users identify and manage similar images within a given folder. The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
             Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
             You can then choose to move one of the displayed images to an archive folder (archive_PhotoTwin), or skip to the next similarity detection.""")
 
