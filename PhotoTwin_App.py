@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PhotoTwinApp v 0.2
+PhotoTwinApp v0.2
 
-Description:
-This script is a application that allows finding similar images (similar scene) in a given folder.
-It uses image hashes to compare images and moves selected similar image to a archive folder.
+PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder. By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
 
-Features:
-- Select an image folder via a graphical interface.
-- Calculate image hashes for comparison.
-- Display similar images and ask the user to choose which one to move.
-- Move similar images to a archive_PhotoTwin folder.
+Key Features:
+- Graphical Interface: Easily select the image folder through an intuitive interface.
+- Similarity Detection: Utilizes image hashes and a similarity score to compare images.
+- Visualization and Choice: Displays similar images side by side for informed decision-making.
+- Automated Archiving: Moves selected images to an archive folder for better organization.
+- Customization: Adjust the similarity threshold according to your needs.
 
 Dependencies:
 - OpenCV (cv2)
@@ -36,7 +35,7 @@ class PhotoTwinApp:
 
     Attributes:
         root (Tk): The main window of the application.
-        threshold (int): The similarity threshold for detecting similar images.
+        threshold (float): The similarity threshold for detecting similar images, in percentage.
         hash_size (int): The size for resizing images before hashing.
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
@@ -52,7 +51,7 @@ class PhotoTwinApp:
         """
         self.root = root
         self.root.title("PhotoTwin App")
-        self.threshold = 15
+        self.threshold = 95.0  # Adjusted threshold for normalized similarity score in percentage
         self.hash_size = 8  # Default resolution size
         self.required_libraries = {
             "cv2": "opencv-python",
@@ -68,9 +67,10 @@ class PhotoTwinApp:
 
         print(f"""
             Welcome to the PhotoTwin application!\n
-            This application allows you to find and manage similar images in a folder.
-            Select a folder containing your images, and the application will calculate duplicates based on a similarity threshold.
-            You can then choose to move the witch similar image to move in a archive_PhotoTwin folder.""")
+            PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
+            The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
+            Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
+            You can then choose to move one of the displayed images to an archive folder (archive_PhotoTwin), or skip to the next similarity detection.""")
 
     def set_fullscreen(self):
         """
@@ -141,7 +141,7 @@ class PhotoTwinApp:
         self.top_middle_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Settings")
         self.top_middle_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
 
-        self.threshold_label = Label(self.top_middle_frame, text="Threshold:")
+        self.threshold_label = Label(self.top_middle_frame, text="Threshold (%):")
         self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
 
         self.threshold_entry = Entry(self.top_middle_frame)
@@ -245,31 +245,36 @@ class PhotoTwinApp:
             return None
 
     @staticmethod
-    def hamming_distance(hash1, hash2):
+    def calculate_similarity_score(hash1, hash2):
         """
-        Calculates the Hamming distance between two image hashes.
+        Calculates the similarity score between two image hashes.
 
         Args:
             hash1 (np.ndarray): The first hash.
             hash2 (np.ndarray): The second hash.
 
         Returns:
-            int: The Hamming distance.
+            float: The normalized similarity score between 0 and 100 (percentage).
         """
         try:
-            return np.count_nonzero(hash1 != hash2)
+            # Calculate the number of identical bits
+            identical_bits = np.count_nonzero(hash1 == hash2)
+            # Normalize the score by dividing by the total number of bits and convert to percentage
+            total_bits = hash1.size
+            similarity_score = (identical_bits / total_bits) * 100
+            return similarity_score
         except Exception as e:
-            print(f"Error calculating Hamming distance: {e}")
-            return float('inf')
+            print(f"Error calculating similarity score: {e}")
+            return 0.0
 
-    def show_images(self, image_path1, image_path2, distance):
+    def show_images(self, image_path1, image_path2, similarity_score):
         """
-        Displays two images side by side with their Hamming distance.
+        Displays two images side by side with their similarity score.
 
         Args:
             image_path1 (str): The path to the first image.
             image_path2 (str): The path to the second image.
-            distance (int): The Hamming distance between the two images.
+            similarity_score (float): The similarity score between the two images, in percentage.
 
         Returns:
             str: The path of the selected image to be archived.
@@ -297,7 +302,7 @@ class PhotoTwinApp:
         self.image_name_label1.config(text=os.path.basename(image_path1))
         self.image_name_label2.config(text=os.path.basename(image_path2))
 
-        self.info_label.config(text=f"Hamming Distance: {distance}")
+        self.info_label.config(text=f"Similarity Score: {similarity_score:.2f}%")
 
         self.archive_button1.config(state='normal')
         self.archive_button2.config(state='normal')
@@ -335,10 +340,10 @@ class PhotoTwinApp:
         """
         # Update the threshold and hash size with the user-entered values
         try:
-            self.threshold = int(self.threshold_entry.get())
+            self.threshold = float(self.threshold_entry.get())
             self.hash_size = int(self.hash_size_entry.get())
         except ValueError:
-            messagebox.showerror("Invalid Input", "Please enter valid integers for the threshold and hash size.")
+            messagebox.showerror("Invalid Input", "Please enter valid numbers for the threshold and hash size.")
             return
 
         archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
@@ -359,16 +364,15 @@ class PhotoTwinApp:
 
                     duplicate = False
                     for existing_filename, existing_hash in self.image_hashes.items():
-                        distance = self.hamming_distance(image_hash, existing_hash)
-                        print(f"Comparing {filename} with {existing_filename}: Hamming Distance = {distance}")
-                        if distance <= self.threshold:
+                        similarity_score = self.calculate_similarity_score(image_hash, existing_hash)
+                        print(f"Comparing {filename} with {existing_filename}: Similarity Score = {similarity_score:.2f}%")
+                        if similarity_score >= self.threshold:
                             self.choice = None
-                            choice = self.show_images(image_path, os.path.join(self.image_folder, existing_filename), distance)
+                            choice = self.show_images(image_path, os.path.join(self.image_folder, existing_filename), similarity_score)
 
                             if choice is None:
                                 self.status_label.config(text="Operation skipped. No files will be moved.")
                                 break
-                                # return
                             else:
                                 file_to_move = choice
 
@@ -437,13 +441,13 @@ class PhotoTwinApp:
                 parts = str.split("Comparing")
                 self.widget.insert(END, parts[0], (self.tag,))
                 self.widget.insert(END, "Comparing", (self.tag,))
-                image_names_part = parts[1].split(": Hamming Distance")[0]
+                image_names_part = parts[1].split(": Similarity Score")[0]
                 image_names = image_names_part.split(" with ")
                 self.widget.insert(END, image_names[0], ("image_name",))
                 self.widget.insert(END, " with ", (self.tag,))
                 self.widget.insert(END, image_names[1], ("image_name",))
-                self.widget.insert(END, ": Hamming Distance", (self.tag,))
-                self.widget.insert(END, parts[1].split(": Hamming Distance")[1], (self.tag,))
+                self.widget.insert(END, ": Similarity Score", (self.tag,))
+                self.widget.insert(END, parts[1].split(": Similarity Score")[1], (self.tag,))
             elif "Moving duplicate image" in str:
                 parts = str.split("Moving duplicate image to archive_PhotoTwin: ")
                 self.widget.insert(END, parts[0], (self.tag,))
