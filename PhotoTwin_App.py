@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-SimilarImageFinderApp v 0.2
+PhotoTwinApp v 0.2
 
 Description:
 This script is a PyQt5 application that allows finding similar images in a given folder.
@@ -30,9 +30,9 @@ import numpy as np
 from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry
 from PIL import Image, ImageTk
 
-class SimilarImageFinderApp:
+class PhotoTwinApp:
     """
-    Main class for the SimilarImageFinderApp application.
+    Main class for the PhotoTwinApp application.
 
     Attributes:
         root (Tk): The main window of the application.
@@ -445,7 +445,7 @@ def main():
     Main entry point of the application.
     """
     root = Tk()
-    app = SimilarImageFinderApp(root)
+    app = PhotoTwinApp(root)
     root.mainloop()
 
 if __name__ == "__main__":
