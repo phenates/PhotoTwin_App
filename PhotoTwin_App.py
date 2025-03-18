@@ -27,7 +27,7 @@ import sys
 import shutil
 import cv2
 import numpy as np
-from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry
+from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
 from PIL import Image, ImageTk
 import subprocess
 
@@ -69,7 +69,7 @@ class PhotoTwinApp:
         self.set_fullscreen()  # Call the method to set fullscreen
 
         print(f"""
-            Welcome to the PhotoTwin application!\n
+            !!! Welcome to the PhotoTwin application !!!\n
             PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
             The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
             Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
@@ -134,7 +134,7 @@ class PhotoTwinApp:
         self.folder_path_label = Label(self.top_left_frame, text="No folder selected")
         self.folder_path_label.pack(pady=5)
 
-        self.start_button = Button(self.top_left_frame, text="Start Finding Duplicates", command=self.start_finding_process, state='disabled')
+        self.start_button = Button(self.top_left_frame, text="Start Finding Similarity", command=self.start_finding_process, state='disabled')
         self.start_button.pack(pady=5)
 
         self.status_label = Label(self.top_left_frame, text="Status: Idle")
@@ -234,6 +234,8 @@ class PhotoTwinApp:
         style = ttk.Style()
         style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
         self.progress_bar.config(style="TProgressbar")
+
+    
 
     def select_folder(self):
         """
