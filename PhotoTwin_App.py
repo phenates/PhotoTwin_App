@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PhotoTwinApp v0.2
+PhotoTwinApp v0.3
 
 PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder. By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
 
