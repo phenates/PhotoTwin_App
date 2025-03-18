@@ -30,6 +30,8 @@ import numpy as np
 from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
 from PIL import Image, ImageTk
 import subprocess
+from multiprocessing import Pool, Manager
+import imagehash
 
 class PhotoTwinApp:
     """
@@ -42,6 +44,7 @@ class PhotoTwinApp:
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
         image_hashes (dict): A dictionary to store image hashes.
+        hash_cache (dict): A dictionary to cache image hashes.
     """
 
     def __init__(self, root):
@@ -63,22 +66,35 @@ class PhotoTwinApp:
         }
         self.image_folder = ""
         self.image_hashes = {}
+        self.hash_cache = Manager().dict()  # Use Manager dict for shared state
 
         self.check_libraries()
         self.setup_ui()
         self.set_fullscreen()  # Call the method to set fullscreen
 
+        # Add a cleanup function when the window is closed
+        self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+
         print(f"""
             !!! Welcome to the PhotoTwin application !!!\n
-            PhotoTwin is designed to help users identify and manage similar images within a given folder. The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
+            PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
+            The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
             Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
             You can then choose to move one of the displayed images to an archive folder (archive_PhotoTwin), or skip to the next similarity detection.""")
+
+    def on_closing(self):
+        """
+        Perform cleanup operations when the window is closed.
+        """
+        print("Cleaning up resources...")
+        self.hash_cache.clear()  # Clear the shared hash cache
+        self.image_hashes.clear()  # Clear the image hashes dictionary
+        self.root.destroy()  # Destroy the main window
 
     def set_fullscreen(self):
         """
         Configures the window to fullscreen mode.
         """
-        # self.root.attributes('-fullscreen', True)
         self.root.state('zoomed')
         self.root.bind("<Escape>", self.exit_fullscreen)
 
@@ -234,8 +250,6 @@ class PhotoTwinApp:
         style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
         self.progress_bar.config(style="TProgressbar")
 
-    
-
     def select_folder(self):
         """
         Opens a dialog to select the folder containing images.
@@ -245,28 +259,26 @@ class PhotoTwinApp:
             self.folder_path_label.config(text=f"Folder selected: {self.image_folder}")
             self.start_button.config(state='normal')
 
-    def calculate_image_hash(self, image_path):
+    @staticmethod
+    def calculate_image_hash(image_path, hash_size):
         """
         Calculates the hash of a given image.
 
         Args:
             image_path (str): The path to the image.
+            hash_size (int): The size for resizing images before hashing.
 
         Returns:
-            np.ndarray: The hash of the image.
+            imagehash.ImageHash: The hash of the image.
         """
         try:
-            image = cv2.imread(image_path)
-            if image is None:
-                raise ValueError(f"Unable to read image at {image_path}")
-            resized = cv2.resize(image, (self.hash_size, self.hash_size), interpolation=cv2.INTER_AREA)
-            gray_image = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
-            avg = gray_image.mean()
-            binary_image = 1 * (gray_image > avg)
-            return binary_image
+            image = Image.open(image_path)
+            image = image.resize((hash_size, hash_size), Image.LANCZOS)
+            image_hash = imagehash.phash(image)
+            return image_path, image_hash
         except Exception as e:
             print(f"Error processing image {image_path}: {e}")
-            return None
+            return image_path, None
 
     @staticmethod
     def calculate_similarity_score(hash1, hash2):
@@ -274,22 +286,31 @@ class PhotoTwinApp:
         Calculates the similarity score between two image hashes.
 
         Args:
-            hash1 (np.ndarray): The first hash.
-            hash2 (np.ndarray): The second hash.
+            hash1 (imagehash.ImageHash): The first hash.
+            hash2 (imagehash.ImageHash): The second hash.
 
         Returns:
             float: The normalized similarity score between 0 and 100 (percentage).
         """
         try:
-            # Calculate the number of identical bits
-            identical_bits = np.count_nonzero(hash1 == hash2)
-            # Normalize the score by dividing by the total number of bits and convert to percentage
-            total_bits = hash1.size
-            similarity_score = (identical_bits / total_bits) * 100
-            return similarity_score
+            return 100 - ((hash1 - hash2) / len(hash1.hash) ** 2) * 100
         except Exception as e:
             print(f"Error calculating similarity score: {e}")
             return 0.0
+
+    def process_images_in_parallel(self, image_paths):
+        """
+        Processes images in parallel to calculate their hashes.
+
+        Args:
+            image_paths (list): List of image paths.
+
+        Returns:
+            dict: A dictionary of image paths and their hashes.
+        """
+        with Pool() as pool:
+            hashes = pool.starmap(self.calculate_image_hash, [(path, self.hash_size) for path in image_paths])
+        return dict(hashes)
 
     def show_images(self, image_path1, image_path2, similarity_score):
         """
@@ -389,27 +410,37 @@ class PhotoTwinApp:
         archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
         os.makedirs(archive_folder, exist_ok=True)
 
-        total_images = len([f for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+        image_paths = [os.path.join(self.image_folder, f) for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+        total_images = len(image_paths)
         self.progress_bar.config(mode='determinate', maximum=total_images)
         self.progress_bar.stop()
         progress = 0
 
         try:
-            for filename in os.listdir(self.image_folder):
+            self.image_hashes = self.process_images_in_parallel(image_paths)
+            compared_pairs = set()
+
+            for i, filename in enumerate(image_paths):
                 if filename.lower().endswith(('.png', '.jpg', '.jpeg')):
-                    image_path = os.path.join(self.image_folder, filename)
-                    image_hash = self.calculate_image_hash(image_path)
+                    image_hash = self.image_hashes.get(filename)
 
                     if image_hash is None:
                         continue
 
                     duplicate = False
-                    for existing_filename, existing_hash in self.image_hashes.items():
+                    for j, existing_filename in enumerate(image_paths):
+                        if i >= j:
+                            continue
+                        if (filename, existing_filename) in compared_pairs or (existing_filename, filename) in compared_pairs:
+                            continue
+
+                        compared_pairs.add((filename, existing_filename))
+                        existing_hash = self.image_hashes.get(existing_filename)
                         similarity_score = self.calculate_similarity_score(image_hash, existing_hash)
                         print(f"Comparing {filename} with {existing_filename}: Similarity Score = {similarity_score:.2f}%")
                         if similarity_score >= self.threshold:
                             self.choice = None
-                            choice = self.show_images(image_path, os.path.join(self.image_folder, existing_filename), similarity_score)
+                            choice = self.show_images(filename, existing_filename, similarity_score)
 
                             if choice is None:
                                 self.status_label.config(text="Operation skipped. No files will be moved.")
@@ -443,6 +474,7 @@ class PhotoTwinApp:
             print(f"Error processing images in folder: {e}")
 
         self.status_label.config(text="Similarity search completed.")
+
 
     def start_finding_process(self):
         """
@@ -487,15 +519,20 @@ class PhotoTwinApp:
                 self.widget.insert(END, "Comparing", (self.tag,))
                 image_names_part = parts[1].split(": Similarity Score")[0]
                 image_names = image_names_part.split(" with ")
-                self.widget.insert(END, image_names[0], ("image_name",))
+                # Extract only the file names
+                image_name1 = os.path.basename(image_names[0])
+                image_name2 = os.path.basename(image_names[1])
+                self.widget.insert(END, image_name1, ("image_name",))
                 self.widget.insert(END, " with ", (self.tag,))
-                self.widget.insert(END, image_names[1], ("image_name",))
+                self.widget.insert(END, image_name2, ("image_name",))
                 self.widget.insert(END, ": Similarity Score", (self.tag,))
                 self.widget.insert(END, parts[1].split(": Similarity Score")[1], (self.tag,))
             elif "Moving duplicate image" in str:
                 parts = str.split("Moving duplicate image to archive_PhotoTwin: ")
                 self.widget.insert(END, parts[0], (self.tag,))
-                self.widget.insert(END, parts[1], ("image_name",))
+                # Extract only the file name
+                image_name = os.path.basename(parts[1])
+                self.widget.insert(END, image_name, ("image_name",))
             else:
                 self.widget.insert(END, str, (self.tag,))
             self.widget.see(END)
@@ -506,6 +543,7 @@ class PhotoTwinApp:
             Flushes the text redirector buffer.
             """
             pass
+
 
 def main():
     """
