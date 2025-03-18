@@ -1,26 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-PhotoTwinApp v0.3
-
-PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder. By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
-
-Key Features:
-- Graphical Interface: Easily select the image folder through an intuitive interface.
-- Similarity Detection: Utilizes image hashes and a similarity score to compare images.
-- Visualization and Choice: Displays similar images side by side for informed decision-making.
-- Automated Archiving: Moves selected images to an archive folder for better organization.
-- Customization: Adjust the similarity threshold according to your needs.
-
-Dependencies:
-- OpenCV (cv2)
-- NumPy
-- Pillow
-
-@author: phenates
-License: [License type, if applicable]
-"""
-
 import os
 import sys
 import shutil
@@ -28,6 +5,7 @@ import cv2
 import numpy as np
 from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry
 from PIL import Image, ImageTk
+import subprocess
 
 class PhotoTwinApp:
     """
@@ -198,6 +176,10 @@ class PhotoTwinApp:
         self.archive_button2 = Button(self.image_frame, text="Archive Image", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
         self.archive_button2.grid(row=2, column=2, pady=10)
 
+        # Add button to open images
+        self.open_button = Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
+        self.open_button.grid(row=3, column=0, columnspan=3, pady=10)
+
        # Bottom Frame: contain status label and progress bar
         self.bottom_frame = Frame(self.main_frame, bd=1, relief="solid")
         self.bottom_frame.pack(side='bottom', fill='x', pady=5)
@@ -307,6 +289,7 @@ class PhotoTwinApp:
         self.archive_button1.config(state='normal')
         self.archive_button2.config(state='normal')
         self.skip_button.config(state='normal')
+        self.open_button.config(state='normal')
 
         self.choice_var = BooleanVar()
         self.root.wait_variable(self.choice_var)
@@ -314,6 +297,7 @@ class PhotoTwinApp:
         self.archive_button1.config(state='disabled')
         self.archive_button2.config(state='disabled')
         self.skip_button.config(state='disabled')
+        self.open_button.config(state='disabled')
 
         return self.choice
 
@@ -333,6 +317,18 @@ class PhotoTwinApp:
         """
         self.choice = None
         self.choice_var.set(True)
+
+    def open_images(self):
+        """
+        Opens the compared images using the default OS program.
+        """
+        if sys.platform == "win32":
+            os.startfile(self.current_image_path1)
+            os.startfile(self.current_image_path2)
+        else:
+            opener = "open" if sys.platform == "darwin" else "xdg-open"
+            subprocess.run([opener, self.current_image_path1])
+            subprocess.run([opener, self.current_image_path2])
 
     def find_and_move_duplicates(self):
         """
