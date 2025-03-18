@@ -109,7 +109,7 @@ class PhotoTwinApp:
         self.folder_path_label = Label(self.top_left_frame, text="No folder selected")
         self.folder_path_label.pack(pady=5)
 
-        self.start_button = Button(self.top_left_frame, text="Start Finding Duplicates", command=self.start_finding_duplicates, state='disabled')
+        self.start_button = Button(self.top_left_frame, text="Start Finding Duplicates", command=self.start_finding_process, state='disabled')
         self.start_button.pack(pady=5)
 
         self.status_label = Label(self.top_left_frame, text="Status: Idle")
@@ -330,7 +330,7 @@ class PhotoTwinApp:
             subprocess.run([opener, self.current_image_path1])
             subprocess.run([opener, self.current_image_path2])
 
-    def find_and_move_duplicates(self):
+    def find_and_move_process(self):
         """
         Finds and moves duplicate images in the selected folder.
         """
@@ -396,13 +396,13 @@ class PhotoTwinApp:
 
         self.status_label.config(text="Duplicate search completed.")
 
-    def start_finding_duplicates(self):
+    def start_finding_process(self):
         """
         Starts the process of finding duplicates.
         """
         self.status_label.config(text="Processing images...")
         self.image_hashes = {}
-        self.find_and_move_duplicates()
+        self.find_and_move_process()
 
     class TextRedirector:
         """
