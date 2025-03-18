@@ -1,3 +1,27 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+SimilarImageFinderApp v 0.2
+
+Description:
+Ce script est une application PyQt5 qui permet de trouver des images similaires dans un dossier donné.
+Il utilise des hachages d'images pour comparer les images et déplace les doublons dans un dossier de sauvegarde.
+
+Fonctionnalités:
+- Sélection d'un dossier d'images via une interface graphique.
+- Calcul des hachages d'images pour comparaison.
+- Affichage des images similaires et demande à l'utilisateur de choisir celle à déplacer.
+- Déplacement des images doublons dans un dossier de sauvegarde.
+
+Dépendances:
+- OpenCV (cv2)
+- NumPy
+- Pillow
+
+@author: phenates
+Licence : [Type de licence, si applicable]
+"""
+
 import os
 import sys
 import shutil
