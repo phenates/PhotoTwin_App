@@ -11,7 +11,7 @@ Features:
 - Select an image folder via a graphical interface.
 - Calculate image hashes for comparison.
 - Display similar images and ask the user to choose which one to move.
-- Move similar images to a backup folder.
+- Move similar images to a archive_PhotoTwin folder.
 
 Dependencies:
 - OpenCV (cv2)
@@ -51,7 +51,7 @@ class PhotoTwinApp:
             root (Tk): The main window of the application.
         """
         self.root = root
-        self.root.title("Image Similar Finder")
+        self.root.title("PhotoTwin App")
         self.threshold = 15
         self.hash_size = 8  # Default resolution size
         self.required_libraries = {
@@ -67,10 +67,10 @@ class PhotoTwinApp:
         self.set_fullscreen()  # Call the method to set fullscreen
 
         print(f"""
-            Welcome to the Image Similar Finder application!\n
+            Welcome to the PhotoTwin application!\n
             This application allows you to find and manage similar images in a folder.
             Select a folder containing your images, and the application will calculate duplicates based on a similarity threshold.
-            You can then choose to move the witch similar image to move in a archive folder.""")
+            You can then choose to move the witch similar image to move in a archive_PhotoTwin folder.""")
 
     def set_fullscreen(self):
         """
@@ -341,8 +341,8 @@ class PhotoTwinApp:
             messagebox.showerror("Invalid Input", "Please enter valid integers for the threshold and hash size.")
             return
 
-        backup_folder = os.path.join(self.image_folder, 'backup')
-        os.makedirs(backup_folder, exist_ok=True)
+        archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
+        os.makedirs(archive_folder, exist_ok=True)
 
         total_images = len([f for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
         self.progress_bar['maximum'] = total_images
@@ -372,15 +372,15 @@ class PhotoTwinApp:
                             else:
                                 file_to_move = choice
 
-                            move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the backup folder?")
+                            move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the archive_PhotoTwin folder?")
                             if move_confirmation:
                                 try:
-                                    backup_path = os.path.join(backup_folder, os.path.basename(file_to_move))
-                                    print(f"Moving duplicate image to backup: {os.path.basename(file_to_move)}")
-                                    shutil.move(file_to_move, backup_path)
+                                    archive_path = os.path.join(archive_folder, os.path.basename(file_to_move))
+                                    print(f"Moving duplicate image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
+                                    shutil.move(file_to_move, archive_path)
                                     duplicate = True
                                 except Exception as e:
-                                    print(f"Error moving file {os.path.basename(file_to_move)} to backup: {e}")
+                                    print(f"Error moving file {os.path.basename(file_to_move)} to archive_PhotoTwin: {e}")
 
                             break
 
@@ -445,7 +445,7 @@ class PhotoTwinApp:
                 self.widget.insert(END, ": Hamming Distance", (self.tag,))
                 self.widget.insert(END, parts[1].split(": Hamming Distance")[1], (self.tag,))
             elif "Moving duplicate image" in str:
-                parts = str.split("Moving duplicate image to backup: ")
+                parts = str.split("Moving duplicate image to archive_PhotoTwin: ")
                 self.widget.insert(END, parts[0], (self.tag,))
                 self.widget.insert(END, parts[1], ("image_name",))
             else:
