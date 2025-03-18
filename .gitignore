@@ -1,3 +1,5 @@
 # Ignore image
 *.jpg
 /backup
+venv/
+__pycache__
