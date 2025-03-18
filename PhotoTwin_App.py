@@ -62,7 +62,14 @@ class PhotoTwinApp:
         self.required_libraries = {
             "cv2": "opencv-python",
             "numpy": "numpy",
-            "PIL": "Pillow"
+            "PIL": "Pillow",
+            "tkinter": "tk",  # tkinter is usually included with Python, but can be checked
+            "imagehash": "ImageHash",
+            "subprocess": "subprocess",  # subprocess is part of the standard library
+            "multiprocessing": "multiprocessing",  # multiprocessing is part of the standard library
+            "os": "os",  # os is part of the standard library
+            "sys": "sys",  # sys is part of the standard library
+            "shutil": "shutil",  # shutil is part of the standard library
         }
         self.image_folder = ""
         self.image_hashes = {}
@@ -120,8 +127,14 @@ class PhotoTwinApp:
                     import numpy
                 elif library == "PIL":
                     from PIL import Image
+                elif library == "imagehash":
+                    import imagehash
+                elif library == "tkinter":
+                    import tkinter
+                # No need to import standard library modules
             except ImportError:
-                missing_libraries.append(package)
+                if package not in ["os", "sys", "shutil", "subprocess", "multiprocessing"]:
+                    missing_libraries.append(package)
 
         if missing_libraries:
             messagebox.showerror("Missing Libraries", f"The following libraries are missing: {', '.join(missing_libraries)}\nTo install them, run the following command:\npip install {' '.join(missing_libraries)}")
