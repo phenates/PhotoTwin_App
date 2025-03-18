@@ -194,6 +194,15 @@ class PhotoTwinApp:
         self.progress_bar = ttk.Progressbar(self.bottom_frame, maximum=100)
         self.progress_bar.grid(row=0, column=1, sticky='ew')
 
+        # Add a label to display the progress percentage
+        self.progress_label = Label(self.bottom_frame, text="0%")
+        self.progress_label.grid(row=0, column=2, sticky='e')
+
+        # Style the progress bar
+        style = ttk.Style()
+        style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
+        self.progress_bar.config(style="TProgressbar")
+
     def select_folder(self):
         """
         Opens a dialog to select the folder containing images.
@@ -346,7 +355,8 @@ class PhotoTwinApp:
         os.makedirs(archive_folder, exist_ok=True)
 
         total_images = len([f for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
-        self.progress_bar['maximum'] = total_images
+        self.progress_bar.config(mode='determinate', maximum=total_images)
+        self.progress_bar.stop()
         progress = 0
 
         try:
@@ -389,16 +399,19 @@ class PhotoTwinApp:
 
                 progress += 1
                 self.progress_bar['value'] = progress
+                percentage = (progress / total_images) * 100
+                self.progress_label.config(text=f"{percentage:.2f}%")
+                self.status_label.config(text=f"Processing image {progress}/{total_images}")
                 self.root.update_idletasks()
 
         except Exception as e:
             print(f"Error processing images in folder: {e}")
 
-        self.status_label.config(text="Duplicate search completed.")
+        self.status_label.config(text="Similarity search completed.")
 
     def start_finding_process(self):
         """
-        Starts the process of finding duplicates.
+        Starts the process of similarity search.
         """
         self.status_label.config(text="Processing images...")
         self.image_hashes = {}
