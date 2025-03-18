@@ -1,3 +1,27 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+PhotoTwinApp v0.3
+
+PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
+By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
+
+Key Features:
+- Graphical Interface: Easily select the image folder through an intuitive interface.
+- Similarity Detection: Utilizes image hashes and a similarity score to compare images.
+- Visualization and Choice: Displays similar images side by side for informed decision-making.
+- Automated Archiving: Moves selected images to an archive folder for better organization.
+- Customization: Adjust the similarity threshold according to your needs.
+
+Dependencies:
+- OpenCV (cv2)
+- NumPy
+- Pillow
+
+@author: phenates
+License: [License type, if applicable]
+"""
+
 import os
 import sys
 import shutil
@@ -31,6 +55,7 @@ class PhotoTwinApp:
         self.root.title("PhotoTwin App")
         self.threshold = 95.0  # Adjusted threshold for normalized similarity score in percentage
         self.hash_size = 8  # Default resolution size
+        self.display_resize_dim = 550  # Default display resize dimension
         self.required_libraries = {
             "cv2": "opencv-python",
             "numpy": "numpy",
@@ -132,6 +157,13 @@ class PhotoTwinApp:
         self.hash_size_entry = Entry(self.top_middle_frame)
         self.hash_size_entry.insert(0, str(self.hash_size))
         self.hash_size_entry.grid(row=1, column=1, padx=5, pady=5, sticky='w')
+
+        self.resize_dim_label = Label(self.top_middle_frame, text="Display Resize Dim:")
+        self.resize_dim_label.grid(row=2, column=0, padx=5, pady=5, sticky='e')
+
+        self.resize_dim_entry = Entry(self.top_middle_frame)
+        self.resize_dim_entry.insert(0, str(self.display_resize_dim))
+        self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
 
         ## Top Right area: for log
         self.top_right_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Log")
@@ -280,8 +312,10 @@ class PhotoTwinApp:
             print(f"Error opening images: {e}")
             return None
 
-        img1 = img1.resize((400, 400), Image.LANCZOS)
-        img2 = img2.resize((400, 400), Image.LANCZOS)
+        # Use the display_resize_dim variable for resizing
+        self.display_resize_dim = int(self.resize_dim_entry.get())
+        img1 = img1.resize((self.display_resize_dim, self.display_resize_dim), Image.LANCZOS)
+        img2 = img2.resize((self.display_resize_dim, self.display_resize_dim), Image.LANCZOS)
 
         self.img1_tk = ImageTk.PhotoImage(img1)
         self.img2_tk = ImageTk.PhotoImage(img2)
