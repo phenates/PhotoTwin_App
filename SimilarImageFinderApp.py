@@ -27,7 +27,7 @@ import sys
 import shutil
 import cv2
 import numpy as np
-from tkinter import Tk, Label, Button, Frame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry
+from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry
 from PIL import Image, ImageTk
 
 class SimilarImageFinderApp:
@@ -54,7 +54,7 @@ class SimilarImageFinderApp:
         self.threshold = 15
         self.required_libraries = {
             "cv2": "opencv-python",
-            "numpy": "numpy",
+            "numpy": "numpy", 
             "PIL": "Pillow"
         }
         self.image_folder = ""
@@ -63,6 +63,12 @@ class SimilarImageFinderApp:
         self.check_libraries()
         self.setup_ui()
         self.set_fullscreen()  # Call the method to set fullscreen
+
+        print(f"""
+            Welcome to the Image Duplicate Finder application!\n 
+            This application allows you to find and manage duplicate images in a folder.
+            Select a folder containing your images, and the application will calculate duplicates based on a similarity threshold.
+            You can then choose to move the duplicates to a backup folder.""")
 
     def set_fullscreen(self):
         """
@@ -105,50 +111,52 @@ class SimilarImageFinderApp:
         """
         Sets up the user interface of the application.
         """
-        # Main frame to contain all widgets
+        # Main frame: contain all widgets
         self.main_frame = Frame(self.root)
         self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
 
-        # Frame to contain the two side-by-side areas at the top
-        self.top_frame = Frame(self.main_frame, bd=1, relief="solid")
+        # Top Frame: contain two side-by-side areas
+        self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
 
-        # Left area for buttons and progress bar
-        self.left_frame = Frame(self.top_frame, bd=1, relief="solid")
-        self.left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        ## Top Left area: for buttons and progress bar
+        self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
+        self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
 
-        self.select_button = Button(self.left_frame, text="Select Image Folder", command=self.select_folder)
+        self.select_button = Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
 
-        self.start_button = Button(self.left_frame, text="Start Finding Duplicates", command=self.start_finding_duplicates, state='disabled')
+        self.start_button = Button(self.top_left_frame, text="Start Finding Duplicates", command=self.start_finding_duplicates, state='disabled')
         self.start_button.pack(pady=5)
 
-        self.status_label = Label(self.left_frame, text="Status: Idle")
+        self.status_label = Label(self.top_left_frame, text="Status: Idle")
         self.status_label.pack(pady=5)
 
-        self.progress_bar = ttk.Progressbar(self.left_frame, maximum=100, length=300)
+        self.progress_bar = ttk.Progressbar(self.top_left_frame, maximum=100, length=300)
         self.progress_bar.pack(pady=5)
 
-        # Add input field for threshold
-        self.threshold_label = Label(self.left_frame, text="Threshold:")
+        ### Input field for threshold
+        self.threshold_label = Label(self.top_left_frame, text="Threshold:")
         self.threshold_label.pack(pady=5)
 
-        self.threshold_entry = Entry(self.left_frame)
+        self.threshold_entry = Entry(self.top_left_frame)
         self.threshold_entry.insert(0, str(self.threshold))
         self.threshold_entry.pack(pady=5)
 
-        # Right area for description
-        self.right_frame = Frame(self.top_frame, bd=1, relief="solid")
-        self.right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
+        ## Top Right area: for log
+        self.top_right_frame = Frame(self.top_frame, bd=1, relief="solid")
+        self.top_right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
 
-        self.description_text = Text(self.right_frame, height=5, width=80, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
-        self.description_text.pack(fill='both', expand=True)
-        self.description_text.config(state='normal')
-        self.description_text.insert(END, "Welcome to the Image Duplicate Finder application!\n\n"
-                                          "This application allows you to find and manage duplicate images in a folder.\n"
-                                          "Select a folder containing your images, and the application will calculate duplicates based on a similarity threshold.\n"
-                                          "You can then choose to move the duplicates to a backup folder.")
-        self.description_text.config(state='disabled')
+        self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
+        self.log_text.pack(fill='both', expand=True)
+
+        ### Configure tags for color and style
+        self.log_text.tag_configure("normal", foreground="black")
+        self.log_text.tag_configure("image_name", foreground="blue", font=font.Font(weight="bold"))
+
+        ### Redirect standard output to the Text widget
+        sys.stdout = self.TextRedirector(self.log_text, "stdout")
+        sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
         # Frame for images, centered below
         self.image_frame = Frame(self.main_frame, bd=2, relief="groove")
@@ -178,21 +186,21 @@ class SimilarImageFinderApp:
         self.choice_button2 = Button(self.image_frame, text="Move This Image", command=lambda: self.set_choice(self.current_image_path2), state='disabled')
         self.choice_button2.grid(row=2, column=2, pady=10)
 
-        # Dedicated frame for logs at the bottom with reduced height
-        self.log_frame = Frame(self.main_frame, bd=1, relief="solid")
-        self.log_frame.pack(side='bottom', fill='x', pady=5)
+       # Bottom Frame: contain status label and progress bar
+        self.bottom_frame = Frame(self.main_frame, bd=1, relief="solid")
+        self.bottom_frame.pack(side='bottom', fill='x', pady=5)
 
-        self.log_text = Text(self.log_frame, height=5, state='disabled')
-        self.log_text.pack(padx=10, pady=5, fill='x')
+        ## Configure grid layout with weights: 1/4 - 3/4
+        self.bottom_frame.grid_columnconfigure(0, weight=1)
+        self.bottom_frame.grid_columnconfigure(1, weight=3)
 
-        # Configure tags for color and style
-        self.log_text.tag_configure("normal", foreground="black")
-        self.log_text.tag_configure("image_name", foreground="blue", font=font.Font(weight="bold"))
+        self.status_label = Label(self.bottom_frame, text="Status: Idle")
+        self.status_label.grid(row=0, column=0, sticky='w')
 
-        # Redirect standard output to the Text widget
-        sys.stdout = self.TextRedirector(self.log_text, "stdout")
-        sys.stderr = self.TextRedirector(self.log_text, "stderr")
+        self.progress_bar = ttk.Progressbar(self.bottom_frame, maximum=100)
+        self.progress_bar.grid(row=0, column=1, sticky='ew')
 
+       
     def select_folder(self):
         """
         Opens a dialog to select the folder containing images.
