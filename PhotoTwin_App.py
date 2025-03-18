@@ -159,21 +159,21 @@ class PhotoTwinApp:
         self.top_middle_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Settings")
         self.top_middle_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
 
-        self.threshold_label = Label(self.top_middle_frame, text="Threshold (%):")
+        self.threshold_label = Label(self.top_middle_frame, text="Similarity Threshold (%):")
         self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
 
         self.threshold_entry = Entry(self.top_middle_frame)
         self.threshold_entry.insert(0, str(self.threshold))
         self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
 
-        self.hash_size_label = Label(self.top_middle_frame, text="Hash Size:")
+        self.hash_size_label = Label(self.top_middle_frame, text="Comparison Resolution:")
         self.hash_size_label.grid(row=1, column=0, padx=5, pady=5, sticky='e')
 
         self.hash_size_entry = Entry(self.top_middle_frame)
         self.hash_size_entry.insert(0, str(self.hash_size))
         self.hash_size_entry.grid(row=1, column=1, padx=5, pady=5, sticky='w')
 
-        self.resize_dim_label = Label(self.top_middle_frame, text="Display Resize Dim:")
+        self.resize_dim_label = Label(self.top_middle_frame, text="Image Display Dim.:")
         self.resize_dim_label.grid(row=2, column=0, padx=5, pady=5, sticky='e')
 
         self.resize_dim_entry = Entry(self.top_middle_frame)
