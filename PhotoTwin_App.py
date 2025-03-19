@@ -25,6 +25,7 @@ License: [License type, if applicable]
 import os
 import sys
 import shutil
+import webbrowser
 # import cv2
 # import numpy as np
 from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
@@ -369,6 +370,10 @@ class UIManager:
         self.resize_dim_entry.insert(0, str(self.app.display_resize_dim))
         self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
 
+        ## Help button in a new column to the right
+        self.help_button = Button(self.top_frame, text="Help", command=self.open_help)
+        self.help_button.pack(side='right', padx=5, pady=5)
+        
         ## Top Right area: for log
         self.top_right_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Log")
         self.top_right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
@@ -442,6 +447,8 @@ class UIManager:
         style = ttk.Style()
         style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
         self.progress_bar.config(style="TProgressbar")
+
+        
 
     def select_folder(self):
         """
@@ -534,6 +541,13 @@ class UIManager:
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             subprocess.run([opener, self.current_image_path1])
             subprocess.run([opener, self.current_image_path2])
+
+    def open_help(self):
+        """
+        Opens the README.md file in the default web browser.
+        """
+        readme_path = os.path.join(os.path.dirname(__file__), 'README.md')
+        webbrowser.open('file://' + readme_path)
 
     def set_fullscreen(self):
         """
