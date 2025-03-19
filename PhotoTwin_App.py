@@ -17,12 +17,10 @@ Key Features:
 License: [License type, if applicable]
 """
 
+import importlib
 import os
 import sys
 import shutil
-import webbrowser
-# import cv2
-# import numpy as np
 from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
 from PIL import Image, ImageTk
 import subprocess
@@ -70,16 +68,15 @@ class PhotoTwinApp:
         self.hash_size = DEFAULT_HASH_SIZE
         self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
         self.required_libraries = {
-            # "cv2": "opencv-python",
-            # "numpy": "numpy",
-            "PIL": "Pillow",
-            "tkinter": "tk",  # tkinter is usually included with Python, but can be checked
-            "imagehash": "ImageHash",
-            "subprocess": "subprocess",  # subprocess is part of the standard library
-            "multiprocessing": "multiprocessing",  # multiprocessing is part of the standard library
-            "os": "os",  # os is part of the standard library
-            "sys": "sys",  # sys is part of the standard library
-            "shutil": "shutil",  # shutil is part of the standard library
+            "PIL": "Pillow",  # Pour la manipulation d'images
+            "tkinter": "tk",  # Interface graphique
+            "imagehash": "ImageHash",  # Pour le calcul des hashes d'image
+            "subprocess": "subprocess",  # Pour exécuter des commandes système
+            "multiprocessing": "multiprocessing",  # Pour le traitement parallèle
+            "os": "os",  # Interactions avec le système d'exploitation
+            "sys": "sys",  # Accès à certaines variables et fonctions système
+            "shutil": "shutil",  # Opérations de haut niveau sur les fichiers et les collections de fichiers
+            "importlib": "importlib"  # Pour l'importation dynamique de modules
         }
         self.image_folder = ""
         self.image_hashes = {}
@@ -102,10 +99,14 @@ class PhotoTwinApp:
         """
         Perform cleanup operations when the window is closed.
         """
-        print("Cleaning up resources...")
-        self.hash_cache.clear()  # Clear the shared hash cache
-        self.image_hashes.clear()  # Clear the image hashes dictionary
-        self.root.destroy()  # Destroy the main window
+        try:
+            print("Cleaning up resources...")
+            self.hash_cache.clear()  # Clear the shared hash cache
+            self.image_hashes.clear()  # Clear the image hashes dictionary
+        except Exception as e:
+            print(f"Error during cleanup: {e}")
+        finally:
+            self.root.destroy()  # Destroy the main window
 
     def check_libraries(self):
         """
@@ -113,20 +114,10 @@ class PhotoTwinApp:
         """
         missing_libraries = []
         for library, package in self.required_libraries.items():
-            try:
-                if library == "cv2":
-                    import cv2
-                elif library == "numpy":
-                    import numpy
-                elif library == "PIL":
-                    from PIL import Image
-                elif library == "imagehash":
-                    import imagehash
-                elif library == "tkinter":
-                    import tkinter
-                # No need to import standard library modules
-            except ImportError:
-                if package not in ["os", "sys", "shutil", "subprocess", "multiprocessing"]:
+            if library not in ["os", "sys", "shutil", "subprocess", "multiprocessing"]:
+                try:
+                    importlib.import_module(library)
+                except ImportError:
                     missing_libraries.append(package)
 
         if missing_libraries:
@@ -137,9 +128,12 @@ class PhotoTwinApp:
         """
         Starts the process of similarity search.
         """
-        self.ui_manager.status_label.config(text="Processing images...")
-        self.image_hashes = {}
-        self.find_and_move_process()
+        try:
+            self.ui_manager.status_label.config(text="Processing images...")
+            self.image_hashes = {}
+            self.find_and_move_process()
+        except Exception as e:
+            messagebox.showerror("Error", f"An error occurred while starting the finding process: {e}")
 
     def find_and_move_process(self):
         """
@@ -154,7 +148,12 @@ class PhotoTwinApp:
             return
 
         # Step 2: Retrieve and prepare image paths
-        image_paths = [os.path.join(self.image_folder, f) for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+        try:
+            image_paths = [os.path.join(self.image_folder, f) for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to retrieve image paths: {e}")
+            return
+
         total_images = len(image_paths)
         self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
         self.ui_manager.progress_bar.stop()
@@ -219,6 +218,7 @@ class PhotoTwinApp:
 
         except Exception as e:
             print(f"Error processing images in folder: {e}")
+            messagebox.showerror("Error", f"An error occurred while processing images: {e}")
 
         self.ui_manager.status_label.config(text="Similarity search completed.")
 
@@ -277,9 +277,13 @@ class ImageProcessor:
         Returns:
             dict: A dictionary of image paths and their hashes.
         """
-        with Pool() as pool:
-            hashes = pool.starmap(self.calculate_image_hash, [(path, hash_size) for path in image_paths])
-        return dict(hashes)
+        try:
+            with Pool() as pool:
+                hashes = pool.starmap(self.calculate_image_hash, [(path, hash_size) for path in image_paths])
+            return dict(hashes)
+        except Exception as e:
+            print(f"Error processing images in parallel: {e}")
+            return {}
 
 class Utils:
     """
@@ -295,7 +299,10 @@ class Utils:
             src (str): The source file path.
             dest (str): The destination file path.
         """
-        shutil.move(src, dest)
+        try:
+            shutil.move(src, dest)
+        except Exception as e:
+            print(f"Error moving file from {src} to {dest}: {e}")
 
 class UIManager:
     """
@@ -377,7 +384,7 @@ class UIManager:
         # self.resize_dim_entry = Entry(self.top_middle_frame)
         # self.resize_dim_entry.insert(0, str(self.app.display_resize_dim))
         # self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
-        
+
         ## Top Right area: Log
         self.top_right_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Log")
         self.top_right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
@@ -402,7 +409,7 @@ class UIManager:
         self.image_label1.grid(row=0, column=0, padx=0, pady=5)
         self.image_label2 = Label(self.image_frame)
         self.image_label2.grid(row=0, column=2, padx=0, pady=5)
-        ## Row 1: Images Names & 
+        ## Row 1: Images Names &
         self.image_name_label1 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
         self.image_name_label1.grid(row=1, column=0, padx=0, pady=5)
         self.info_label = Label(self.image_frame, text="")
@@ -427,10 +434,13 @@ class UIManager:
         """
         Opens a dialog to select the folder containing images.
         """
-        self.app.image_folder = filedialog.askdirectory()
-        if self.app.image_folder:
-            self.folder_path_label.config(text=f"Folder selected: {self.app.image_folder}")
-            self.start_button.config(state='normal')
+        try:
+            self.app.image_folder = filedialog.askdirectory()
+            if self.app.image_folder:
+                self.folder_path_label.config(text=f"Folder selected: {self.app.image_folder}")
+                self.start_button.config(state='normal')
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to select folder: {e}")
 
     def show_images(self, image_path1, image_path2, similarity_score):
         """
@@ -452,6 +462,7 @@ class UIManager:
             img2 = Image.open(image_path2)
         except Exception as e:
             print(f"Error opening images: {e}")
+            messagebox.showerror("Error", f"Failed to open images: {e}")
             return None
 
         # Get the dimensions of the image frame
@@ -489,7 +500,6 @@ class UIManager:
 
         return self.choice
 
-
     def set_archive_choice(self, selected_image_path):
         """
         Sets the selected image to be archived.
@@ -511,32 +521,41 @@ class UIManager:
         """
         Opens the compared images using the default OS program.
         """
-        if sys.platform == "win32":
-            os.startfile(self.current_image_path1)
-            os.startfile(self.current_image_path2)
-        else:
-            opener = "open" if sys.platform == "darwin" else "xdg-open"
-            subprocess.run([opener, self.current_image_path1])
-            subprocess.run([opener, self.current_image_path2])
+        try:
+            if sys.platform == "win32":
+                os.startfile(self.current_image_path1)
+                os.startfile(self.current_image_path2)
+            else:
+                opener = "open" if sys.platform == "darwin" else "xdg-open"
+                subprocess.run([opener, self.current_image_path1])
+                subprocess.run([opener, self.current_image_path2])
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to open images: {e}")
 
     def open_help(self):
         """
         Opens a new window displaying the help text.
         """
-        help_window = Toplevel(self.root)
-        help_window.title("PhotoTwin Help")
+        try:
+            help_window = Toplevel(self.root)
+            help_window.title("PhotoTwin Help")
 
-        help_text = Text(help_window, wrap='word', height=20, width=80)
-        help_text.insert(END, HELP_TEXT)
-        help_text.config(state='disabled')
-        help_text.pack(padx=10, pady=10)
+            help_text = Text(help_window, wrap='word', height=20, width=80)
+            help_text.insert(END, HELP_TEXT)
+            help_text.config(state='disabled')
+            help_text.pack(padx=10, pady=10)
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to open help window: {e}")
 
     def set_fullscreen(self):
         """
         Configures the window to fullscreen mode.
         """
-        self.root.state('zoomed')
-        self.root.bind("<Escape>", self.exit_fullscreen)
+        try:
+            self.root.state('zoomed')
+            self.root.bind("<Escape>", self.exit_fullscreen)
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to set fullscreen: {e}")
 
     def exit_fullscreen(self, event=None):
         """
@@ -545,7 +564,10 @@ class UIManager:
         Args:
             event: The triggering event (default is None).
         """
-        self.root.attributes('-fullscreen', False)
+        try:
+            self.root.attributes('-fullscreen', False)
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to exit fullscreen: {e}")
 
     class TextRedirector:
         """
@@ -574,32 +596,35 @@ class UIManager:
             Args:
                 str (str): The text to write.
             """
-            self.widget.config(state='normal')
-            # Use tags to color and bold the text
-            if "Comparing" in str:
-                parts = str.split("Comparing")
-                self.widget.insert(END, parts[0], (self.tag,))
-                self.widget.insert(END, "Comparing ", (self.tag,))
-                image_names_part = parts[1].split(": Similarity Score")[0]
-                image_names = image_names_part.split(" with ")
-                # Extract only the file names
-                image_name1 = os.path.basename(image_names[0])
-                image_name2 = os.path.basename(image_names[1])
-                self.widget.insert(END, image_name1, ("image_name",))
-                self.widget.insert(END, " with ", (self.tag,))
-                self.widget.insert(END, image_name2, ("image_name",))
-                self.widget.insert(END, ": Similarity Score", (self.tag,))
-                self.widget.insert(END, parts[1].split(": Similarity Score")[1], (self.tag,))
-            elif "Moving similar image" in str:
-                parts = str.split("Moving similar image to archive_PhotoTwin: ")
-                self.widget.insert(END, parts[0], (self.tag,))
-                # Extract only the file name
-                image_name = os.path.basename(parts[1])
-                self.widget.insert(END, image_name, ("image_name",))
-            else:
-                self.widget.insert(END, str, (self.tag,))
-            self.widget.see(END)
-            self.widget.config(state='disabled')
+            try:
+                self.widget.config(state='normal')
+                # Use tags to color and bold the text
+                if "Comparing" in str:
+                    parts = str.split("Comparing")
+                    self.widget.insert(END, parts[0], (self.tag,))
+                    self.widget.insert(END, "Comparing ", (self.tag,))
+                    image_names_part = parts[1].split(": Similarity Score")[0]
+                    image_names = image_names_part.split(" with ")
+                    # Extract only the file names
+                    image_name1 = os.path.basename(image_names[0])
+                    image_name2 = os.path.basename(image_names[1])
+                    self.widget.insert(END, image_name1, ("image_name",))
+                    self.widget.insert(END, " with ", (self.tag,))
+                    self.widget.insert(END, image_name2, ("image_name",))
+                    self.widget.insert(END, ": Similarity Score", (self.tag,))
+                    self.widget.insert(END, parts[1].split(": Similarity Score")[1], (self.tag,))
+                elif "Moving similar image" in str:
+                    parts = str.split("Moving similar image to archive_PhotoTwin: ")
+                    self.widget.insert(END, parts[0], (self.tag,))
+                    # Extract only the file name
+                    image_name = os.path.basename(parts[1])
+                    self.widget.insert(END, image_name, ("image_name",))
+                else:
+                    self.widget.insert(END, str, (self.tag,))
+                self.widget.see(END)
+                self.widget.config(state='disabled')
+            except Exception as e:
+                print(f"Error redirecting text: {e}")
 
         def flush(self):
             """
@@ -611,13 +636,16 @@ def main():
     """
     Main entry point of the application.
     """
-    root = Tk()
-    app = PhotoTwinApp(root)
-    root.mainloop()
+    try:
+        root = Tk()
+        app = PhotoTwinApp(root)
+        root.mainloop()
+    except Exception as e:
+        messagebox.showerror("Error", f"An unexpected error occurred: {e}")
 
 if __name__ == "__main__":
-    
+
     # Pyinstaller fix
     freeze_support()
-    
+
     main()
