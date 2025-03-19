@@ -37,6 +37,12 @@ import imagehash
 DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score in percentage
 DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
+WELCOME_TEXT = """
+            !!! Welcome to the PhotoTwin application !!!\n
+            PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
+            The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
+            Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
+            You can then choose to move one of the displayed images to an archive folder (archive_PhotoTwin), or skip to the next similarity detection."""
 
 class PhotoTwinApp:
     """
@@ -91,12 +97,7 @@ class PhotoTwinApp:
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
-        print(f"""
-            !!! Welcome to the PhotoTwin application !!!\n
-            PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
-            The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
-            Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
-            You can then choose to move one of the displayed images to an archive folder (archive_PhotoTwin), or skip to the next similarity detection.""")
+        print(WELCOME_TEXT)
 
     def on_closing(self):
         """
@@ -195,7 +196,7 @@ class PhotoTwinApp:
                             os.makedirs(archive_folder, exist_ok=True)
                             try:
                                 archive_path = os.path.join(archive_folder, os.path.basename(file_to_move))
-                                print(f"Moving duplicate image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
+                                print(f"Moving similar image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
                                 self.utils.move_file(file_to_move, archive_path)
                                 duplicate = True
                             except Exception as e:
@@ -399,20 +400,24 @@ class UIManager:
         self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
         self.image_name_label2.grid(row=1, column=2, padx=10, pady=5)
 
+        # Add keyboard shortcuts for buttons
         self.archive_button1 = Button(self.image_frame, text="Archive Image", command=lambda: self.set_archive_choice(self.current_image_path1), state='disabled')
         self.archive_button1.grid(row=2, column=0, pady=10)
+        self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Raccourci clavier Flèche gauche
 
         self.skip_button = Button(self.image_frame, text="Skip", command=self.skip_operation, state='disabled')
         self.skip_button.grid(row=2, column=1, pady=10)
+        self.root.bind('<Down>', lambda event: self.skip_operation())  # Raccourci clavier Flèche bas
 
         self.archive_button2 = Button(self.image_frame, text="Archive Image", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
         self.archive_button2.grid(row=2, column=2, pady=10)
+        self.root.bind('<Right>', lambda event: self.set_archive_choice(self.current_image_path2))  # Raccourci clavier Flèche droite
 
         # Add button to open images
         self.open_button = Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
         self.open_button.grid(row=3, column=0, columnspan=3, pady=10)
 
-       # Bottom Frame: contain status label and progress bar
+        # Bottom Frame: contain status label and progress bar
         self.bottom_frame = Frame(self.main_frame, bd=1, relief="solid")
         self.bottom_frame.pack(side='bottom', fill='x', pady=5)
 
@@ -575,7 +580,7 @@ class UIManager:
             if "Comparing" in str:
                 parts = str.split("Comparing")
                 self.widget.insert(END, parts[0], (self.tag,))
-                self.widget.insert(END, "Comparing", (self.tag,))
+                self.widget.insert(END, "Comparing ", (self.tag,))
                 image_names_part = parts[1].split(": Similarity Score")[0]
                 image_names = image_names_part.split(" with ")
                 # Extract only the file names
@@ -586,8 +591,8 @@ class UIManager:
                 self.widget.insert(END, image_name2, ("image_name",))
                 self.widget.insert(END, ": Similarity Score", (self.tag,))
                 self.widget.insert(END, parts[1].split(": Similarity Score")[1], (self.tag,))
-            elif "Moving duplicate image" in str:
-                parts = str.split("Moving duplicate image to archive_PhotoTwin: ")
+            elif "Moving similar image" in str:
+                parts = str.split("Moving similar image to archive_PhotoTwin: ")
                 self.widget.insert(END, parts[0], (self.tag,))
                 # Extract only the file name
                 image_name = os.path.basename(parts[1])
