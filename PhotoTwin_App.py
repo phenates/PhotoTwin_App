@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 PhotoTwinApp v0.4
- 
+
 PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
 By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
 
@@ -33,6 +33,11 @@ import subprocess
 from multiprocessing import Pool, Manager
 import imagehash
 
+# Constants
+DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score in percentage
+DEFAULT_HASH_SIZE = 8  # Default resolution size
+DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
+
 class PhotoTwinApp:
     """
     Main class for the PhotoTwinApp application.
@@ -56,9 +61,9 @@ class PhotoTwinApp:
         """
         self.root = root
         self.root.title("PhotoTwin App")
-        self.threshold = 95.0  # Adjusted threshold for normalized similarity score in percentage
-        self.hash_size = 8  # Default resolution size
-        self.display_resize_dim = 550  # Default display resize dimension
+        self.threshold = DEFAULT_THRESHOLD
+        self.hash_size = DEFAULT_HASH_SIZE
+        self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
         self.required_libraries = {
             "cv2": "opencv-python",
             "numpy": "numpy",
