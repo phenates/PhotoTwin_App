@@ -82,7 +82,7 @@ class PhotoTwinApp:
 
         self.ui_manager = UIManager(self.root, self)
         self.image_processor = ImageProcessor()
-        self.file_manager = FileManager()
+        self.utils = Utils()
 
         self.check_libraries()
         self.ui_manager.setup_ui()
@@ -199,7 +199,7 @@ class PhotoTwinApp:
                                 try:
                                     archive_path = os.path.join(archive_folder, os.path.basename(file_to_move))
                                     print(f"Moving duplicate image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
-                                    self.file_manager.move_file(file_to_move, archive_path)
+                                    self.utils.move_file(file_to_move, archive_path)
                                     duplicate = True
                                 except Exception as e:
                                     print(f"Error moving file {os.path.basename(file_to_move)} to archive_PhotoTwin: {e}")
@@ -280,9 +280,9 @@ class ImageProcessor:
             hashes = pool.starmap(self.calculate_image_hash, [(path, hash_size) for path in image_paths])
         return dict(hashes)
 
-class FileManager:
+class Utils:
     """
-    Class for managing files.
+    Utility class for various helper methods.
     """
 
     @staticmethod
