@@ -323,69 +323,58 @@ class UIManager:
         # Top Frame: contain three side-by-side areas
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
-
-        ## Top Left area: for buttons and status
+        ## Top Left area: buttons and status
         self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
         self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
-
+        ### Folder Button & Path label
         self.select_button = Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
-
         self.folder_path_label = Label(self.top_left_frame, text="No folder selected")
         self.folder_path_label.pack(pady=5)
-
+        ### Start Button
         self.start_button = Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
         self.start_button.pack(pady=5)
-
         ### Status frame
         self.status_frame = Frame(self.top_left_frame, bd=1, relief="flat")
         self.status_frame.pack(side='bottom', fill='x', pady=5)
-
         self.status_frame.grid_columnconfigure(0, weight=1)
         self.status_frame.grid_columnconfigure(1, weight=3)
-
+        #### Status Label
         self.status_label = Label(self.status_frame, text="Status: Idle")
         self.status_label.grid(row=0, column=0, sticky='w')
-
+        #### Progress Bar
         self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
         self.progress_bar.grid(row=0, column=1, sticky='ew')
-
-        # Add a label to display the progress percentage
+        style = ttk.Style()  # Style the progress bar
+        style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
+        self.progress_bar.config(style="TProgressbar")
+        #### Progress percentage label
         self.progress_label = Label(self.status_frame, text="0%")
         self.progress_label.grid(row=0, column=2, sticky='e')
 
-        # Style the progress bar
-        style = ttk.Style()
-        style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
-        self.progress_bar.config(style="TProgressbar")
-
-
-        ## Top Middle area: for threshold and hash size input
+        ## Top Middle area: Settings
         self.top_middle_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Settings")
         self.top_middle_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
-
+        ### Threshold label & Entry
         self.threshold_label = Label(self.top_middle_frame, text="Similarity Threshold (%):")
         self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
-
         self.threshold_entry = Entry(self.top_middle_frame)
         self.threshold_entry.insert(0, str(self.app.threshold))
         self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
-
+        ### Hash size label & Entry
         self.hash_size_label = Label(self.top_middle_frame, text="Comparison Resolution:")
         self.hash_size_label.grid(row=1, column=0, padx=5, pady=5, sticky='e')
-
         self.hash_size_entry = Entry(self.top_middle_frame)
         self.hash_size_entry.insert(0, str(self.app.hash_size))
         self.hash_size_entry.grid(row=1, column=1, padx=5, pady=5, sticky='w')
-
-        self.resize_dim_label = Label(self.top_middle_frame, text="Image Display Dim.:")
-        self.resize_dim_label.grid(row=2, column=0, padx=5, pady=5, sticky='e')
-
-        self.resize_dim_entry = Entry(self.top_middle_frame)
-        self.resize_dim_entry.insert(0, str(self.app.display_resize_dim))
-        self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
+        ### Image size label & Entry
+        # self.resize_dim_label = Label(self.top_middle_frame, text="Image Display Dim.:")
+        # self.resize_dim_label.grid(row=2, column=0, padx=5, pady=5, sticky='e')
+        # self.resize_dim_entry = Entry(self.top_middle_frame)
+        # self.resize_dim_entry.insert(0, str(self.app.display_resize_dim))
+        # self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
         
-        ## Top Right area: for log
+        ## Top Right area: Log
         self.top_right_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Log")
         self.top_right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
         self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
@@ -399,68 +388,36 @@ class UIManager:
 
         ## Help button in a new column to the right
         self.help_button = Button(self.top_frame, text="Help", command=self.open_help)
-        self.help_button.pack(side='right', padx=5, pady=5)
+        self.help_button.pack(side='right', padx=15, pady=15)
 
         # Frame for images, centered below
         self.image_frame = Frame(self.main_frame, bd=2, relief="solid")
         self.image_frame.pack(side='bottom', fill='both', expand=True)
-        
+        ## Row 0: Images
         self.image_label1 = Label(self.image_frame)
-        self.image_label1.grid(row=0, column=0, padx=10, pady=10)
-
+        self.image_label1.grid(row=0, column=0, padx=0, pady=5)
         self.image_label2 = Label(self.image_frame)
-        self.image_label2.grid(row=0, column=2, padx=10, pady=10)
-
+        self.image_label2.grid(row=0, column=2, padx=0, pady=5)
+        ## Row 1: Images Names & 
         self.image_name_label1 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
-        self.image_name_label1.grid(row=1, column=0, padx=10, pady=5)
-
+        self.image_name_label1.grid(row=1, column=0, padx=0, pady=5)
         self.info_label = Label(self.image_frame, text="")
-        self.info_label.grid(row=1, column=0, columnspan=3, pady=10)
-
+        self.info_label.grid(row=1, column=0, columnspan=3, pady=5) # Use columnspan for not fix column 1 to large wit the text
         self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
-        self.image_name_label2.grid(row=1, column=2, padx=10, pady=5)
-
-        # Add keyboard shortcuts for buttons
-        self.archive_button1 = Button(self.image_frame, text="Archive Image", command=lambda: self.set_archive_choice(self.current_image_path1), state='disabled')
-        self.archive_button1.grid(row=2, column=0, pady=10)
+        self.image_name_label2.grid(row=1, column=2, padx=0, pady=5)
+        ## Row 2:  Buttons Archive & Skip with shortcut
+        self.archive_button1 = Button(self.image_frame, text="Archive Image (◀)", command=lambda: self.set_archive_choice(self.current_image_path1), state='disabled')
+        self.archive_button1.grid(row=2, column=0, pady=5)
         self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Raccourci clavier Flèche gauche
-
-        self.skip_button = Button(self.image_frame, text="Skip", command=self.skip_operation, state='disabled')
-        self.skip_button.grid(row=2, column=1, pady=10)
+        self.skip_button = Button(self.image_frame, text="Skip (▼)", command=self.skip_operation, state='disabled')
+        self.skip_button.grid(row=2, column=1, pady=5)
         self.root.bind('<Down>', lambda event: self.skip_operation())  # Raccourci clavier Flèche bas
-
-        self.archive_button2 = Button(self.image_frame, text="Archive Image", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
-        self.archive_button2.grid(row=2, column=2, pady=10)
+        self.archive_button2 = Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
+        self.archive_button2.grid(row=2, column=2, pady=5)
         self.root.bind('<Right>', lambda event: self.set_archive_choice(self.current_image_path2))  # Raccourci clavier Flèche droite
-
-        # Add button to open images
+        ## Row 3:  Buttons Open Images
         self.open_button = Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
-        self.open_button.grid(row=3, column=0, columnspan=3, pady=10)
-
-        # # Bottom Frame: contain status label and progress bar
-        # self.bottom_frame = Frame(self.main_frame, bd=1, relief="solid")
-        # self.bottom_frame.pack(side='bottom', fill='x', pady=5)
-
-        # ## Configure grid layout with weights: 1/4 - 3/4
-        # self.bottom_frame.grid_columnconfigure(0, weight=1)
-        # self.bottom_frame.grid_columnconfigure(1, weight=3)
-
-        # self.status_label = Label(self.bottom_frame, text="Status: Idle")
-        # self.status_label.grid(row=0, column=0, sticky='w')
-
-        # self.progress_bar = ttk.Progressbar(self.bottom_frame, maximum=100)
-        # self.progress_bar.grid(row=0, column=1, sticky='ew')
-
-        # # Add a label to display the progress percentage
-        # self.progress_label = Label(self.bottom_frame, text="0%")
-        # self.progress_label.grid(row=0, column=2, sticky='e')
-
-        # # Style the progress bar
-        # style = ttk.Style()
-        # style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
-        # self.progress_bar.config(style="TProgressbar")
-
-        
+        self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
 
     def select_folder(self):
         """
