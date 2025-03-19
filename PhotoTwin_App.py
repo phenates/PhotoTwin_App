@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PhotoTwinApp v0.6
+PhotoTwinApp v0.7
 
 PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
 By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
@@ -30,7 +30,7 @@ from multiprocessing import Pool, Manager, freeze_support
 import imagehash
 
 # Constants
-VERSION = "v0.6"
+VERSION = "v0.7"
 DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score in percentage
 DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
@@ -145,7 +145,7 @@ class PhotoTwinApp:
         """
         Finds and moves duplicate images in the selected folder.
         """
-        # Update the threshold and hash size with the user-entered values
+        # Step 1: Update user-defined settings
         try:
             self.threshold = float(self.ui_manager.threshold_entry.get())
             self.hash_size = int(self.ui_manager.hash_size_entry.get())
@@ -153,16 +153,19 @@ class PhotoTwinApp:
             messagebox.showerror("Invalid Input", "Please enter valid numbers for the threshold and hash size.")
             return
 
+        # Step 2: Retrieve and prepare image paths
         image_paths = [os.path.join(self.image_folder, f) for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
         total_images = len(image_paths)
         self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
         self.ui_manager.progress_bar.stop()
         progress = 0
 
+        # Step 3: Process images to calculate hashes
         try:
             self.image_hashes = self.image_processor.process_images_in_parallel(image_paths, self.hash_size)
             compared_pairs = set()
 
+            # Step 4: Compare images and move duplicates
             for i, filename in enumerate(image_paths):
                 if filename.lower().endswith(('.png', '.jpg', '.jpeg')):
                     image_hash = self.image_hashes.get(filename)
@@ -206,6 +209,7 @@ class PhotoTwinApp:
                     if not duplicate:
                         self.image_hashes[filename] = image_hash
 
+                # Step 5: Update progress
                 progress += 1
                 self.ui_manager.progress_bar['value'] = progress
                 percentage = (progress / total_images) * 100
