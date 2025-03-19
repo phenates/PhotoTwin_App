@@ -30,18 +30,18 @@ from multiprocessing import Pool, Manager, freeze_support
 import imagehash
 
 # Constants
+VERSION = "v0.6"
 DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score in percentage
 DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
 WELCOME_TEXT = """
     !!! Welcome to the PhotoTwin application !!!
+
     PhotoTwin is designed to help you identify and manage duplicate or highly similar images, and move them to a dedicated archive folder.
-    1. Select a Folder: Use the graphical interface to select the folder containing your images.
-    2. Configure Settings: Adjust the similarity threshold and comparison resolution according to your needs.
-    3. Start the Process: Click "Start Finding Similarity" to begin detecting similar images.
-    4. View and Decide: Similar images will be displayed side by side. You can choose to move one of them to the archive folder or skip to the next detection (Shortcuts: Left Arrow -> Archive the left image; Right Arrow -> Archive the right image; Down Arrow -> Skip the current operation).
-    5. Archive Images: Selected images will be moved to the 'archive_PhotoTwin' folder for better organization.
+
+    Please use Help button before using this app...
 """
+HELP_TEXT = """ Texte d'aide """
 
 class PhotoTwinApp:
     """
@@ -65,7 +65,7 @@ class PhotoTwinApp:
             root (Tk): The main window of the application.
         """
         self.root = root
-        self.root.title("PhotoTwin App")
+        self.root.title(f"PhotoTwin {VERSION}")
         self.threshold = DEFAULT_THRESHOLD
         self.hash_size = DEFAULT_HASH_SIZE
         self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
@@ -324,7 +324,7 @@ class UIManager:
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
 
-        ## Top Left area: for buttons and progress bar
+        ## Top Left area: for buttons
         self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
         self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
 
@@ -364,25 +364,22 @@ class UIManager:
         self.resize_dim_entry = Entry(self.top_middle_frame)
         self.resize_dim_entry.insert(0, str(self.app.display_resize_dim))
         self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
-
-        ## Help button in a new column to the right
-        self.help_button = Button(self.top_frame, text="Help", command=self.open_help)
-        self.help_button.pack(side='right', padx=5, pady=5)
         
         ## Top Right area: for log
         self.top_right_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Log")
         self.top_right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
-
         self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
         self.log_text.pack(fill='both', expand=True)
-
         ### Configure tags for color and style
         self.log_text.tag_configure("normal", foreground="black")
         self.log_text.tag_configure("image_name", foreground="blue", font=font.Font(weight="bold"))
-
         ### Redirect standard output to the Text widget
         sys.stdout = self.TextRedirector(self.log_text, "stdout")
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
+
+        ## Help button in a new column to the right
+        self.help_button = Button(self.top_frame, text="Help", command=self.open_help)
+        self.help_button.pack(side='right', padx=5, pady=5)
 
         # Frame for images, centered below
         self.image_frame = Frame(self.main_frame, bd=2, relief="flat")
@@ -539,10 +536,15 @@ class UIManager:
 
     def open_help(self):
         """
-        Opens the README.md file in the default web browser.
+        Opens a new window displaying the help text.
         """
-        readme_path = os.path.join(os.path.dirname(__file__), 'README.md')
-        webbrowser.open('file://' + readme_path)
+        help_window = Toplevel(self.root)
+        help_window.title("PhotoTwin Help")
+
+        help_text = Text(help_window, wrap='word', height=20, width=80)
+        help_text.insert(END, HELP_TEXT)
+        help_text.config(state='disabled')
+        help_text.pack(padx=10, pady=10)
 
     def set_fullscreen(self):
         """
