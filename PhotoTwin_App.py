@@ -403,10 +403,8 @@ class UIManager:
 
         # Frame for images, centered below
         self.image_frame = Frame(self.main_frame, bd=2, relief="solid")
-        # self.image_frame.place(relx=0.5, rely=0.55, anchor="center")
-        self.image_frame.pack(side='bottom', fill='both', pady=5, expand=True, anchor="center")
+        self.image_frame.pack(side='bottom', fill='both', expand=True)
         
-
         self.image_label1 = Label(self.image_frame)
         self.image_label1.grid(row=0, column=0, padx=10, pady=10)
 
@@ -495,10 +493,13 @@ class UIManager:
             print(f"Error opening images: {e}")
             return None
 
-        # Use the display_resize_dim variable for resizing
-        self.app.display_resize_dim = int(self.resize_dim_entry.get())
-        img1 = img1.resize((self.app.display_resize_dim, self.app.display_resize_dim), Image.LANCZOS)
-        img2 = img2.resize((self.app.display_resize_dim, self.app.display_resize_dim), Image.LANCZOS)
+        # Get the dimensions of the image frame
+        frame_width = self.image_frame.winfo_width() // 2 - 20  # Half of the frame width minus padding
+        frame_height = self.image_frame.winfo_height() - 60  # Full height minus padding and labels
+
+        # Resize images while maintaining aspect ratio
+        img1.thumbnail((frame_width, frame_height), Image.LANCZOS)
+        img2.thumbnail((frame_width, frame_height), Image.LANCZOS)
 
         self.img1_tk = ImageTk.PhotoImage(img1)
         self.img2_tk = ImageTk.PhotoImage(img2)
@@ -526,6 +527,7 @@ class UIManager:
         self.open_button.config(state='disabled')
 
         return self.choice
+
 
     def set_archive_choice(self, selected_image_path):
         """
