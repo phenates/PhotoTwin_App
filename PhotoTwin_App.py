@@ -13,11 +13,6 @@ Key Features:
 - Automated Archiving: Moves selected images to an archive folder for better organization.
 - Customization: Adjust the similarity threshold according to your needs.
 
-Dependencies:
-- OpenCV (cv2)
-- NumPy
-- Pillow
-
 @author: phenates
 License: [License type, if applicable]
 """
@@ -31,7 +26,7 @@ import webbrowser
 from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
 from PIL import Image, ImageTk
 import subprocess
-from multiprocessing import Pool, Manager
+from multiprocessing import Pool, Manager, freeze_support
 import imagehash
 
 # Constants
@@ -634,4 +629,8 @@ def main():
     root.mainloop()
 
 if __name__ == "__main__":
+    
+    # Pyinstaller fix
+    freeze_support()
+    
     main()
