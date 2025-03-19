@@ -25,8 +25,8 @@ License: [License type, if applicable]
 import os
 import sys
 import shutil
-import cv2
-import numpy as np
+# import cv2
+# import numpy as np
 from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
 from PIL import Image, ImageTk
 import subprocess
@@ -74,8 +74,8 @@ class PhotoTwinApp:
         self.hash_size = DEFAULT_HASH_SIZE
         self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
         self.required_libraries = {
-            "cv2": "opencv-python",
-            "numpy": "numpy",
+            # "cv2": "opencv-python",
+            # "numpy": "numpy",
             "PIL": "Pillow",
             "tkinter": "tk",  # tkinter is usually included with Python, but can be checked
             "imagehash": "ImageHash",
