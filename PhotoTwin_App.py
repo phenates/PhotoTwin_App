@@ -153,9 +153,6 @@ class PhotoTwinApp:
             messagebox.showerror("Invalid Input", "Please enter valid numbers for the threshold and hash size.")
             return
 
-        archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
-        os.makedirs(archive_folder, exist_ok=True)
-
         image_paths = [os.path.join(self.image_folder, f) for f in os.listdir(self.image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
         total_images = len(image_paths)
         self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
@@ -196,6 +193,8 @@ class PhotoTwinApp:
 
                             move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the archive_PhotoTwin folder?")
                             if move_confirmation:
+                                archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
+                                os.makedirs(archive_folder, exist_ok=True)
                                 try:
                                     archive_path = os.path.join(archive_folder, os.path.basename(file_to_move))
                                     print(f"Moving duplicate image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
