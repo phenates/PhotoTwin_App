@@ -191,17 +191,15 @@ class PhotoTwinApp:
                             else:
                                 file_to_move = choice
 
-                            move_confirmation = messagebox.askyesno("Confirmation", f"Do you want to move the selected image to the archive_PhotoTwin folder?")
-                            if move_confirmation:
-                                archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
-                                os.makedirs(archive_folder, exist_ok=True)
-                                try:
-                                    archive_path = os.path.join(archive_folder, os.path.basename(file_to_move))
-                                    print(f"Moving duplicate image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
-                                    self.utils.move_file(file_to_move, archive_path)
-                                    duplicate = True
-                                except Exception as e:
-                                    print(f"Error moving file {os.path.basename(file_to_move)} to archive_PhotoTwin: {e}")
+                            archive_folder = os.path.join(self.image_folder, 'archive_PhotoTwin')
+                            os.makedirs(archive_folder, exist_ok=True)
+                            try:
+                                archive_path = os.path.join(archive_folder, os.path.basename(file_to_move))
+                                print(f"Moving duplicate image to archive_PhotoTwin: {os.path.basename(file_to_move)}")
+                                self.utils.move_file(file_to_move, archive_path)
+                                duplicate = True
+                            except Exception as e:
+                                print(f"Error moving file {os.path.basename(file_to_move)} to archive_PhotoTwin: {e}")
 
                             break
 
