@@ -324,7 +324,7 @@ class UIManager:
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
 
-        ## Top Left area: for buttons
+        ## Top Left area: for buttons and status
         self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
         self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
 
@@ -337,8 +337,28 @@ class UIManager:
         self.start_button = Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
         self.start_button.pack(pady=5)
 
-        self.status_label = Label(self.top_left_frame, text="Status: Idle")
-        self.status_label.pack(pady=5)
+        ### Status frame
+        self.status_frame = Frame(self.top_left_frame, bd=1, relief="flat")
+        self.status_frame.pack(side='bottom', fill='x', pady=5)
+
+        self.status_frame.grid_columnconfigure(0, weight=1)
+        self.status_frame.grid_columnconfigure(1, weight=3)
+
+        self.status_label = Label(self.status_frame, text="Status: Idle")
+        self.status_label.grid(row=0, column=0, sticky='w')
+
+        self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
+        self.progress_bar.grid(row=0, column=1, sticky='ew')
+
+        # Add a label to display the progress percentage
+        self.progress_label = Label(self.status_frame, text="0%")
+        self.progress_label.grid(row=0, column=2, sticky='e')
+
+        # Style the progress bar
+        style = ttk.Style()
+        style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
+        self.progress_bar.config(style="TProgressbar")
+
 
         ## Top Middle area: for threshold and hash size input
         self.top_middle_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Settings")
@@ -382,8 +402,10 @@ class UIManager:
         self.help_button.pack(side='right', padx=5, pady=5)
 
         # Frame for images, centered below
-        self.image_frame = Frame(self.main_frame, bd=2, relief="flat")
-        self.image_frame.place(relx=0.5, rely=0.55, anchor="center")
+        self.image_frame = Frame(self.main_frame, bd=2, relief="solid")
+        # self.image_frame.place(relx=0.5, rely=0.55, anchor="center")
+        self.image_frame.pack(side='bottom', fill='both', pady=5, expand=True, anchor="center")
+        
 
         self.image_label1 = Label(self.image_frame)
         self.image_label1.grid(row=0, column=0, padx=10, pady=10)
@@ -417,28 +439,28 @@ class UIManager:
         self.open_button = Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
         self.open_button.grid(row=3, column=0, columnspan=3, pady=10)
 
-        # Bottom Frame: contain status label and progress bar
-        self.bottom_frame = Frame(self.main_frame, bd=1, relief="solid")
-        self.bottom_frame.pack(side='bottom', fill='x', pady=5)
+        # # Bottom Frame: contain status label and progress bar
+        # self.bottom_frame = Frame(self.main_frame, bd=1, relief="solid")
+        # self.bottom_frame.pack(side='bottom', fill='x', pady=5)
 
-        ## Configure grid layout with weights: 1/4 - 3/4
-        self.bottom_frame.grid_columnconfigure(0, weight=1)
-        self.bottom_frame.grid_columnconfigure(1, weight=3)
+        # ## Configure grid layout with weights: 1/4 - 3/4
+        # self.bottom_frame.grid_columnconfigure(0, weight=1)
+        # self.bottom_frame.grid_columnconfigure(1, weight=3)
 
-        self.status_label = Label(self.bottom_frame, text="Status: Idle")
-        self.status_label.grid(row=0, column=0, sticky='w')
+        # self.status_label = Label(self.bottom_frame, text="Status: Idle")
+        # self.status_label.grid(row=0, column=0, sticky='w')
 
-        self.progress_bar = ttk.Progressbar(self.bottom_frame, maximum=100)
-        self.progress_bar.grid(row=0, column=1, sticky='ew')
+        # self.progress_bar = ttk.Progressbar(self.bottom_frame, maximum=100)
+        # self.progress_bar.grid(row=0, column=1, sticky='ew')
 
-        # Add a label to display the progress percentage
-        self.progress_label = Label(self.bottom_frame, text="0%")
-        self.progress_label.grid(row=0, column=2, sticky='e')
+        # # Add a label to display the progress percentage
+        # self.progress_label = Label(self.bottom_frame, text="0%")
+        # self.progress_label.grid(row=0, column=2, sticky='e')
 
-        # Style the progress bar
-        style = ttk.Style()
-        style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
-        self.progress_bar.config(style="TProgressbar")
+        # # Style the progress bar
+        # style = ttk.Style()
+        # style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
+        # self.progress_bar.config(style="TProgressbar")
 
         
 
