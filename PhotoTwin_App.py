@@ -38,11 +38,14 @@ DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score i
 DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
 WELCOME_TEXT = """
-            !!! Welcome to the PhotoTwin application !!!\n
-            PhotoTwin is an application designed to help users identify and manage similar images within a given folder.
-            The application compares files and detects duplicate or highly similar images and moves them to a dedicated archive folder.
-            Select a folder containing your images, start the process, and the app will display similar images based on the user settings (threshold, hash size).
-            You can then choose to move one of the displayed images to an archive folder (archive_PhotoTwin), or skip to the next similarity detection."""
+    !!! Welcome to the PhotoTwin application !!!
+    PhotoTwin is designed to help you identify and manage duplicate or highly similar images, and move them to a dedicated archive folder.
+    1. Select a Folder: Use the graphical interface to select the folder containing your images.
+    2. Configure Settings: Adjust the similarity threshold and comparison resolution according to your needs.
+    3. Start the Process: Click "Start Finding Similarity" to begin detecting similar images.
+    4. View and Decide: Similar images will be displayed side by side. You can choose to move one of them to the archive folder or skip to the next detection (Shortcuts: Left Arrow -> Archive the left image; Right Arrow -> Archive the right image; Down Arrow -> Skip the current operation).
+    5. Archive Images: Selected images will be moved to the 'archive_PhotoTwin' folder for better organization.
+"""
 
 class PhotoTwinApp:
     """
