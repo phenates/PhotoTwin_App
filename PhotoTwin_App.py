@@ -329,8 +329,8 @@ class UIManager:
         """
 
         # Theme
-        # style = ttk.Style()
-        # style.theme_use("clam")
+        style = ttk.Style() # Themes: 'winnative', 'clam', 'alt', 'default', 'classic', 'vista', 'xpnative'
+        style.theme_use("xpnative")
         # ttk.Style().configure("TLabelframe.Label", padding=15, relief="solid", foreground='red', border=5)
         # ttk.Style().configure("TLabel", padding=6, relief="flat", background="#ccc")
         # ttk.Style().configure("TButton", padding=5, relief="solid", borderwidth = 5)
