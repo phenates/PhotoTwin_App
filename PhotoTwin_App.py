@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PhotoTwinApp v1.0
+PhotoTwinApp v0.8
 
 PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
 By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
@@ -29,7 +29,7 @@ import imagehash
 from ttkthemes import ThemedTk
 
 # Constants
-VERSION = "v1.0"
+VERSION = "v0.8"
 DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score in percentage
 DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
