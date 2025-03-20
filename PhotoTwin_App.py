@@ -26,6 +26,7 @@ from PIL import Image, ImageTk
 import subprocess
 from multiprocessing import Pool, Manager, freeze_support
 import imagehash
+from ttkthemes import ThemedTk
 
 # Constants
 VERSION = "v0.7"
@@ -329,8 +330,8 @@ class UIManager:
         """
 
         # Theme
-        style = ttk.Style() # Themes: 'winnative', 'clam', 'alt', 'default', 'classic', 'vista', 'xpnative'
-        style.theme_use("xpnative")
+        # style = ttk.Style() # Themes: 'winnative', 'clam', 'alt', 'default', 'classic', 'vista', 'xpnative'
+        # style.theme_use("xpnative")
         # ttk.Style().configure("TLabelframe.Label", padding=15, relief="solid", foreground='red', border=5)
         # ttk.Style().configure("TLabel", padding=6, relief="flat", background="#ccc")
         # ttk.Style().configure("TButton", padding=5, relief="solid", borderwidth = 5)
@@ -343,14 +344,13 @@ class UIManager:
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
         ## Top Left area: buttons and status
-        # self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
         self.top_left_frame = ttk.LabelFrame(self.top_frame, text="Controls")
         self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
         ### Folder Button & Path label
         self.select_button = ttk.Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
         self.folder_path_label = ttk.Label(self.top_left_frame, text="No folder selected")
-        self.folder_path_label.pack(pady=5)
+        self.folder_path_label.pack(padx=5, pady=5)
         ### Start Button
         self.start_button = ttk.Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
         self.start_button.pack(pady=5)
@@ -373,30 +373,24 @@ class UIManager:
         self.progress_label.grid(row=0, column=2, sticky='e')
 
         ## Top Middle area: Settings
-        self.top_middle_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Settings")
+        self.top_middle_frame = ttk.LabelFrame(self.top_frame, text="Settings")
         self.top_middle_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
         ### Threshold label & Entry
-        self.threshold_label = Label(self.top_middle_frame, text="Similarity Threshold (%):")
+        self.threshold_label = ttk.Label(self.top_middle_frame, text="Similarity Threshold (%):")
         self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
-        self.threshold_entry = Entry(self.top_middle_frame)
+        self.threshold_entry = ttk.Entry(self.top_middle_frame)
         self.threshold_entry.insert(0, str(self.app.threshold))
         self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
         ### Hash size label & Entry
-        self.hash_size_label = Label(self.top_middle_frame, text="Comparison Resolution:")
+        self.hash_size_label = ttk.Label(self.top_middle_frame, text="Comparison Resolution:")
         self.hash_size_label.grid(row=1, column=0, padx=5, pady=5, sticky='e')
-        self.hash_size_entry = Entry(self.top_middle_frame)
+        self.hash_size_entry = ttk.Entry(self.top_middle_frame)
         self.hash_size_entry.insert(0, str(self.app.hash_size))
         self.hash_size_entry.grid(row=1, column=1, padx=5, pady=5, sticky='w')
-        ### Image size label & Entry
-        # self.resize_dim_label = Label(self.top_middle_frame, text="Image Display Dim.:")
-        # self.resize_dim_label.grid(row=2, column=0, padx=5, pady=5, sticky='e')
-        # self.resize_dim_entry = Entry(self.top_middle_frame)
-        # self.resize_dim_entry.insert(0, str(self.app.display_resize_dim))
-        # self.resize_dim_entry.grid(row=2, column=1, padx=5, pady=5, sticky='w')
-
+        
         ## Top Right area: Log
-        self.top_right_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Log")
-        self.top_right_frame.pack(side='right', padx=5, pady=5, fill='both', expand=True)
+        self.top_right_frame = ttk.LabelFrame(self.top_frame, text="Log")
+        self.top_right_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
         self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
         self.log_text.pack(fill='both', expand=True)
         ### Configure tags for color and style
@@ -407,36 +401,36 @@ class UIManager:
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
         ## Help button in a new column to the right
-        self.help_button = Button(self.top_frame, text="Help", command=self.open_help)
-        self.help_button.pack(side='right', padx=15, pady=15)
+        self.help_button = ttk.Button(self.top_frame, text="Help", command=self.open_help)
+        self.help_button.pack(side='left', padx=15, pady=15)
 
         # Frame for images, centered below
-        self.image_frame = Frame(self.main_frame, bd=2, relief="solid")
+        self.image_frame = ttk.Frame(self.main_frame, relief="flat")
         self.image_frame.pack(side='bottom', fill='both', expand=True)
         ## Row 0: Images
-        self.image_label1 = Label(self.image_frame)
+        self.image_label1 = ttk.Label(self.image_frame)
         self.image_label1.grid(row=0, column=0, padx=0, pady=5)
-        self.image_label2 = Label(self.image_frame)
+        self.image_label2 = ttk.Label(self.image_frame)
         self.image_label2.grid(row=0, column=2, padx=0, pady=5)
         ## Row 1: Images Names &
-        self.image_name_label1 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
+        self.image_name_label1 = ttk.Label(self.image_frame, font=("Helvetica", 10, "bold"), foreground="blue")
         self.image_name_label1.grid(row=1, column=0, padx=0, pady=5)
-        self.info_label = Label(self.image_frame, text="")
+        self.info_label = ttk.Label(self.image_frame, text="")
         self.info_label.grid(row=1, column=0, columnspan=3, pady=5) # Use columnspan for not fix column 1 to large wit the text
-        self.image_name_label2 = Label(self.image_frame, font=("Helvetica", 10, "bold"), fg="blue")
+        self.image_name_label2 = ttk.Label(self.image_frame, font=("Helvetica", 10, "bold"), foreground="blue")
         self.image_name_label2.grid(row=1, column=2, padx=0, pady=5)
         ## Row 2:  Buttons Archive & Skip with shortcut
-        self.archive_button1 = Button(self.image_frame, text="Archive Image (◀)", command=lambda: self.set_archive_choice(self.current_image_path1), state='disabled')
+        self.archive_button1 = ttk.Button(self.image_frame, text="Archive Image (◀)", command=lambda: self.set_archive_choice(self.current_image_path1), state='disabled')
         self.archive_button1.grid(row=2, column=0, pady=5)
         self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Raccourci clavier Flèche gauche
-        self.skip_button = Button(self.image_frame, text="Skip (▼)", command=self.skip_operation, state='disabled')
+        self.skip_button = ttk.Button(self.image_frame, text="Skip (▼)", command=self.skip_operation, state='disabled')
         self.skip_button.grid(row=2, column=1, pady=5)
         self.root.bind('<Down>', lambda event: self.skip_operation())  # Raccourci clavier Flèche bas
-        self.archive_button2 = Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
+        self.archive_button2 = ttk.Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
         self.archive_button2.grid(row=2, column=2, pady=5)
         self.root.bind('<Right>', lambda event: self.set_archive_choice(self.current_image_path2))  # Raccourci clavier Flèche droite
         ## Row 3:  Buttons Open Images
-        self.open_button = Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
+        self.open_button = ttk.Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
         self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
 
     def select_folder(self):
@@ -646,7 +640,8 @@ def main():
     Main entry point of the application.
     """
     try:
-        root = Tk()
+        # root = Tk()
+        root = ThemedTk(theme="radiance")  # use ttkthemes librairies
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
