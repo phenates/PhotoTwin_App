@@ -327,6 +327,14 @@ class UIManager:
         """
         Sets up the user interface of the application.
         """
+
+        # Theme
+        # style = ttk.Style()
+        # style.theme_use("clam")
+        # ttk.Style().configure("TLabelframe.Label", padding=15, relief="solid", foreground='red', border=5)
+        # ttk.Style().configure("TLabel", padding=6, relief="flat", background="#ccc")
+        # ttk.Style().configure("TButton", padding=5, relief="solid", borderwidth = 5)
+
         # Main frame: contain all widgets
         self.main_frame = Frame(self.root)
         self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
@@ -335,15 +343,16 @@ class UIManager:
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
         ## Top Left area: buttons and status
-        self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
+        # self.top_left_frame = LabelFrame(self.top_frame, bd=1, relief="solid", text="Controls")
+        self.top_left_frame = ttk.LabelFrame(self.top_frame, text="Controls")
         self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
         ### Folder Button & Path label
-        self.select_button = Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
+        self.select_button = ttk.Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
-        self.folder_path_label = Label(self.top_left_frame, text="No folder selected")
+        self.folder_path_label = ttk.Label(self.top_left_frame, text="No folder selected")
         self.folder_path_label.pack(pady=5)
         ### Start Button
-        self.start_button = Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
+        self.start_button = ttk.Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
         self.start_button.pack(pady=5)
         ### Status frame
         self.status_frame = Frame(self.top_left_frame, bd=1, relief="flat")
@@ -351,7 +360,7 @@ class UIManager:
         self.status_frame.grid_columnconfigure(0, weight=1)
         self.status_frame.grid_columnconfigure(1, weight=3)
         #### Status Label
-        self.status_label = Label(self.status_frame, text="Status: Idle")
+        self.status_label = ttk.Label(self.status_frame, text="Status: Idle")
         self.status_label.grid(row=0, column=0, sticky='w')
         #### Progress Bar
         self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
@@ -360,7 +369,7 @@ class UIManager:
         style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
         self.progress_bar.config(style="TProgressbar")
         #### Progress percentage label
-        self.progress_label = Label(self.status_frame, text="0%")
+        self.progress_label = ttk.Label(self.status_frame, text="0%")
         self.progress_label.grid(row=0, column=2, sticky='e')
 
         ## Top Middle area: Settings
