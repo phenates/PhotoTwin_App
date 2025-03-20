@@ -645,7 +645,6 @@ def main():
 
 if __name__ == "__main__":
 
-    # Pyinstaller fix
-    freeze_support()
-
+    
+    freeze_support() # Needed to fix Pyinstaller packaging when app use multiprocessing librairie
     main()
