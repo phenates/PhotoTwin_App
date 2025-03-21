@@ -1,7 +1,13 @@
- # PhotoTwinApp Help
+
+
+ 
+# PhotoTwin App ![](icon.ico) 
 
 ## Overview
-PhotoTwinApp is designed to help you identify and manage similar images within a folder. It uses image hashes to compare files and detect duplicates or highly similar images, which can then be moved to an archive folder.
+PhotoTwin is a user-friendly application designed to help users identify and manage similar images within a given folder. By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a the dedicated "archive_PhotoTwin" folder.
+
+## How It Works
+PhotoTwinApp uses image hashes to compare images in a selected folder. It calculates a similarity score between images and allows users to decide whether to archive similar images. The application provides a graphical interface for easy interaction and customization.
 
 ## Key Features
 - **Graphical Interface**: Easily select the image folder through an intuitive interface.

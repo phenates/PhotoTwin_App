@@ -27,6 +27,9 @@ import subprocess
 from multiprocessing import Pool, Manager, freeze_support
 import imagehash
 from ttkthemes import ThemedTk
+import exifread
+from datetime import datetime
+import re
 
 # Constants
 VERSION = "v0.8"
@@ -41,6 +44,93 @@ WELCOME_TEXT = """
     Please use Help button before using this app...
 """
 HELP_TEXT = """ Texte d'aide """
+
+class RenameWindow(Toplevel):
+    """Fenêtre dédiée au renommage des images"""
+    
+    def __init__(self, parent, app):
+        super().__init__(parent)
+        self.app = app
+        self.title("Renommage des Images")
+        self.geometry("600x400")
+        
+        # Création de l'interface
+        self.create_ui()
+        
+        # Positionnement au centre de la fenêtre parent
+        self.transient(parent)
+        self.grab_set()
+        
+    def create_ui(self):
+        """Crée l'interface de la fenêtre de renommage"""
+        # Frame principal
+        main_frame = ttk.Frame(self, padding="10")
+        main_frame.pack(fill="both", expand=True)
+        
+        # Dossier source
+        source_frame = ttk.LabelFrame(main_frame, text="Dossier source", padding="5")
+        source_frame.pack(fill="x", pady=5)
+        
+        self.source_entry = ttk.Entry(source_frame)
+        self.source_entry.pack(side="left", fill="x", expand=True, padx=5)
+        
+        # Utiliser le dossier de comparaison par défaut
+        if hasattr(self.app, 'image_folder') and self.app.image_folder:
+            self.source_entry.insert(0, self.app.image_folder)
+        
+        ttk.Button(source_frame, text="Parcourir", command=self.select_folder).pack(side="right", padx=5)
+        
+        # Suffixe
+        suffix_frame = ttk.LabelFrame(main_frame, text="Options", padding="5")
+        suffix_frame.pack(fill="x", pady=5)
+        
+        ttk.Label(suffix_frame, text="Suffixe (optionnel):").pack(side="left", padx=5)
+        self.suffix_entry = ttk.Entry(suffix_frame)
+        self.suffix_entry.pack(side="left", fill="x", expand=True, padx=5)
+        
+        # Bouton de renommage
+        ttk.Button(main_frame, text="Renommer les images", command=self.rename_images).pack(pady=10)
+        
+        # Zone de résultats
+        results_frame = ttk.LabelFrame(main_frame, text="Résultats", padding="5")
+        results_frame.pack(fill="both", expand=True, pady=5)
+        
+        self.results_text = Text(results_frame, wrap="word", height=10)
+        self.results_text.pack(fill="both", expand=True)
+        
+    def select_folder(self):
+        """Sélectionne le dossier source"""
+        folder = filedialog.askdirectory()
+        if folder:
+            self.source_entry.delete(0, END)
+            self.source_entry.insert(0, folder)
+            
+    def rename_images(self):
+        """Renomme les images du dossier sélectionné"""
+        folder = self.source_entry.get()
+        suffix = self.suffix_entry.get().strip()
+        
+        if not folder:
+            messagebox.showerror("Erreur", "Veuillez sélectionner un dossier source")
+            return
+            
+        if not os.path.exists(folder):
+            messagebox.showerror("Erreur", "Le dossier sélectionné n'existe pas")
+            return
+            
+        # Renommer les images
+        results = ImageRenamer.rename_folder(folder, suffix)
+        
+        # Afficher les résultats
+        self.results_text.delete(1.0, END)
+        success_count = sum(1 for _, success, _ in results if success)
+        self.results_text.insert(END, f"Renommage terminé. {success_count}/{len(results)} images renommées avec succès.\n\n")
+        
+        for old_name, success, message in results:
+            status = "✓" if success else "✗"
+            self.results_text.insert(END, f"{status} {old_name} -> {message}\n")
+            
+        self.results_text.see(END)
 
 class PhotoTwinApp:
     """
@@ -223,6 +313,21 @@ class PhotoTwinApp:
 
         self.ui_manager.status_label.config(text="Similarity search completed.")
 
+    def open_help(self):
+        """
+        Opens a new window displaying the help text.
+        """
+        try:
+            help_window = Toplevel(self.root)
+            help_window.title("PhotoTwin Help")
+
+            help_text = Text(help_window, wrap='word', height=20, width=80)
+            help_text.insert(END, HELP_TEXT)
+            help_text.config(state='disabled')
+            help_text.pack(padx=10, pady=10)
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to open help window: {e}")
+
 class ImageProcessor:
     """
     Class for processing images.
@@ -324,6 +429,16 @@ class UIManager:
         self.current_image_path2 = ""
         self.choice = None
 
+    def open_rename_window(self):
+        """
+        Ouvre la fenêtre de renommage des images
+        """
+        try:
+            rename_window = RenameWindow(self.root, self.app)
+            rename_window.grab_set()  # Rend la fenêtre modale
+        except Exception as e:
+            messagebox.showerror("Erreur", f"Impossible d'ouvrir la fenêtre de renommage: {e}")
+
     def setup_ui(self):
         """
         Sets up the user interface of the application.
@@ -353,7 +468,12 @@ class UIManager:
         self.folder_path_label.pack(padx=5, pady=5)
         ### Start Button
         self.start_button = ttk.Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
-        self.start_button.pack(pady=5)
+        self.start_button.pack(side='left', pady=5)
+        
+        ### Rename Button
+        self.rename_button = ttk.Button(self.top_left_frame, text="Renommer", command=self.open_rename_window)
+        self.rename_button.pack(side='left', padx=5, pady=5)
+        
         ### Status frame
         self.status_frame = Frame(self.top_left_frame, bd=1, relief="flat")
         self.status_frame.pack(side='bottom', fill='x', pady=5)
@@ -407,6 +527,7 @@ class UIManager:
         # Frame for images, centered below
         self.image_frame = ttk.Frame(self.main_frame, relief="flat")
         self.image_frame.pack(side='bottom', fill='both', expand=True)
+
         ## Row 0: Images
         self.image_label1 = ttk.Label(self.image_frame)
         self.image_label1.grid(row=0, column=0, padx=0, pady=5)
@@ -444,6 +565,15 @@ class UIManager:
                 self.start_button.config(state='normal')
         except Exception as e:
             messagebox.showerror("Error", f"Failed to select folder: {e}")
+
+    def select_rename_folder(self):
+        """
+        Sélectionne le dossier pour le renommage
+        """
+        folder = filedialog.askdirectory()
+        if folder:
+            self.rename_source_entry.delete(0, END)
+            self.rename_source_entry.insert(0, folder)
 
     def show_images(self, image_path1, image_path2, similarity_score):
         """
@@ -634,6 +764,59 @@ class UIManager:
             Flushes the text redirector buffer.
             """
             pass
+
+class ImageRenamer:
+    """Classe pour gérer le renommage des images basé sur leur date de prise de vue"""
+    
+    @staticmethod
+    def get_image_date(image_path):
+        """Récupère la date de prise de vue depuis les métadonnées EXIF"""
+        try:
+            with open(image_path, 'rb') as f:
+                tags = exifread.process_file(f, stop_tag='EXIF DateTimeOriginal')
+                if 'EXIF DateTimeOriginal' in tags:
+                    date_str = str(tags['EXIF DateTimeOriginal'])
+                    return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
+        except Exception:
+            # Si pas de date EXIF, utiliser la date de modification du fichier
+            return datetime.fromtimestamp(os.path.getmtime(image_path))
+        return None
+
+    @staticmethod
+    def rename_image(image_path, suffix=""):
+        """Renomme l'image avec la date de prise de vue et un suffixe optionnel"""
+        date = ImageRenamer.get_image_date(image_path)
+        if not date:
+            return False, "Impossible de récupérer la date de l'image"
+
+        # Créer le nouveau nom de fichier
+        new_name = date.strftime('%Y-%m-%d_%H-%M')
+        if suffix:
+            new_name += f"_{suffix}"
+
+        # Obtenir l'extension du fichier original
+        _, ext = os.path.splitext(image_path)
+        new_name += ext
+
+        # Créer le nouveau chemin
+        new_path = os.path.join(os.path.dirname(image_path), new_name)
+
+        try:
+            os.rename(image_path, new_path)
+            return True, new_path
+        except Exception as e:
+            return False, f"Erreur lors du renommage: {str(e)}"
+
+    @staticmethod
+    def rename_folder(folder_path, suffix=""):
+        """Renomme toutes les images d'un dossier"""
+        results = []
+        for filename in os.listdir(folder_path):
+            if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp')):
+                image_path = os.path.join(folder_path, filename)
+                success, message = ImageRenamer.rename_image(image_path, suffix)
+                results.append((filename, success, message))
+        return results
 
 def main():
     """
