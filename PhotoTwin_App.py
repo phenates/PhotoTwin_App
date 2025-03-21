@@ -40,10 +40,9 @@ DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
 WELCOME_TEXT = """
     !!! Welcome to the PhotoTwin application !!!
-
     PhotoTwin is designed to help you identify and manage duplicate or highly similar images, and move them to a dedicated archive folder.
-
-    Please use Help button before using this app...
+    
+    !!! Please use Help button before using this app... !!!
 """
 HELP_TEXT = """ Texte d'aide """
 
