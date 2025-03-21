@@ -28,8 +28,10 @@ from multiprocessing import Pool, Manager, freeze_support
 import imagehash
 from ttkthemes import ThemedTk
 import exifread
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
+import markdown
+from tkinterweb import HtmlFrame
 
 # Constants
 VERSION = "v0.8"
@@ -52,7 +54,7 @@ class RenameWindow(Toplevel):
         super().__init__(parent)
         self.app = app
         self.title("Renommage des Images")
-        self.geometry("600x400")
+        self.geometry("800x600")
         
         # Création de l'interface
         self.create_ui()
@@ -67,9 +69,37 @@ class RenameWindow(Toplevel):
         main_frame = ttk.Frame(self, padding="10")
         main_frame.pack(fill="both", expand=True)
         
+        # Zone d'explication
+        explanation_frame = ttk.LabelFrame(main_frame, text="Fonctionnement", padding="10")
+        explanation_frame.pack(fill="x", pady=(0, 10))
+        
+        explanation_text = """Cette fonction permet de renommer automatiquement vos images en utilisant leur date de prise de vue.
+        
+• Le nouveau nom sera au format: YYYY-MM-DD_HH-MM
+• Si un suffixe est spécifié, il sera ajouté après la date
+• Si plusieurs images ont la même date, un numéro sera ajouté à la fin
+• La date est extraite des métadonnées EXIF ou, si non disponible, de la date de modification du fichier"""
+        
+        ttk.Label(explanation_frame, text=explanation_text, wraplength=700, justify="left").pack(fill="x", pady=5)
+        
+        # Exemple dynamique
+        example_frame = ttk.LabelFrame(main_frame, text="Exemple", padding="10")
+        example_frame.pack(fill="x", pady=(0, 10))
+        
+        # Date d'exemple (une semaine avant aujourd'hui)
+        example_date = datetime.now() - timedelta(days=7)
+        example_time = example_date.strftime('%Y-%m-%d_%H-%M')
+        
+        self.example_label = ttk.Label(example_frame, 
+            text=f"Pour une photo prise le {example_date.strftime('%d/%m/%Y à %H:%M')}\n" + 
+                 f"Nom original: IMG_1234.jpg\n" +
+                 f"→ Nouveau nom: {example_time}.jpg",
+            justify="left")
+        self.example_label.pack(fill="x", pady=5)
+        
         # Dossier source
         source_frame = ttk.LabelFrame(main_frame, text="Dossier source", padding="5")
-        source_frame.pack(fill="x", pady=5)
+        source_frame.pack(fill="x", pady=(0, 10))
         
         self.source_entry = ttk.Entry(source_frame)
         self.source_entry.pack(side="left", fill="x", expand=True, padx=5)
@@ -82,18 +112,19 @@ class RenameWindow(Toplevel):
         
         # Suffixe
         suffix_frame = ttk.LabelFrame(main_frame, text="Options", padding="5")
-        suffix_frame.pack(fill="x", pady=5)
+        suffix_frame.pack(fill="x", pady=(0, 10))
         
         ttk.Label(suffix_frame, text="Suffixe (optionnel):").pack(side="left", padx=5)
         self.suffix_entry = ttk.Entry(suffix_frame)
         self.suffix_entry.pack(side="left", fill="x", expand=True, padx=5)
+        self.suffix_entry.bind('<KeyRelease>', self.update_example)
         
         # Bouton de renommage
         ttk.Button(main_frame, text="Renommer les images", command=self.rename_images).pack(pady=10)
         
         # Zone de résultats
         results_frame = ttk.LabelFrame(main_frame, text="Résultats", padding="5")
-        results_frame.pack(fill="both", expand=True, pady=5)
+        results_frame.pack(fill="both", expand=True, pady=(0, 10))
         
         self.results_text = Text(results_frame, wrap="word", height=10)
         self.results_text.pack(fill="both", expand=True)
@@ -131,6 +162,22 @@ class RenameWindow(Toplevel):
             self.results_text.insert(END, f"{status} {old_name} -> {message}\n")
             
         self.results_text.see(END)
+
+    def update_example(self, event=None):
+        """Met à jour l'exemple avec le suffixe actuel"""
+        example_date = datetime.now() - timedelta(days=7)
+        example_time = example_date.strftime('%Y-%m-%d_%H-%M')
+        suffix = self.suffix_entry.get().strip()
+        
+        if suffix:
+            new_name = f"{example_time}_{suffix}.jpg"
+        else:
+            new_name = f"{example_time}.jpg"
+            
+        self.example_label.config(
+            text=f"Pour une photo prise le {example_date.strftime('%d/%m/%Y à %H:%M')}\n" +
+                 f"Nom original: IMG_1234.jpg\n" +
+                 f"→ Nouveau nom: {new_name}")
 
 class PhotoTwinApp:
     """
@@ -315,16 +362,41 @@ class PhotoTwinApp:
 
     def open_help(self):
         """
-        Opens a new window displaying the help text.
+        Ouvre une nouvelle fenêtre affichant l'aide au format markdown
         """
         try:
             help_window = Toplevel(self.root)
             help_window.title("PhotoTwin Help")
+            help_window.geometry("900x700")
 
-            help_text = Text(help_window, wrap='word', height=20, width=80)
-            help_text.insert(END, HELP_TEXT)
-            help_text.config(state='disabled')
-            help_text.pack(padx=10, pady=10)
+            # Création du widget HTML
+            html_frame = HtmlFrame(help_window)
+            html_frame.pack(fill="both", expand=True)
+
+            # Lecture et conversion du fichier markdown
+            try:
+                with open('README2.md', 'r', encoding='utf-8') as f:
+                    markdown_content = f.read()
+                    html_content = markdown.markdown(markdown_content)
+                    
+                # Ajout de styles CSS pour améliorer l'apparence
+                html_content = f"""
+                <style>
+                    body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
+                    h1 {{ color: #2c3e50; }}
+                    h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
+                    h3 {{ color: #7f8c8d; }}
+                    code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
+                    pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
+                    li {{ margin: 5px 0; }}
+                </style>
+                {html_content}
+                """
+                
+                html_frame.load_html(html_content)
+            except FileNotFoundError:
+                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README2.md n'a pas été trouvé.</p>")
+            
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
 
@@ -541,18 +613,25 @@ class UIManager:
         self.image_name_label2 = ttk.Label(self.image_frame, font=("Helvetica", 10, "bold"), foreground="blue")
         self.image_name_label2.grid(row=1, column=2, padx=0, pady=5)
         ## Row 2:  Buttons Archive & Skip with shortcut
-        self.archive_button1 = ttk.Button(self.image_frame, text="Archive Image (◀)", command=lambda: self.set_archive_choice(self.current_image_path1), state='disabled')
+        self.archive_button1 = ttk.Button(self.image_frame, text="Archive Image (◀)", command=lambda: self.set_archive_choice(self.current_image_path1))
         self.archive_button1.grid(row=2, column=0, pady=5)
+        self.archive_button1.grid_remove()  # Cache le bouton au démarrage
         self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Raccourci clavier Flèche gauche
-        self.skip_button = ttk.Button(self.image_frame, text="Skip (▼)", command=self.skip_operation, state='disabled')
+        
+        self.skip_button = ttk.Button(self.image_frame, text="Skip (▼)", command=self.skip_operation)
         self.skip_button.grid(row=2, column=1, pady=5)
+        self.skip_button.grid_remove()  # Cache le bouton au démarrage
         self.root.bind('<Down>', lambda event: self.skip_operation())  # Raccourci clavier Flèche bas
-        self.archive_button2 = ttk.Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2), state='disabled')
+        
+        self.archive_button2 = ttk.Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2))
         self.archive_button2.grid(row=2, column=2, pady=5)
+        self.archive_button2.grid_remove()  # Cache le bouton au démarrage
         self.root.bind('<Right>', lambda event: self.set_archive_choice(self.current_image_path2))  # Raccourci clavier Flèche droite
+        
         ## Row 3:  Buttons Open Images
-        self.open_button = ttk.Button(self.image_frame, text="Open Images", command=self.open_images, state='disabled')
+        self.open_button = ttk.Button(self.image_frame, text="Open Images", command=self.open_images)
         self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
+        self.open_button.grid_remove()  # Cache le bouton au démarrage
 
     def select_folder(self):
         """
@@ -618,18 +697,20 @@ class UIManager:
 
         self.info_label.config(text=f"Similarity Score: {similarity_score:.2f}%")
 
-        self.archive_button1.config(state='normal')
-        self.archive_button2.config(state='normal')
-        self.skip_button.config(state='normal')
-        self.open_button.config(state='normal')
+        # Afficher les boutons
+        self.archive_button1.grid()
+        self.archive_button2.grid()
+        self.skip_button.grid()
+        self.open_button.grid()
 
         self.choice_var = BooleanVar()
         self.root.wait_variable(self.choice_var)
 
-        self.archive_button1.config(state='disabled')
-        self.archive_button2.config(state='disabled')
-        self.skip_button.config(state='disabled')
-        self.open_button.config(state='disabled')
+        # Cacher les boutons
+        self.archive_button1.grid_remove()
+        self.archive_button2.grid_remove()
+        self.skip_button.grid_remove()
+        self.open_button.grid_remove()
 
         return self.choice
 
@@ -667,16 +748,41 @@ class UIManager:
 
     def open_help(self):
         """
-        Opens a new window displaying the help text.
+        Ouvre une nouvelle fenêtre affichant l'aide au format markdown
         """
         try:
             help_window = Toplevel(self.root)
             help_window.title("PhotoTwin Help")
+            help_window.geometry("900x700")
 
-            help_text = Text(help_window, wrap='word', height=20, width=80)
-            help_text.insert(END, HELP_TEXT)
-            help_text.config(state='disabled')
-            help_text.pack(padx=10, pady=10)
+            # Création du widget HTML
+            html_frame = HtmlFrame(help_window)
+            html_frame.pack(fill="both", expand=True)
+
+            # Lecture et conversion du fichier markdown
+            try:
+                with open('README2.md', 'r', encoding='utf-8') as f:
+                    markdown_content = f.read()
+                    html_content = markdown.markdown(markdown_content)
+                    
+                # Ajout de styles CSS pour améliorer l'apparence
+                html_content = f"""
+                <style>
+                    body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
+                    h1 {{ color: #2c3e50; }}
+                    h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
+                    h3 {{ color: #7f8c8d; }}
+                    code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
+                    pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
+                    li {{ margin: 5px 0; }}
+                </style>
+                {html_content}
+                """
+                
+                html_frame.load_html(html_content)
+            except FileNotFoundError:
+                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README2.md n'a pas été trouvé.</p>")
+            
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
 
@@ -790,16 +896,25 @@ class ImageRenamer:
             return False, "Impossible de récupérer la date de l'image"
 
         # Créer le nouveau nom de fichier
-        new_name = date.strftime('%Y-%m-%d_%H-%M')
+        base_name = date.strftime('%Y-%m-%d_%H-%M')
         if suffix:
-            new_name += f"_{suffix}"
+            base_name += f"_{suffix}"
 
         # Obtenir l'extension du fichier original
         _, ext = os.path.splitext(image_path)
-        new_name += ext
-
-        # Créer le nouveau chemin
-        new_path = os.path.join(os.path.dirname(image_path), new_name)
+        
+        # Vérifier si le fichier existe déjà et ajouter un numéro si nécessaire
+        counter = 0
+        while True:
+            if counter == 0:
+                new_name = f"{base_name}{ext}"
+            else:
+                new_name = f"{base_name}_{counter}{ext}"
+                
+            new_path = os.path.join(os.path.dirname(image_path), new_name)
+            if not os.path.exists(new_path):
+                break
+            counter += 1
 
         try:
             os.rename(image_path, new_path)
