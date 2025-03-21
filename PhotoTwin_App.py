@@ -375,7 +375,7 @@ class PhotoTwinApp:
 
             # Lecture et conversion du fichier markdown
             try:
-                with open('README2.md', 'r', encoding='utf-8') as f:
+                with open('README.md', 'r', encoding='utf-8') as f:
                     markdown_content = f.read()
                     html_content = markdown.markdown(markdown_content)
                     
@@ -395,7 +395,7 @@ class PhotoTwinApp:
                 
                 html_frame.load_html(html_content)
             except FileNotFoundError:
-                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README2.md n'a pas été trouvé.</p>")
+                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README.md n'a pas été trouvé.</p>")
             
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
@@ -761,7 +761,7 @@ class UIManager:
 
             # Lecture et conversion du fichier markdown
             try:
-                with open('README2.md', 'r', encoding='utf-8') as f:
+                with open('README.md', 'r', encoding='utf-8') as f:
                     markdown_content = f.read()
                     html_content = markdown.markdown(markdown_content)
                     
@@ -781,7 +781,7 @@ class UIManager:
                 
                 html_frame.load_html(html_content)
             except FileNotFoundError:
-                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README2.md n'a pas été trouvé.</p>")
+                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README.md n'a pas été trouvé.</p>")
             
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
