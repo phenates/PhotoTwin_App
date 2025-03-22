@@ -535,7 +535,7 @@ class UIManager:
         ### Folder Button & Path label
         self.select_button = ttk.Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
-        self.folder_path_label = ttk.Label(self.top_left_frame, text="No folder selected")
+        self.folder_path_label = ttk.Label(self.top_left_frame, text="No folder selected", wraplength=250)
         self.folder_path_label.pack(padx=5, pady=5)
         ### Start Button
         self.start_button = ttk.Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
