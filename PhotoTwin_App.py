@@ -41,142 +41,142 @@ DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
 WELCOME_TEXT = """
     !!! Welcome to the PhotoTwin application !!!
     PhotoTwin is designed to help you identify and manage duplicate or highly similar images, and move them to a dedicated archive folder.
-    
+
     !!! Please use Help button before using this app... !!!
 """
-HELP_TEXT = """ Texte d'aide """
+HELP_TEXT = """ Help Text """
 
 class RenameWindow(Toplevel):
-    """Fenêtre dédiée au renommage des images"""
-    
+    """Window dedicated to renaming images"""
+
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
-        self.title("Renommage des Images")
+        self.title("Rename Images")
         self.geometry("800x600")
-        
-        # Création de l'interface
+
+        # Create the interface
         self.create_ui()
-        
-        # Positionnement au centre de la fenêtre parent
+
+        # Center positioning on the parent window
         self.transient(parent)
         self.grab_set()
-        
+
     def create_ui(self):
-        """Crée l'interface de la fenêtre de renommage"""
-        # Frame principal
+        """Creates the interface of the renaming window"""
+        # Main frame
         main_frame = ttk.Frame(self, padding="10")
         main_frame.pack(fill="both", expand=True)
-        
-        # Zone d'explication
-        explanation_frame = ttk.LabelFrame(main_frame, text="Fonctionnement", padding="10")
+
+        # Explanation area
+        explanation_frame = ttk.LabelFrame(main_frame, text=" Functionality: ", padding="10")
         explanation_frame.pack(fill="x", pady=(0, 10))
-        
+
         explanation_text = """This feature automatically renames your images using their shooting date.
-        
+
 • The new name will be in the format: YYYY-MM-DD_HH-MM
-• If a suffix is ​​specified, it will be added after the date
+• If a suffix is specified, it will be added after the date
 • If multiple images have the same date, a number will be appended
-• The date is extracted from EXIF ​​metadata or, if not available, from the file's modification date"""
-        
+• The date is extracted from EXIF metadata or, if not available, from the file's modification date"""
+
         ttk.Label(explanation_frame, text=explanation_text, wraplength=700, justify="left").pack(fill="x", pady=5)
-        
-        # Exemple dynamique
-        example_frame = ttk.LabelFrame(main_frame, text="Exemple", padding="10")
+
+        # Dynamic example
+        example_frame = ttk.LabelFrame(main_frame, text=" Example: ", padding="10")
         example_frame.pack(fill="x", pady=(0, 10))
-        
-        # Date d'exemple (une semaine avant aujourd'hui)
+
+        # Example date (one week before today)
         example_date = datetime.now() - timedelta(days=7)
         example_time = example_date.strftime('%Y-%m-%d_%H-%M')
-        
-        self.example_label = ttk.Label(example_frame, 
-            text=f"Pour une photo prise le {example_date.strftime('%d/%m/%Y à %H:%M')}\n" + 
-                 f"Nom original: IMG_1234.jpg\n" +
-                 f"→ Nouveau nom: {example_time}.jpg",
+
+        self.example_label = ttk.Label(example_frame,
+            text=f"For a photo taken on {example_date.strftime('%d/%m/%Y at %H:%M')}\n" +
+                 f"Original name: IMG_1234.jpg\n" +
+                 f"→ New name: {example_time}.jpg",
             justify="left")
         self.example_label.pack(fill="x", pady=5)
-        
-        # Dossier source
-        source_frame = ttk.LabelFrame(main_frame, text="Dossier source", padding="5")
+
+        # Source folder
+        source_frame = ttk.LabelFrame(main_frame, text=" Source Folder: ", padding="5")
         source_frame.pack(fill="x", pady=(0, 10))
-        
+
         self.source_entry = ttk.Entry(source_frame)
         self.source_entry.pack(side="left", fill="x", expand=True, padx=5)
-        
-        # Utiliser le dossier de comparaison par défaut
+
+        # Use the default comparison folder
         if hasattr(self.app, 'image_folder') and self.app.image_folder:
             self.source_entry.insert(0, self.app.image_folder)
-        
-        ttk.Button(source_frame, text="Parcourir", command=self.select_folder).pack(side="right", padx=5)
-        
-        # Suffixe
-        suffix_frame = ttk.LabelFrame(main_frame, text="Options", padding="5")
+
+        ttk.Button(source_frame, text="Browse", command=self.select_folder).pack(side="right", padx=5)
+
+        # Suffix
+        suffix_frame = ttk.LabelFrame(main_frame, text=" Options: ", padding="5")
         suffix_frame.pack(fill="x", pady=(0, 10))
-        
-        ttk.Label(suffix_frame, text="Suffixe (optionnel):").pack(side="left", padx=5)
+
+        ttk.Label(suffix_frame, text="Suffix (optional):").pack(side="left", padx=5)
         self.suffix_entry = ttk.Entry(suffix_frame)
         self.suffix_entry.pack(side="left", fill="x", expand=True, padx=5)
         self.suffix_entry.bind('<KeyRelease>', self.update_example)
-        
-        # Bouton de renommage
-        ttk.Button(main_frame, text="Renommer les images", command=self.rename_images).pack(pady=10)
-        
-        # Zone de résultats
-        results_frame = ttk.LabelFrame(main_frame, text="Résultats", padding="5")
+
+        # Rename button
+        ttk.Button(main_frame, text="Rename Images", command=self.rename_images).pack(pady=10)
+
+        # Results area
+        results_frame = ttk.LabelFrame(main_frame, text=" Results: ", padding="5")
         results_frame.pack(fill="both", expand=True, pady=(0, 10))
-        
+
         self.results_text = Text(results_frame, wrap="word", height=10)
         self.results_text.pack(fill="both", expand=True)
-        
+
     def select_folder(self):
-        """Sélectionne le dossier source"""
+        """Selects the source folder"""
         folder = filedialog.askdirectory()
         if folder:
             self.source_entry.delete(0, END)
             self.source_entry.insert(0, folder)
-            
+
     def rename_images(self):
-        """Renomme les images du dossier sélectionné"""
+        """Renames the images in the selected folder"""
         folder = self.source_entry.get()
         suffix = self.suffix_entry.get().strip()
-        
+
         if not folder:
-            messagebox.showerror("Erreur", "Veuillez sélectionner un dossier source")
+            messagebox.showerror("Error", "Please select a source folder")
             return
-            
+
         if not os.path.exists(folder):
-            messagebox.showerror("Erreur", "Le dossier sélectionné n'existe pas")
+            messagebox.showerror("Error", "The selected folder does not exist")
             return
-            
-        # Renommer les images
+
+        # Rename images
         results = ImageRenamer.rename_folder(folder, suffix)
-        
-        # Afficher les résultats
+
+        # Display results
         self.results_text.delete(1.0, END)
         success_count = sum(1 for _, success, _ in results if success)
-        self.results_text.insert(END, f"Renommage terminé. {success_count}/{len(results)} images renommées avec succès.\n\n")
-        
+        self.results_text.insert(END, f"Renaming completed. {success_count}/{len(results)} images renamed successfully.\n\n")
+
         for old_name, success, message in results:
             status = "✓" if success else "✗"
             self.results_text.insert(END, f"{status} {old_name} -> {message}\n")
-            
+
         self.results_text.see(END)
 
     def update_example(self, event=None):
-        """Met à jour l'exemple avec le suffixe actuel"""
+        """Updates the example with the current suffix"""
         example_date = datetime.now() - timedelta(days=7)
         example_time = example_date.strftime('%Y-%m-%d_%H-%M')
         suffix = self.suffix_entry.get().strip()
-        
+
         if suffix:
             new_name = f"{example_time}_{suffix}.jpg"
         else:
             new_name = f"{example_time}.jpg"
-            
+
         self.example_label.config(
-            text=f"Pour une photo prise le {example_date.strftime('%d/%m/%Y à %H:%M')}\n" +
-                 f"Nom original: IMG_1234.jpg\n" +
-                 f"→ Nouveau nom: {new_name}")
+            text=f"For a photo taken on {example_date.strftime('%d/%m/%Y at %H:%M')}\n" +
+                 f"Original name: IMG_1234.jpg\n" +
+                 f"→ New name: {new_name}")
 
 class PhotoTwinApp:
     """
@@ -205,15 +205,15 @@ class PhotoTwinApp:
         self.hash_size = DEFAULT_HASH_SIZE
         self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
         self.required_libraries = {
-            "PIL": "Pillow",  # Pour la manipulation d'images
-            "tkinter": "tk",  # Interface graphique
-            "imagehash": "ImageHash",  # Pour le calcul des hashes d'image
-            "subprocess": "subprocess",  # Pour exécuter des commandes système
-            "multiprocessing": "multiprocessing",  # Pour le traitement parallèle
-            "os": "os",  # Interactions avec le système d'exploitation
-            "sys": "sys",  # Accès à certaines variables et fonctions système
-            "shutil": "shutil",  # Opérations de haut niveau sur les fichiers et les collections de fichiers
-            "importlib": "importlib"  # Pour l'importation dynamique de modules
+            "PIL": "Pillow",  # For image manipulation
+            "tkinter": "tk",  # Graphical interface
+            "imagehash": "ImageHash",  # For image hash calculation
+            "subprocess": "subprocess",  # For executing system commands
+            "multiprocessing": "multiprocessing",  # For parallel processing
+            "os": "os",  # Interactions with the operating system
+            "sys": "sys",  # Access to certain system variables and functions
+            "shutil": "shutil",  # High-level operations on files and collections of files
+            "importlib": "importlib"  # For dynamic module importation
         }
         self.image_folder = ""
         self.image_hashes = {}
@@ -361,24 +361,24 @@ class PhotoTwinApp:
 
     def open_help(self):
         """
-        Ouvre une nouvelle fenêtre affichant l'aide au format markdown
+        Opens a new window displaying help in markdown format
         """
         try:
             help_window = Toplevel(self.root)
             help_window.title("PhotoTwin Help")
             help_window.geometry("900x700")
 
-            # Création du widget HTML
+            # Create the HTML widget
             html_frame = HtmlFrame(help_window)
             html_frame.pack(fill="both", expand=True)
 
-            # Lecture et conversion du fichier markdown
+            # Read and convert the markdown file
             try:
                 with open('README.md', 'r', encoding='utf-8') as f:
                     markdown_content = f.read()
                     html_content = markdown.markdown(markdown_content)
-                    
-                # Ajout de styles CSS pour améliorer l'apparence
+
+                # Add CSS styles to improve appearance
                 html_content = f"""
                 <style>
                     body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
@@ -391,11 +391,11 @@ class PhotoTwinApp:
                 </style>
                 {html_content}
                 """
-                
+
                 html_frame.load_html(html_content)
             except FileNotFoundError:
-                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README.md n'a pas été trouvé.</p>")
-            
+                html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
+
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
 
@@ -502,13 +502,13 @@ class UIManager:
 
     def open_rename_window(self):
         """
-        Ouvre la fenêtre de renommage des images
+        Opens the image renaming window
         """
         try:
             rename_window = RenameWindow(self.root, self.app)
-            rename_window.grab_set()  # Rend la fenêtre modale
+            rename_window.grab_set()  # Make the window modal
         except Exception as e:
-            messagebox.showerror("Erreur", f"Impossible d'ouvrir la fenêtre de renommage: {e}")
+            messagebox.showerror("Error", f"Unable to open the renaming window: {e}")
 
     def setup_ui(self):
         """
@@ -540,11 +540,11 @@ class UIManager:
         # ### Start Button
         # self.start_button = ttk.Button(self.top_area1, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
         # self.start_button.pack(side='left', pady=5)
-        
+
         # ### Rename Button
         # self.rename_button = ttk.Button(self.top_area1, text="Renommer", command=self.open_rename_window)
         # self.rename_button.pack(side='left', padx=5, pady=5)
-        
+
         # ### Status frame
         # self.status_frame = Frame(self.top_area1, bd=1, relief="flat")
         # self.status_frame.pack(side='bottom', fill='x', pady=5)
@@ -582,7 +582,7 @@ class UIManager:
         self.start_button = ttk.Button(self.top_area2, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
         self.start_button.grid(row=1, column=0, columnspan=2, padx=5, pady=5)
         ### Rename Button
-        self.rename_button = ttk.Button(self.top_area2, text="Renommer", command=self.open_rename_window, state='disabled')
+        self.rename_button = ttk.Button(self.top_area2, text="Rename", command=self.open_rename_window, state='disabled')
         self.rename_button.grid(row=1, column=2, columnspan=2, padx=5, pady=5)
         ### Status frame
         self.status_frame = Frame(self.top_area2, bd=1, relief="flat")
@@ -601,7 +601,7 @@ class UIManager:
         #### Progress percentage label
         self.progress_label = ttk.Label(self.status_frame, text="0%")
         self.progress_label.grid(row=0, column=2, sticky='e')
-        
+
         ## Top Right area: Log
         self.top_right_frame = ttk.LabelFrame(self.top_frame, text=" Log: ")
         self.top_right_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
@@ -637,23 +637,23 @@ class UIManager:
         ## Row 2:  Buttons Archive & Skip with shortcut
         self.archive_button1 = ttk.Button(self.image_frame, text="Archive Image (◀)", command=lambda: self.set_archive_choice(self.current_image_path1))
         self.archive_button1.grid(row=2, column=0, pady=5)
-        self.archive_button1.grid_remove()  # Cache le bouton au démarrage
-        self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Raccourci clavier Flèche gauche
-        
+        self.archive_button1.grid_remove()  # Hide the button at startup
+        self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Keyboard shortcut Left arrow
+
         self.skip_button = ttk.Button(self.image_frame, text="Skip (▼)", command=self.skip_operation)
         self.skip_button.grid(row=2, column=1, pady=5)
-        self.skip_button.grid_remove()  # Cache le bouton au démarrage
-        self.root.bind('<Down>', lambda event: self.skip_operation())  # Raccourci clavier Flèche bas
-        
+        self.skip_button.grid_remove()  # Hide the button at startup
+        self.root.bind('<Down>', lambda event: self.skip_operation())  # Keyboard shortcut Down arrow
+
         self.archive_button2 = ttk.Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2))
         self.archive_button2.grid(row=2, column=2, pady=5)
-        self.archive_button2.grid_remove()  # Cache le bouton au démarrage
-        self.root.bind('<Right>', lambda event: self.set_archive_choice(self.current_image_path2))  # Raccourci clavier Flèche droite
-        
+        self.archive_button2.grid_remove()  # Hide the button at startup
+        self.root.bind('<Right>', lambda event: self.set_archive_choice(self.current_image_path2))  # Keyboard shortcut Right arrow
+
         ## Row 3:  Buttons Open Images
         self.open_button = ttk.Button(self.image_frame, text="Open Images", command=self.open_images)
         self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
-        self.open_button.grid_remove()  # Cache le bouton au démarrage
+        self.open_button.grid_remove()  # Hide the button at startup
 
     def select_folder(self):
         """
@@ -670,7 +670,7 @@ class UIManager:
 
     def select_rename_folder(self):
         """
-        Sélectionne le dossier pour le renommage
+        Selects the folder for renaming
         """
         folder = filedialog.askdirectory()
         if folder:
@@ -720,7 +720,7 @@ class UIManager:
 
         self.info_label.config(text=f"Similarity Score: {similarity_score:.2f}%")
 
-        # Afficher les boutons
+        # Display buttons
         self.archive_button1.grid()
         self.archive_button2.grid()
         self.skip_button.grid()
@@ -729,7 +729,7 @@ class UIManager:
         self.choice_var = BooleanVar()
         self.root.wait_variable(self.choice_var)
 
-        # Cacher les boutons
+        # Hide buttons
         # self.archive_button1.grid_remove()
         # self.archive_button2.grid_remove()
         # self.skip_button.grid_remove()
@@ -771,24 +771,24 @@ class UIManager:
 
     def open_help(self):
         """
-        Ouvre une nouvelle fenêtre affichant l'aide au format markdown
+        Opens a new window displaying help in markdown format
         """
         try:
             help_window = Toplevel(self.root)
             help_window.title("PhotoTwin Help")
             help_window.geometry("900x700")
 
-            # Création du widget HTML
+            # Create the HTML widget
             html_frame = HtmlFrame(help_window)
             html_frame.pack(fill="both", expand=True)
 
-            # Lecture et conversion du fichier markdown
+            # Read and convert the markdown file
             try:
                 with open('README.md', 'r', encoding='utf-8') as f:
                     markdown_content = f.read()
                     html_content = markdown.markdown(markdown_content)
-                    
-                # Ajout de styles CSS pour améliorer l'apparence
+
+                # Add CSS styles to improve appearance
                 html_content = f"""
                 <style>
                     body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
@@ -801,11 +801,11 @@ class UIManager:
                 </style>
                 {html_content}
                 """
-                
+
                 html_frame.load_html(html_content)
             except FileNotFoundError:
-                html_frame.load_html("<h1>Erreur</h1><p>Le fichier README.md n'a pas été trouvé.</p>")
-            
+                html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
+
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
 
@@ -895,11 +895,11 @@ class UIManager:
             pass
 
 class ImageRenamer:
-    """Classe pour gérer le renommage des images basé sur leur date de prise de vue"""
-    
+    """Class for managing image renaming based on their shooting date"""
+
     @staticmethod
     def get_image_date(image_path):
-        """Récupère la date de prise de vue depuis les métadonnées EXIF"""
+        """Retrieves the shooting date from EXIF metadata"""
         try:
             with open(image_path, 'rb') as f:
                 tags = exifread.process_file(f, stop_tag='EXIF DateTimeOriginal')
@@ -907,33 +907,33 @@ class ImageRenamer:
                     date_str = str(tags['EXIF DateTimeOriginal'])
                     return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
         except Exception:
-            # Si pas de date EXIF, utiliser la date de modification du fichier
+            # If no EXIF date, use the file's modification date
             return datetime.fromtimestamp(os.path.getmtime(image_path))
         return None
 
     @staticmethod
     def rename_image(image_path, suffix=""):
-        """Renomme l'image avec la date de prise de vue et un suffixe optionnel"""
+        """Renames the image with the shooting date and an optional suffix"""
         date = ImageRenamer.get_image_date(image_path)
         if not date:
-            return False, "Impossible de récupérer la date de l'image"
+            return False, "Unable to retrieve the image date"
 
-        # Créer le nouveau nom de fichier
+        # Create the new filename
         base_name = date.strftime('%Y-%m-%d_%H-%M')
         if suffix:
             base_name += f"_{suffix}"
 
-        # Obtenir l'extension du fichier original
+        # Get the original file extension
         _, ext = os.path.splitext(image_path)
-        
-        # Vérifier si le fichier existe déjà et ajouter un numéro si nécessaire
+
+        # Check if the file already exists and add a number if necessary
         counter = 0
         while True:
             if counter == 0:
                 new_name = f"{base_name}{ext}"
             else:
                 new_name = f"{base_name}_{counter}{ext}"
-                
+
             new_path = os.path.join(os.path.dirname(image_path), new_name)
             if not os.path.exists(new_path):
                 break
@@ -943,11 +943,11 @@ class ImageRenamer:
             os.rename(image_path, new_path)
             return True, new_path
         except Exception as e:
-            return False, f"Erreur lors du renommage: {str(e)}"
+            return False, f"Error renaming: {str(e)}"
 
     @staticmethod
     def rename_folder(folder_path, suffix=""):
-        """Renomme toutes les images d'un dossier"""
+        """Renames all images in a folder"""
         results = []
         for filename in os.listdir(folder_path):
             if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp')):
@@ -970,6 +970,5 @@ def main():
 
 if __name__ == "__main__":
 
-    
     freeze_support() # Needed to fix Pyinstaller packaging when app use multiprocessing librairie
     main()
