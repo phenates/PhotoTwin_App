@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PhotoTwinApp v0.8
+PhotoTwinApp v1.0
 
 PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
 By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
@@ -21,7 +21,7 @@ import importlib
 import os
 import sys
 import shutil
-from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel
+from tkinter import Tk, Label, Button, Frame, LabelFrame, filedialog, messagebox, ttk, BooleanVar, Text, END, font, Entry, Toplevel, PhotoImage
 from PIL import Image, ImageTk
 import subprocess
 from multiprocessing import Pool, Manager, freeze_support
@@ -34,7 +34,7 @@ import markdown
 from tkinterweb import HtmlFrame
 
 # Constants
-VERSION = "v0.8"
+VERSION = "v1.0"
 DEFAULT_THRESHOLD = 95.0  # Adjusted threshold for normalized similarity score in percentage
 DEFAULT_HASH_SIZE = 8  # Default resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Default display resize dimension
@@ -204,6 +204,8 @@ class PhotoTwinApp:
         self.threshold = DEFAULT_THRESHOLD
         self.hash_size = DEFAULT_HASH_SIZE
         self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
+        icon = PhotoImage(file="icon-32.png")
+        self.root.iconphoto(True, icon)
         self.required_libraries = {
             "PIL": "Pillow",  # For image manipulation
             "tkinter": "tk",  # Graphical interface
@@ -969,6 +971,5 @@ def main():
         messagebox.showerror("Error", f"An unexpected error occurred: {e}")
 
 if __name__ == "__main__":
-
     freeze_support() # Needed to fix Pyinstaller packaging when app use multiprocessing librairie
     main()
