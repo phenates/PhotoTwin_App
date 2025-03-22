@@ -72,12 +72,12 @@ class RenameWindow(Toplevel):
         explanation_frame = ttk.LabelFrame(main_frame, text="Fonctionnement", padding="10")
         explanation_frame.pack(fill="x", pady=(0, 10))
         
-        explanation_text = """Cette fonction permet de renommer automatiquement vos images en utilisant leur date de prise de vue.
+        explanation_text = """This feature automatically renames your images using their shooting date.
         
-• Le nouveau nom sera au format: YYYY-MM-DD_HH-MM
-• Si un suffixe est spécifié, il sera ajouté après la date
-• Si plusieurs images ont la même date, un numéro sera ajouté à la fin
-• La date est extraite des métadonnées EXIF ou, si non disponible, de la date de modification du fichier"""
+• The new name will be in the format: YYYY-MM-DD_HH-MM
+• If a suffix is ​​specified, it will be added after the date
+• If multiple images have the same date, a number will be appended
+• The date is extracted from EXIF ​​metadata or, if not available, from the file's modification date"""
         
         ttk.Label(explanation_frame, text=explanation_text, wraplength=700, justify="left").pack(fill="x", pady=5)
         
@@ -529,25 +529,64 @@ class UIManager:
         # Top Frame: contain three side-by-side areas
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
-        ## Top Left area: buttons and status
-        self.top_left_frame = ttk.LabelFrame(self.top_frame, text="Controls")
-        self.top_left_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        ## Top frame area 1: Folder buttons and path label
+        self.top_area1 = ttk.LabelFrame(self.top_frame, text=" Folder: ")
+        self.top_area1.pack(side='left', padx=5, pady=5, fill='both', expand=True)
         ### Folder Button & Path label
-        self.select_button = ttk.Button(self.top_left_frame, text="Select Image Folder", command=self.select_folder)
+        self.select_button = ttk.Button(self.top_area1, text="Select Image Folder", command=self.select_folder)
         self.select_button.pack(pady=5)
-        self.folder_path_label = ttk.Label(self.top_left_frame, text="No folder selected", wraplength=250)
+        self.folder_path_label = ttk.Label(self.top_area1, text="No folder selected", wraplength=250)
         self.folder_path_label.pack(padx=5, pady=5)
-        ### Start Button
-        self.start_button = ttk.Button(self.top_left_frame, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
-        self.start_button.pack(side='left', pady=5)
+        # ### Start Button
+        # self.start_button = ttk.Button(self.top_area1, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
+        # self.start_button.pack(side='left', pady=5)
         
+        # ### Rename Button
+        # self.rename_button = ttk.Button(self.top_area1, text="Renommer", command=self.open_rename_window)
+        # self.rename_button.pack(side='left', padx=5, pady=5)
+        
+        # ### Status frame
+        # self.status_frame = Frame(self.top_area1, bd=1, relief="flat")
+        # self.status_frame.pack(side='bottom', fill='x', pady=5)
+        # self.status_frame.grid_columnconfigure(0, weight=1)
+        # self.status_frame.grid_columnconfigure(1, weight=3)
+        # #### Status Label
+        # self.status_label = ttk.Label(self.status_frame, text="Status: Idle")
+        # self.status_label.grid(row=0, column=0, sticky='w')
+        # #### Progress Bar
+        # self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
+        # self.progress_bar.grid(row=0, column=1, sticky='ew')
+        # style = ttk.Style()  # Style the progress bar
+        # style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
+        # self.progress_bar.config(style="TProgressbar")
+        # #### Progress percentage label
+        # self.progress_label = ttk.Label(self.status_frame, text="0%")
+        # self.progress_label.grid(row=0, column=2, sticky='e')
+
+        ## Top area 2: Settings
+        self.top_area2 = ttk.LabelFrame(self.top_frame, text=" Actions: ")
+        self.top_area2.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        ### Threshold label & Entry
+        self.threshold_label = ttk.Label(self.top_area2, text="Similarity Threshold (%):")
+        self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
+        self.threshold_entry = ttk.Entry(self.top_area2)
+        self.threshold_entry.insert(0, str(self.app.threshold))
+        self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
+        ### Hash size label & Entry
+        self.hash_size_label = ttk.Label(self.top_area2, text="Comparison Resolution:")
+        self.hash_size_label.grid(row=0, column=2, padx=5, pady=5, sticky='e')
+        self.hash_size_entry = ttk.Entry(self.top_area2)
+        self.hash_size_entry.insert(0, str(self.app.hash_size))
+        self.hash_size_entry.grid(row=0, column=3, padx=5, pady=5, sticky='w')
+        ### Start Finding Similarity Button
+        self.start_button = ttk.Button(self.top_area2, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
+        self.start_button.grid(row=1, column=0, columnspan=2, padx=5, pady=5)
         ### Rename Button
-        self.rename_button = ttk.Button(self.top_left_frame, text="Renommer", command=self.open_rename_window)
-        self.rename_button.pack(side='left', padx=5, pady=5)
-        
+        self.rename_button = ttk.Button(self.top_area2, text="Renommer", command=self.open_rename_window, state='disabled')
+        self.rename_button.grid(row=1, column=2, columnspan=2, padx=5, pady=5)
         ### Status frame
-        self.status_frame = Frame(self.top_left_frame, bd=1, relief="flat")
-        self.status_frame.pack(side='bottom', fill='x', pady=5)
+        self.status_frame = Frame(self.top_area2, bd=1, relief="flat")
+        self.status_frame.grid(row=2, column=0, columnspan=3, padx=5, pady=5, sticky='ew')
         self.status_frame.grid_columnconfigure(0, weight=1)
         self.status_frame.grid_columnconfigure(1, weight=3)
         #### Status Label
@@ -562,27 +601,11 @@ class UIManager:
         #### Progress percentage label
         self.progress_label = ttk.Label(self.status_frame, text="0%")
         self.progress_label.grid(row=0, column=2, sticky='e')
-
-        ## Top Middle area: Settings
-        self.top_middle_frame = ttk.LabelFrame(self.top_frame, text="Settings")
-        self.top_middle_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
-        ### Threshold label & Entry
-        self.threshold_label = ttk.Label(self.top_middle_frame, text="Similarity Threshold (%):")
-        self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
-        self.threshold_entry = ttk.Entry(self.top_middle_frame)
-        self.threshold_entry.insert(0, str(self.app.threshold))
-        self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
-        ### Hash size label & Entry
-        self.hash_size_label = ttk.Label(self.top_middle_frame, text="Comparison Resolution:")
-        self.hash_size_label.grid(row=1, column=0, padx=5, pady=5, sticky='e')
-        self.hash_size_entry = ttk.Entry(self.top_middle_frame)
-        self.hash_size_entry.insert(0, str(self.app.hash_size))
-        self.hash_size_entry.grid(row=1, column=1, padx=5, pady=5, sticky='w')
         
         ## Top Right area: Log
-        self.top_right_frame = ttk.LabelFrame(self.top_frame, text="Log")
+        self.top_right_frame = ttk.LabelFrame(self.top_frame, text=" Log: ")
         self.top_right_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
-        self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 10))
+        self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 9))
         self.log_text.pack(fill='both', expand=True)
         ### Configure tags for color and style
         self.log_text.tag_configure("normal", foreground="black")
@@ -641,6 +664,7 @@ class UIManager:
             if self.app.image_folder:
                 self.folder_path_label.config(text=f"Folder selected: {self.app.image_folder}")
                 self.start_button.config(state='normal')
+                self.rename_button.config(state='normal')
         except Exception as e:
             messagebox.showerror("Error", f"Failed to select folder: {e}")
 
@@ -706,10 +730,10 @@ class UIManager:
         self.root.wait_variable(self.choice_var)
 
         # Cacher les boutons
-        self.archive_button1.grid_remove()
-        self.archive_button2.grid_remove()
-        self.skip_button.grid_remove()
-        self.open_button.grid_remove()
+        # self.archive_button1.grid_remove()
+        # self.archive_button2.grid_remove()
+        # self.skip_button.grid_remove()
+        # self.open_button.grid_remove()
 
         return self.choice
 
