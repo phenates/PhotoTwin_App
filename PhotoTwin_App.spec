@@ -5,7 +5,10 @@ a = Analysis(
     ['PhotoTwin_App.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[
+        ('README.md', '.'),  # Inclure le fichier README.md
+        ('icon-32.png', '.'),  # Inclure l'icône
+    ],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -29,11 +32,11 @@ exe = EXE(
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=False,
+    console=False,  # False pour une application sans console
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['icon.ico'],
+    icon='icon.ico'  # Icône de l'application
 )
