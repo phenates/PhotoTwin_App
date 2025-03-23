@@ -31,7 +31,7 @@ import exifread
 from datetime import datetime, timedelta
 import re
 import markdown
-from tkinterweb import HtmlFrame
+# from tkinterweb import HtmlFrame, htmlwidgets
 
 # Constants
 VERSION = "v1.0"
@@ -201,11 +201,18 @@ class PhotoTwinApp:
         """
         self.root = root
         self.root.title(f"PhotoTwin {VERSION}")
+        # Icon App
+        try:
+            icon = PhotoImage(file="icon-32.png")
+            self.root.iconphoto(True, icon) # Icon use on Python execution
+        except Exception:
+            self.root.iconbitmap(sys.executable) # For Windows .exe package, use icon from pyinstaller
+            pass
+            
+
+
         self.threshold = DEFAULT_THRESHOLD
         self.hash_size = DEFAULT_HASH_SIZE
-        self.display_resize_dim = DEFAULT_DISPLAY_RESIZE_DIM
-        icon = PhotoImage(file="icon-32.png")
-        self.root.iconphoto(True, icon)
         self.required_libraries = {
             "PIL": "Pillow",  # For image manipulation
             "tkinter": "tk",  # Graphical interface
@@ -361,45 +368,45 @@ class PhotoTwinApp:
 
         self.ui_manager.status_label.config(text="Similarity search completed.")
 
-    def open_help(self):
-        """
-        Opens a new window displaying help in markdown format
-        """
-        try:
-            help_window = Toplevel(self.root)
-            help_window.title("PhotoTwin Help")
-            help_window.geometry("900x700")
+    # def open_help(self):
+    #     """
+    #     Opens a new window displaying help in markdown format
+    #     """
+    #     try:
+    #         help_window = Toplevel(self.root)
+    #         help_window.title("PhotoTwin Help")
+    #         help_window.geometry("900x700")
 
-            # Create the HTML widget
-            html_frame = HtmlFrame(help_window)
-            html_frame.pack(fill="both", expand=True)
+    #         # Create the HTML widget
+    #         html_frame = HtmlFrame(help_window, messages_enabled=False)
+    #         html_frame.pack(fill="both", expand=True)
 
-            # Read and convert the markdown file
-            try:
-                with open('README.md', 'r', encoding='utf-8') as f:
-                    markdown_content = f.read()
-                    html_content = markdown.markdown(markdown_content)
+    #         # Read and convert the markdown file
+    #         try:
+    #             with open('README.md', 'r', encoding='utf-8') as f:
+    #                 markdown_content = f.read()
+    #                 html_content = markdown.markdown(markdown_content)
 
-                # Add CSS styles to improve appearance
-                html_content = f"""
-                <style>
-                    body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
-                    h1 {{ color: #2c3e50; }}
-                    h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
-                    h3 {{ color: #7f8c8d; }}
-                    code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
-                    pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
-                    li {{ margin: 5px 0; }}
-                </style>
-                {html_content}
-                """
+    #             # Add CSS styles to improve appearance
+    #             html_content = f"""
+    #             <style>
+    #                 body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
+    #                 h1 {{ color: #2c3e50; }}
+    #                 h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
+    #                 h3 {{ color: #7f8c8d; }}
+    #                 code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
+    #                 pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
+    #                 li {{ margin: 5px 0; }}
+    #             </style>
+    #             {html_content}
+    #             """
 
-                html_frame.load_html(html_content)
-            except FileNotFoundError:
-                html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
+    #             html_frame.load_html(html_content)
+    #         except FileNotFoundError:
+    #             html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
 
-        except Exception as e:
-            messagebox.showerror("Error", f"Failed to open help window: {e}")
+    #     except Exception as e:
+    #         messagebox.showerror("Error", f"Failed to open help window: {e}")
 
 class ImageProcessor:
     """
@@ -780,33 +787,33 @@ class UIManager:
             help_window.title("PhotoTwin Help")
             help_window.geometry("900x700")
 
-            # Create the HTML widget
-            html_frame = HtmlFrame(help_window)
-            html_frame.pack(fill="both", expand=True)
+            # # Create the HTML widget
+            # html_frame = HtmlFrame(help_window, messages_enabled=False)
+            # html_frame.pack(fill="both", expand=True)
 
-            # Read and convert the markdown file
-            try:
-                with open('README.md', 'r', encoding='utf-8') as f:
-                    markdown_content = f.read()
-                    html_content = markdown.markdown(markdown_content)
+            # # Read and convert the markdown file
+            # try:
+            #     with open('README.md', 'r', encoding='utf-8') as f:
+            #         markdown_content = f.read()
+            #         html_content = markdown.markdown(markdown_content)
 
-                # Add CSS styles to improve appearance
-                html_content = f"""
-                <style>
-                    body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
-                    h1 {{ color: #2c3e50; }}
-                    h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
-                    h3 {{ color: #7f8c8d; }}
-                    code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
-                    pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
-                    li {{ margin: 5px 0; }}
-                </style>
-                {html_content}
-                """
+            #     # Add CSS styles to improve appearance
+            #     html_content = f"""
+            #     <style>
+            #         body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
+            #         h1 {{ color: #2c3e50; }}
+            #         h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
+            #         h3 {{ color: #7f8c8d; }}
+            #         code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
+            #         pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
+            #         li {{ margin: 5px 0; }}
+            #     </style>
+            #     {html_content}
+            #     """
 
-                html_frame.load_html(html_content)
-            except FileNotFoundError:
-                html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
+            #     html_frame.load_html(html_content)
+            # except FileNotFoundError:
+            #     html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
 
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open help window: {e}")
