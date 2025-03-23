@@ -30,7 +30,7 @@ from ttkthemes import ThemedTk
 import exifread
 from datetime import datetime, timedelta
 # import re
-# import markdown
+import markdown
 # from tkinterweb import HtmlFrame
 
 # Constants
@@ -780,18 +780,108 @@ class UIManager:
 
     def open_help(self):
         """
-        Ouvre le fichier README.md dans le navigateur par défaut du système
+        Convertit le README.md en HTML et l'ouvre dans le navigateur par défaut
         """
         try:
+            # Vérifier si le fichier README.md existe
             readme_path = os.path.abspath('README.md')
-            if os.path.exists(readme_path):
-                if sys.platform == "win32":
-                    os.startfile(readme_path)
-                else:
-                    opener = "open" if sys.platform == "darwin" else "xdg-open"
-                    subprocess.run([opener, readme_path])
-            else:
+            if not os.path.exists(readme_path):
                 messagebox.showerror("Erreur", "Le fichier README.md n'a pas été trouvé.")
+                return
+
+            # Lire le contenu du README.md
+            with open(readme_path, 'r', encoding='utf-8') as f:
+                markdown_content = f.read()
+
+            # Convertir le markdown en HTML avec un style CSS amélioré
+            html_content = f"""<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{
+                font-family: Arial, sans-serif;
+                line-height: 1.6;
+                max-width: 900px;
+                margin: 0 auto;
+                padding: 20px;
+                background-color: #f8f9fa;
+            }}
+            h1 {{ 
+                color: #2c3e50;
+                border-bottom: 2px solid #eee;
+                padding-bottom: 10px;
+            }}
+            h2 {{ 
+                color: #34495e;
+                margin-top: 30px;
+            }}
+            h3 {{ 
+                color: #7f8c8d;
+            }}
+            code {{
+                background-color: #f1f1f1;
+                padding: 2px 4px;
+                border-radius: 4px;
+                font-family: Consolas, monospace;
+            }}
+            pre {{
+                background-color: #f1f1f1;
+                padding: 15px;
+                border-radius: 5px;
+                overflow-x: auto;
+            }}
+            li {{
+                margin: 5px 0;
+                margin-left: 20px;
+            }}
+            ul, ol {{
+                padding-left: 20px;
+            }}
+            .indent {{
+                margin-left: 40px;
+            }}
+            img {{
+                max-width: 100%;
+                height: auto;
+            }}
+            blockquote {{
+                border-left: 4px solid #ccc;
+                margin: 0;
+                padding-left: 16px;
+                color: #666;
+            }}
+            p {{
+                margin-left: 20px;
+            }}
+            h2 + p, h3 + p {{
+                margin-left: 40px;
+            }}
+            h2 + ul, h3 + ul {{
+                margin-left: 40px;
+            }}
+        </style>
+    </head>
+    <body>
+        {markdown.markdown(markdown_content, extensions=['tables', 'fenced_code', 'sane_lists'])}
+    </body>
+</html>"""
+
+            # Créer un fichier HTML temporaire
+            temp_dir = os.path.join(os.path.dirname(readme_path), 'temp')
+            os.makedirs(temp_dir, exist_ok=True)
+            temp_html = os.path.join(temp_dir, 'help.html')
+            
+            with open(temp_html, 'w', encoding='utf-8') as f:
+                f.write(html_content)
+
+            # Ouvrir le fichier HTML dans le navigateur
+            if sys.platform == "win32":
+                os.startfile(temp_html)
+            else:
+                opener = "open" if sys.platform == "darwin" else "xdg-open"
+                subprocess.run([opener, temp_html])
+
         except Exception as e:
             messagebox.showerror("Erreur", f"Impossible d'ouvrir l'aide: {e}")
 

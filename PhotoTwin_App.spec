@@ -7,8 +7,8 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
-        ('README.md', '.'),
-        ('icon-32.png', '.'),
+        ('.\README.md', '.'),
+        ('.\icon-32.png', '.'),
     ],
     hiddenimports=[],
     hookspath=[],
