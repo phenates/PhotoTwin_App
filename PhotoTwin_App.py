@@ -29,9 +29,7 @@ import imagehash
 from ttkthemes import ThemedTk
 import exifread
 from datetime import datetime, timedelta
-# import re
 import markdown
-# from tkinterweb import HtmlFrame
 
 # Constants
 VERSION = "v1.0"
@@ -368,46 +366,6 @@ class PhotoTwinApp:
 
         self.ui_manager.status_label.config(text="Similarity search completed.")
 
-    # def open_help(self):
-    #     """
-    #     Opens a new window displaying help in markdown format
-    #     """
-    #     try:
-    #         help_window = Toplevel(self.root)
-    #         help_window.title("PhotoTwin Help")
-    #         help_window.geometry("900x700")
-
-    #         # Create the HTML widget
-    #         html_frame = HtmlFrame(help_window, messages_enabled=False)
-    #         html_frame.pack(fill="both", expand=True)
-
-    #         # Read and convert the markdown file
-    #         try:
-    #             with open('README.md', 'r', encoding='utf-8') as f:
-    #                 markdown_content = f.read()
-    #                 html_content = markdown.markdown(markdown_content)
-
-    #             # Add CSS styles to improve appearance
-    #             html_content = f"""
-    #             <style>
-    #                 body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
-    #                 h1 {{ color: #2c3e50; }}
-    #                 h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
-    #                 h3 {{ color: #7f8c8d; }}
-    #                 code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
-    #                 pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
-    #                 li {{ margin: 5px 0; }}
-    #             </style>
-    #             {html_content}
-    #             """
-
-    #             html_frame.load_html(html_content)
-    #         except FileNotFoundError:
-    #             html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
-
-    #     except Exception as e:
-    #         messagebox.showerror("Error", f"Failed to open help window: {e}")
-
 class ImageProcessor:
     """
     Class for processing images.
@@ -535,9 +493,10 @@ class UIManager:
         self.main_frame = Frame(self.root)
         self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
 
-        # Top Frame: contain three side-by-side areas
+        # Top Frame: contain four side-by-side areas
         self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
         self.top_frame.pack(side='top', fill='x', pady=5)
+
         ## Top frame area 1: Folder buttons and path label
         self.top_area1 = ttk.LabelFrame(self.top_frame, text=" Folder: ")
         self.top_area1.pack(side='left', padx=5, pady=5, fill='both', expand=True)
@@ -546,31 +505,6 @@ class UIManager:
         self.select_button.pack(pady=5)
         self.folder_path_label = ttk.Label(self.top_area1, text="No folder selected", wraplength=250)
         self.folder_path_label.pack(padx=5, pady=5)
-        # ### Start Button
-        # self.start_button = ttk.Button(self.top_area1, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
-        # self.start_button.pack(side='left', pady=5)
-
-        # ### Rename Button
-        # self.rename_button = ttk.Button(self.top_area1, text="Renommer", command=self.open_rename_window)
-        # self.rename_button.pack(side='left', padx=5, pady=5)
-
-        # ### Status frame
-        # self.status_frame = Frame(self.top_area1, bd=1, relief="flat")
-        # self.status_frame.pack(side='bottom', fill='x', pady=5)
-        # self.status_frame.grid_columnconfigure(0, weight=1)
-        # self.status_frame.grid_columnconfigure(1, weight=3)
-        # #### Status Label
-        # self.status_label = ttk.Label(self.status_frame, text="Status: Idle")
-        # self.status_label.grid(row=0, column=0, sticky='w')
-        # #### Progress Bar
-        # self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
-        # self.progress_bar.grid(row=0, column=1, sticky='ew')
-        # style = ttk.Style()  # Style the progress bar
-        # style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
-        # self.progress_bar.config(style="TProgressbar")
-        # #### Progress percentage label
-        # self.progress_label = ttk.Label(self.status_frame, text="0%")
-        # self.progress_label.grid(row=0, column=2, sticky='e')
 
         ## Top area 2: Settings
         self.top_area2 = ttk.LabelFrame(self.top_frame, text=" Actions: ")
@@ -611,7 +545,7 @@ class UIManager:
         self.progress_label = ttk.Label(self.status_frame, text="0%")
         self.progress_label.grid(row=0, column=2, sticky='e')
 
-        ## Top Right area: Log
+        ## Top area 3: Log
         self.top_right_frame = ttk.LabelFrame(self.top_frame, text=" Log: ")
         self.top_right_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
         self.log_text = Text(self.top_right_frame, height=5, state='disabled', wrap='word', bg='lightgrey', font=("Helvetica", 9))
@@ -623,11 +557,11 @@ class UIManager:
         sys.stdout = self.TextRedirector(self.log_text, "stdout")
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
-        ## Help button in a new column to the right
+        ## Top area 4: Help button
         self.help_button = ttk.Button(self.top_frame, text="Help", command=self.open_help)
         self.help_button.pack(side='left', padx=15, pady=15)
 
-        # Frame for images, centered below
+        # Images Frame
         self.image_frame = ttk.Frame(self.main_frame, relief="flat")
         self.image_frame.pack(side='bottom', fill='both', expand=True)
 
@@ -648,12 +582,10 @@ class UIManager:
         self.archive_button1.grid(row=2, column=0, pady=5)
         self.archive_button1.grid_remove()  # Hide the button at startup
         self.root.bind('<Left>', lambda event: self.set_archive_choice(self.current_image_path1))  # Keyboard shortcut Left arrow
-
         self.skip_button = ttk.Button(self.image_frame, text="Skip (▼)", command=self.skip_operation)
         self.skip_button.grid(row=2, column=1, pady=5)
         self.skip_button.grid_remove()  # Hide the button at startup
         self.root.bind('<Down>', lambda event: self.skip_operation())  # Keyboard shortcut Down arrow
-
         self.archive_button2 = ttk.Button(self.image_frame, text="Archive Image (▶)", command=lambda: self.set_archive_choice(self.current_image_path2))
         self.archive_button2.grid(row=2, column=2, pady=5)
         self.archive_button2.grid_remove()  # Hide the button at startup
@@ -783,13 +715,25 @@ class UIManager:
         Convertit le README.md en HTML et l'ouvre dans le navigateur par défaut
         """
         try:
-            # Vérifier si le fichier README.md existe
-            readme_path = os.path.abspath('README.md')
+            # Déterminer le chemin du README.md
+            if getattr(sys, 'frozen', False):
+                # Si on est dans un exécutable PyInstaller
+                base_path = sys._MEIPASS
+            else:
+                # Si on est en développement
+                base_path = os.path.abspath(os.path.dirname(__file__))
+            
+            readme_path = os.path.join(base_path, 'README.md')
+            
             if not os.path.exists(readme_path):
                 messagebox.showerror("Erreur", "Le fichier README.md n'a pas été trouvé.")
                 return
 
-            # Lire le contenu du README.md
+            # Créer le dossier temp dans le dossier utilisateur
+            temp_dir = os.path.join(os.path.expanduser('~'), '.phototwin', 'temp')
+            os.makedirs(temp_dir, exist_ok=True)
+
+            # Le reste du code reste identique
             with open(readme_path, 'r', encoding='utf-8') as f:
                 markdown_content = f.read()
 
@@ -867,9 +811,7 @@ class UIManager:
     </body>
 </html>"""
 
-            # Créer un fichier HTML temporaire
-            temp_dir = os.path.join(os.path.dirname(readme_path), 'temp')
-            os.makedirs(temp_dir, exist_ok=True)
+            # Utiliser le dossier temp dans le dossier utilisateur
             temp_html = os.path.join(temp_dir, 'help.html')
             
             with open(temp_html, 'w', encoding='utf-8') as f:
@@ -975,17 +917,73 @@ class ImageRenamer:
 
     @staticmethod
     def get_image_date(image_path):
-        """Retrieves the shooting date from EXIF metadata"""
+        """
+        Récupère la date de prise de vue d'une image en vérifiant plusieurs sources
+        
+        Args:
+            image_path (str): Chemin vers l'image
+            
+        Returns:
+            datetime: Date de prise de vue ou None si non trouvée
+        """
         try:
+            # Première tentative avec exifread
             with open(image_path, 'rb') as f:
-                tags = exifread.process_file(f, stop_tag='EXIF DateTimeOriginal')
-                if 'EXIF DateTimeOriginal' in tags:
-                    date_str = str(tags['EXIF DateTimeOriginal'])
-                    return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
-        except Exception:
-            # If no EXIF date, use the file's modification date
+                tags = exifread.process_file(f, details=False)
+                
+                # Liste des tags EXIF possibles pour la date, par ordre de préférence
+                date_tags = [
+                    'EXIF DateTimeOriginal',
+                    'EXIF DateTimeDigitized',
+                    'Image DateTime',
+                    'EXIF DateTime'
+                ]
+                
+                # Chercher dans tous les tags disponibles
+                for tag in date_tags:
+                    if tag in tags:
+                        try:
+                            date_str = str(tags[tag])
+                            return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
+                        except ValueError:
+                            continue
+
+            # Deuxième tentative avec PIL si exifread échoue
+            try:
+                from PIL import Image
+                from PIL.ExifTags import TAGS
+                
+                with Image.open(image_path) as img:
+                    if hasattr(img, '_getexif'):
+                        exif = img._getexif()
+                        if exif:
+                            # Convertir les IDs EXIF en noms lisibles
+                            exif = {TAGS.get(k, k): v for k, v in exif.items()}
+                            
+                            # Liste des clés EXIF possibles pour la date
+                            date_keys = [
+                                'DateTimeOriginal',
+                                'DateTimeDigitized',
+                                'DateTime'
+                            ]
+                            
+                            for key in date_keys:
+                                if key in exif:
+                                    try:
+                                        date_str = str(exif[key])
+                                        return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
+                                    except ValueError:
+                                        continue
+
+            except Exception as e:
+                print(f"Erreur lors de la lecture EXIF avec PIL: {e}")
+
+            # En dernier recours, utiliser la date de modification du fichier
             return datetime.fromtimestamp(os.path.getmtime(image_path))
-        return None
+
+        except Exception as e:
+            print(f"Erreur lors de la lecture de la date pour {os.path.basename(image_path)}: {e}")
+            return datetime.fromtimestamp(os.path.getmtime(image_path))
 
     @staticmethod
     def rename_image(image_path, suffix=""):

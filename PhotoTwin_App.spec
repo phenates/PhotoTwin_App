@@ -7,8 +7,8 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
-        ('.\README.md', '.'),
-        ('.\icon-32.png', '.'),
+        ('README.md', '.'),  # Inclure README.md à la racine
+        ('icon-32.png', '.'),  # Inclure aussi l'icône si nécessaire
     ],
     hiddenimports=[],
     hookspath=[],
@@ -34,7 +34,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='PhotoTwin',
+    name='PhotoTwin App',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

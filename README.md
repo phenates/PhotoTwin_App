@@ -19,7 +19,7 @@ PhotoTwin is a Python application designed to help you manage and organize your 
 ### Similarity Threshold
 - **Description**: Determines how similar two images must be to be considered duplicates
 - **Default Value**: 95%
-- **Recommended Range**: 85-98%
+- **Recommended Range**: 75-98%
 - **Impact**:
   - Lower value: More matches, but risk of false positives
   - Higher value: Fewer matches, but more precise
