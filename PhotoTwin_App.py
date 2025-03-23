@@ -29,8 +29,8 @@ import imagehash
 from ttkthemes import ThemedTk
 import exifread
 from datetime import datetime, timedelta
-import re
-import markdown
+# import re
+# import markdown
 # from tkinterweb import HtmlFrame
 
 # Constants
@@ -368,7 +368,46 @@ class PhotoTwinApp:
 
         self.ui_manager.status_label.config(text="Similarity search completed.")
 
-    
+    # def open_help(self):
+    #     """
+    #     Opens a new window displaying help in markdown format
+    #     """
+    #     try:
+    #         help_window = Toplevel(self.root)
+    #         help_window.title("PhotoTwin Help")
+    #         help_window.geometry("900x700")
+
+    #         # Create the HTML widget
+    #         html_frame = HtmlFrame(help_window, messages_enabled=False)
+    #         html_frame.pack(fill="both", expand=True)
+
+    #         # Read and convert the markdown file
+    #         try:
+    #             with open('README.md', 'r', encoding='utf-8') as f:
+    #                 markdown_content = f.read()
+    #                 html_content = markdown.markdown(markdown_content)
+
+    #             # Add CSS styles to improve appearance
+    #             html_content = f"""
+    #             <style>
+    #                 body {{ font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }}
+    #                 h1 {{ color: #2c3e50; }}
+    #                 h2 {{ color: #34495e; border-bottom: 2px solid #eee; padding-bottom: 5px; }}
+    #                 h3 {{ color: #7f8c8d; }}
+    #                 code {{ background-color: #f8f9fa; padding: 2px 4px; border-radius: 4px; }}
+    #                 pre {{ background-color: #f8f9fa; padding: 15px; border-radius: 5px; }}
+    #                 li {{ margin: 5px 0; }}
+    #             </style>
+    #             {html_content}
+    #             """
+
+    #             html_frame.load_html(html_content)
+    #         except FileNotFoundError:
+    #             html_frame.load_html("<h1>Error</h1><p>The README.md file was not found.</p>")
+
+    #     except Exception as e:
+    #         messagebox.showerror("Error", f"Failed to open help window: {e}")
+
 class ImageProcessor:
     """
     Class for processing images.
@@ -484,6 +523,14 @@ class UIManager:
         """
         Sets up the user interface of the application.
         """
+
+        # Theme
+        # style = ttk.Style() # Themes: 'winnative', 'clam', 'alt', 'default', 'classic', 'vista', 'xpnative'
+        # style.theme_use("xpnative")
+        # ttk.Style().configure("TLabelframe.Label", padding=15, relief="solid", foreground='red', border=5)
+        # ttk.Style().configure("TLabel", padding=6, relief="flat", background="#ccc")
+        # ttk.Style().configure("TButton", padding=5, relief="solid", borderwidth = 5)
+
         # Main frame: contain all widgets
         self.main_frame = Frame(self.root)
         self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
@@ -499,7 +546,32 @@ class UIManager:
         self.select_button.pack(pady=5)
         self.folder_path_label = ttk.Label(self.top_area1, text="No folder selected", wraplength=250)
         self.folder_path_label.pack(padx=5, pady=5)
-        
+        # ### Start Button
+        # self.start_button = ttk.Button(self.top_area1, text="Start Finding Similarity", command=self.app.start_finding_process, state='disabled')
+        # self.start_button.pack(side='left', pady=5)
+
+        # ### Rename Button
+        # self.rename_button = ttk.Button(self.top_area1, text="Renommer", command=self.open_rename_window)
+        # self.rename_button.pack(side='left', padx=5, pady=5)
+
+        # ### Status frame
+        # self.status_frame = Frame(self.top_area1, bd=1, relief="flat")
+        # self.status_frame.pack(side='bottom', fill='x', pady=5)
+        # self.status_frame.grid_columnconfigure(0, weight=1)
+        # self.status_frame.grid_columnconfigure(1, weight=3)
+        # #### Status Label
+        # self.status_label = ttk.Label(self.status_frame, text="Status: Idle")
+        # self.status_label.grid(row=0, column=0, sticky='w')
+        # #### Progress Bar
+        # self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
+        # self.progress_bar.grid(row=0, column=1, sticky='ew')
+        # style = ttk.Style()  # Style the progress bar
+        # style.configure("TProgressbar", thickness=20, troughcolor='lightgray', background='blue')
+        # self.progress_bar.config(style="TProgressbar")
+        # #### Progress percentage label
+        # self.progress_label = ttk.Label(self.status_frame, text="0%")
+        # self.progress_label.grid(row=0, column=2, sticky='e')
+
         ## Top area 2: Settings
         self.top_area2 = ttk.LabelFrame(self.top_frame, text=" Actions: ")
         self.top_area2.pack(side='left', padx=5, pady=5, fill='both', expand=True)
@@ -592,128 +664,6 @@ class UIManager:
         self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
         self.open_button.grid_remove()  # Hide the button at startup
 
-    def open_help(self):
-        """
-        Ouvre une nouvelle fenêtre affichant l'aide avec un formatage markdown simplifié
-        """
-        try:
-            help_window = Toplevel(self.root)
-            help_window.title("PhotoTwin Help")
-            help_window.geometry("900x700")
-
-            # Créer un widget Text avec scrollbar
-            help_frame = ttk.Frame(help_window)
-            help_frame.pack(fill="both", expand=True)
-            
-            scrollbar = ttk.Scrollbar(help_frame)
-            scrollbar.pack(side="right", fill="y")
-            
-            text_widget = Text(help_frame, wrap="word", padx=20, pady=20, font="Helvetica")
-            text_widget.pack(fill="both", expand=True)
-            
-            # Configurer la scrollbar
-            scrollbar.config(command=text_widget.yview)
-            text_widget.config(yscrollcommand=scrollbar.set)
-
-            # Configurer les styles de texte pour le markdown
-            text_widget.tag_configure("h1", font=("Helvetica", 16, "bold"))
-            text_widget.tag_configure("h2", font=("Helvetica", 14, "bold"))
-            text_widget.tag_configure("h3", font=("Helvetica", 12, "bold"))
-            text_widget.tag_configure("code", font=("Courier", 10), background="#f0f0f0")
-            text_widget.tag_configure("bold", font=("Helvetica", 10, "bold"))
-            text_widget.tag_configure("italic", font=("Helvetica", 10, "italic"))
-            text_widget.tag_configure("bullet", lmargin1=20, lmargin2=40)
-
-            try:
-                with open('README.md', 'r', encoding='utf-8') as f:
-                    content = f.read()
-                    # Parser le markdown et appliquer le formatage
-                    self.format_markdown(text_widget, content)
-                    text_widget.config(state="disabled")  # Rendre le texte en lecture seule
-                    
-            except FileNotFoundError:
-                text_widget.insert("1.0", "Error: The README.md file was not found.")
-                text_widget.config(state="disabled")
-
-        except Exception as e:
-            messagebox.showerror("Error", f"Failed to open help window: {e}")
-
-    def format_markdown(self, text_widget, content):
-        """
-        Formate le texte markdown dans le widget Text
-        """
-        lines = content.split('\n')
-        in_code_block = False
-        code_content = []
-
-        for line in lines:
-            # Gestion des blocs de code
-            if line.startswith('```'):
-                if in_code_block:
-                    # Fin du bloc de code
-                    text_widget.insert(END, '\n'.join(code_content) + '\n', "code")
-                    code_content = []
-                    in_code_block = False
-                else:
-                    # Début du bloc de code
-                    in_code_block = True
-                continue
-
-            if in_code_block:
-                code_content.append(line)
-                continue
-
-            # Titres
-            if line.startswith('# '):
-                text_widget.insert(END, line[2:] + '\n', "h1")
-            elif line.startswith('## '):
-                text_widget.insert(END, line[3:] + '\n', "h2")
-            elif line.startswith('### '):
-                text_widget.insert(END, line[4:] + '\n', "h3")
-            # Listes à puces
-            elif line.strip().startswith('- '):
-                text_widget.insert(END, '  • ' + line.strip()[2:] + '\n', "bullet")
-            # Texte normal avec formatage inline
-            else:
-                # Traitement du gras et de l'italique
-                parts = self.parse_inline_formatting(line)
-                for text, tag in parts:
-                    text_widget.insert(END, text, tag if tag else None)
-                text_widget.insert(END, '\n')
-
-    def parse_inline_formatting(self, line):
-        """
-        Parse le formatage inline (gras, italique) et retourne une liste de tuples (texte, tag)
-        """
-        parts = []
-        current_text = ""
-        in_bold = False
-        in_italic = False
-        i = 0
-        
-        while i < len(line):
-            if line[i:i+2] == '**' and not in_italic:
-                if current_text:
-                    parts.append((current_text, "bold" if in_bold else None))
-                current_text = ""
-                in_bold = not in_bold
-                i += 2
-                continue
-            elif line[i] == '_' and not in_bold:
-                if current_text:
-                    parts.append((current_text, "italic" if in_italic else None))
-                current_text = ""
-                in_italic = not in_italic
-                i += 1
-                continue
-            current_text += line[i]
-            i += 1
-        
-        if current_text:
-            parts.append((current_text, "bold" if in_bold else "italic" if in_italic else None))
-        
-        return parts
-    
     def select_folder(self):
         """
         Opens a dialog to select the folder containing images.
@@ -827,6 +777,23 @@ class UIManager:
                 subprocess.run([opener, self.current_image_path2])
         except Exception as e:
             messagebox.showerror("Error", f"Failed to open images: {e}")
+
+    def open_help(self):
+        """
+        Ouvre le fichier README.md dans le navigateur par défaut du système
+        """
+        try:
+            readme_path = os.path.abspath('README.md')
+            if os.path.exists(readme_path):
+                if sys.platform == "win32":
+                    os.startfile(readme_path)
+                else:
+                    opener = "open" if sys.platform == "darwin" else "xdg-open"
+                    subprocess.run([opener, readme_path])
+            else:
+                messagebox.showerror("Erreur", "Le fichier README.md n'a pas été trouvé.")
+        except Exception as e:
+            messagebox.showerror("Erreur", f"Impossible d'ouvrir l'aide: {e}")
 
     def set_fullscreen(self):
         """
