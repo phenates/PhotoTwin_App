@@ -34,7 +34,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='PhotoTwin App',
+    name='PhotoTwin_v0.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
