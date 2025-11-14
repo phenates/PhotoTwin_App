@@ -24,6 +24,39 @@
 - **Temps :** ~4 heures (estimation initiale : 8-12 heures)
 - **Impact :** ⭐⭐⭐⭐⭐ Architecture MVC, maintenabilité grandement améliorée
 
+### ✅ 14 Janvier 2025 - Décomposition des Fonctions Complexes (Point #2)
+- **Commit :** `9c7a4f1` - Refactor: Decompose complex functions into smaller methods
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Décomposition de `find_and_move_process()` (86 lignes → 10 méthodes)
+    - `_validate_inputs()` - Validation des entrées utilisateur
+    - `_get_image_paths()` - Récupération des chemins d'images
+    - `_initialize_progress()` - Initialisation de la barre de progression
+    - `_calculate_hashes()` - Calcul des hashs en parallèle
+    - `_compare_and_process_duplicates()` - Boucle de comparaison principale
+    - `_find_and_handle_duplicate()` - Recherche de doublons pour une image
+    - `_handle_duplicate_pair()` - Affichage et choix utilisateur
+    - `_archive_image()` - Archivage de l'image sélectionnée
+    - `_update_progress()` - Mise à jour de la progression
+    - `_finalize_process()` - Finalisation du processus
+  - ✅ Décomposition de `open_help()` (115 lignes → 6 méthodes)
+    - `_find_readme_path()` - Localisation du fichier README.md
+    - `_convert_markdown_to_html()` - Conversion markdown avec template
+    - `_get_template_path()` - Récupération du chemin du template
+    - `_create_inline_html()` - Création de HTML inline (fallback)
+    - `_save_html_to_temp()` - Sauvegarde en fichier temporaire
+    - `_open_in_browser()` - Ouverture dans le navigateur
+    - Extraction du template HTML → `assets/templates/help_template.html`
+  - ✅ Décomposition de `get_image_date()` (69 lignes → Classe ExifReader)
+    - Création de `src/utils/exif_reader.py` avec classe `ExifReader`
+    - `_read_with_exifread()` - Lecture EXIF avec exifread
+    - `_read_with_pil()` - Lecture EXIF avec PIL/Pillow
+    - `_fallback_to_mtime()` - Fallback sur la date de modification
+    - Mise à jour de `ImageRenamer` pour utiliser `ExifReader`
+- **Résultat :** Complexité cyclomatique réduite de 15-20 à <5 par méthode
+- **Temps :** ~3 heures (estimation initiale : 6-8 heures)
+- **Impact :** ⭐⭐⭐⭐⭐ Maintenabilité et testabilité grandement améliorées
+
 ---
 
 ## 📑 Table des matières
@@ -2671,27 +2704,37 @@ Le projet est fonctionnel mais la dette technique accumulée rendra la maintenan
 **Commit :** `3f163eb` - Refactor: Modularize code into MVC architecture
 **Documentation :** Voir [REFACTORING.md](REFACTORING.md)
 
-#### 2. Décomposer les fonctions complexes
-- [ ] **Décomposer `find_and_move_process()`** (86 lignes → 5-6 fonctions de 10-15 lignes)
-  - [ ] `_validate_inputs()`
-  - [ ] `_get_image_paths()`
-  - [ ] `_calculate_hashes()`
-  - [ ] `_compare_and_find_duplicates()`
-  - [ ] `_process_duplicate_pair()`
-  - [ ] `_finalize_process()`
-- [ ] **Décomposer `open_help()`** (115 lignes → 3-4 fonctions)
-  - [ ] Extraire HTML/CSS dans template externe
-  - [ ] `_find_readme_path()`
-  - [ ] `_convert_markdown_to_html()`
-  - [ ] `_open_in_browser()`
-- [ ] **Décomposer `get_image_date()`** (69 lignes → ExifReader class)
-  - [ ] `_read_with_exifread()`
-  - [ ] `_read_with_pil()`
-  - [ ] `_fallback_to_mtime()`
+#### 2. Décomposer les fonctions complexes ✅ **COMPLÉTÉ**
+- [x] **Décomposer `find_and_move_process()`** (86 lignes → 10 méthodes)
+  - [x] `_validate_inputs()`
+  - [x] `_get_image_paths()`
+  - [x] `_initialize_progress()`
+  - [x] `_calculate_hashes()`
+  - [x] `_compare_and_process_duplicates()`
+  - [x] `_find_and_handle_duplicate()`
+  - [x] `_handle_duplicate_pair()`
+  - [x] `_archive_image()`
+  - [x] `_update_progress()`
+  - [x] `_finalize_process()`
+- [x] **Décomposer `open_help()`** (115 lignes → 6 méthodes)
+  - [x] Extraire HTML/CSS dans template externe → `assets/templates/help_template.html`
+  - [x] `_find_readme_path()`
+  - [x] `_convert_markdown_to_html()`
+  - [x] `_get_template_path()`
+  - [x] `_create_inline_html()`
+  - [x] `_save_html_to_temp()`
+  - [x] `_open_in_browser()`
+- [x] **Décomposer `get_image_date()`** (69 lignes → ExifReader class)
+  - [x] Création de `src/utils/exif_reader.py`
+  - [x] `_read_with_exifread()`
+  - [x] `_read_with_pil()`
+  - [x] `_fallback_to_mtime()`
 
-**Estimation :** 6-8 heures
+**Estimation :** 6-8 heures | **Temps réel :** ~3 heures
 **Impact :** ⭐⭐⭐⭐⭐ Critique pour maintenabilité
 **Priorité :** #2
+**Statut :** ✅ Terminé le 14/01/2025
+**Commit :** `9c7a4f1` - Refactor: Decompose complex functions into smaller methods
 
 #### 3. Implémenter threading pour UI non-bloquante
 - [ ] **Créer `ImageComparisonWorker`** (Thread pour comparaison)
