@@ -35,6 +35,7 @@ from src.config.constants import (
     ARCHIVE_FOLDER_NAME
 )
 from src.core.image_processor import ImageProcessor
+from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
 from src.ui.main_window import UIManager
 
@@ -83,6 +84,10 @@ class PhotoTwinApp:
         self.image_processor = ImageProcessor()
         self.file_utils = FileUtils()
 
+        # Worker thread for non-blocking comparison
+        self.comparison_worker = None
+        self.is_processing = False
+
         self.check_libraries()
         self.ui_manager.setup_ui()
         self.ui_manager.set_fullscreen()
@@ -98,6 +103,13 @@ class PhotoTwinApp:
         """
         try:
             print("Cleaning up resources...")
+
+            # Stop worker thread if running
+            if self.comparison_worker and self.comparison_worker.is_alive():
+                print("Stopping comparison worker...")
+                self.comparison_worker.stop()
+                self.comparison_worker.join(timeout=2.0)
+
             self.hash_cache.clear()
             self.image_hashes.clear()
         except Exception as e:
@@ -128,13 +140,38 @@ class PhotoTwinApp:
 
     def start_finding_process(self):
         """
-        Starts the process of similarity search.
+        Starts the process of similarity search using a background thread.
         """
+        # Prevent starting if already processing
+        if self.is_processing:
+            messagebox.showwarning(
+                "Already Processing",
+                "Image comparison is already in progress."
+            )
+            return
+
         try:
-            self.ui_manager.status_label.config(text="Processing images...")
+            # Validate inputs
+            if not self._validate_inputs():
+                return
+
+            self.ui_manager.status_label.config(text="Starting image comparison...")
             self.image_hashes = {}
+            self.is_processing = True
+
+            # Disable start button, enable stop button
+            self.ui_manager.start_button.config(state='disabled')
+            if hasattr(self.ui_manager, 'stop_button'):
+                self.ui_manager.stop_button.config(state='normal')
+
+            # Start worker thread
             self.find_and_move_process()
+
         except Exception as e:
+            self.is_processing = False
+            self.ui_manager.start_button.config(state='normal')
+            if hasattr(self.ui_manager, 'stop_button'):
+                self.ui_manager.stop_button.config(state='disabled')
             messagebox.showerror(
                 "Error",
                 f"An error occurred while starting the finding process: {e}"
@@ -142,35 +179,24 @@ class PhotoTwinApp:
 
     def find_and_move_process(self):
         """
-        Finds and moves duplicate images in the selected folder.
+        Starts a background worker thread to find and process duplicate images.
 
-        This method orchestrates the entire duplicate detection process by:
-        1. Validating user inputs
-        2. Retrieving image paths
-        3. Calculating image hashes
-        4. Finding and processing duplicates
-        5. Updating progress
+        This method creates and starts an ImageComparisonWorker thread to perform
+        the comparison without blocking the UI.
         """
-        if not self._validate_inputs():
-            return
+        # Create worker with callbacks
+        self.comparison_worker = ImageComparisonWorker(
+            image_folder=self.image_folder,
+            threshold=self.threshold,
+            hash_size=self.hash_size,
+            progress_callback=self._on_progress_update,
+            duplicate_callback=self._on_duplicate_found,
+            completion_callback=self._on_comparison_complete
+        )
 
-        image_paths = self._get_image_paths()
-        if image_paths is None:
-            return
-
-        self._initialize_progress(len(image_paths))
-
-        try:
-            hashes = self._calculate_hashes(image_paths)
-            self._compare_and_process_duplicates(image_paths, hashes)
-        except Exception as e:
-            print(f"Error processing images in folder: {e}")
-            messagebox.showerror(
-                "Error",
-                f"An error occurred while processing images: {e}"
-            )
-
-        self._finalize_process()
+        # Start the worker thread
+        self.comparison_worker.start()
+        print("Background comparison worker started")
 
     def _validate_inputs(self):
         """
@@ -376,6 +402,103 @@ class PhotoTwinApp:
             text=f"Processing image {current}/{total}"
         )
         self.root.update_idletasks()
+
+    def _on_progress_update(self, current: int, total: int):
+        """
+        Callback for progress updates from worker thread.
+
+        This method is called from the worker thread and uses root.after
+        to safely update the UI from the main thread.
+
+        Args:
+            current: Current progress count
+            total: Total number of images
+        """
+        def update_ui():
+            self._update_progress(current, total)
+
+        # Schedule UI update on main thread
+        self.root.after(0, update_ui)
+
+    def _on_duplicate_found(self, image1: str, image2: str, similarity: float) -> bool:
+        """
+        Callback when a duplicate pair is found by the worker thread.
+
+        This method is called from the worker thread and uses root.after
+        to safely interact with the UI from the main thread.
+
+        Args:
+            image1: Path to first image
+            image2: Path to second image
+            similarity: Similarity percentage
+
+        Returns:
+            True to continue processing, False to stop
+        """
+        # Use a list to store the result (mutable container for closure)
+        result = [None]
+
+        def show_images_ui():
+            """Show images and get user choice (runs on main thread)"""
+            choice = self.ui_manager.show_images(image1, image2, similarity)
+
+            if choice is None:
+                self.ui_manager.status_label.config(
+                    text="Operation skipped. No files will be moved."
+                )
+                result[0] = False  # User skipped
+            else:
+                self._archive_image(choice)
+                result[0] = True  # Continue processing
+
+        # Schedule UI interaction on main thread and wait for completion
+        self.root.after(0, show_images_ui)
+
+        # Wait for UI interaction to complete (with timeout)
+        import time
+        timeout = 60.0  # 60 seconds timeout
+        start_time = time.time()
+        while result[0] is None and (time.time() - start_time) < timeout:
+            time.sleep(0.1)
+
+        return result[0] if result[0] is not None else False
+
+    def _on_comparison_complete(self):
+        """
+        Callback when the comparison worker completes.
+
+        This method is called from the worker thread and uses root.after
+        to safely update the UI from the main thread.
+        """
+        def complete_ui():
+            self._finalize_process()
+            self.is_processing = False
+
+            # Re-enable start button, disable stop button
+            self.ui_manager.start_button.config(state='normal')
+            if hasattr(self.ui_manager, 'stop_button'):
+                self.ui_manager.stop_button.config(state='disabled')
+
+            # Check for errors
+            if self.comparison_worker and self.comparison_worker.error:
+                messagebox.showerror(
+                    "Error",
+                    f"An error occurred during comparison: {self.comparison_worker.error}"
+                )
+
+        # Schedule UI update on main thread
+        self.root.after(0, complete_ui)
+
+    def stop_finding_process(self):
+        """
+        Stops the background comparison process.
+        """
+        if self.comparison_worker and self.comparison_worker.is_alive():
+            print("Stopping comparison worker...")
+            self.comparison_worker.stop()
+            self.ui_manager.status_label.config(text="Stopping comparison...")
+        else:
+            messagebox.showinfo("Info", "No comparison is currently running.")
 
     def _finalize_process(self):
         """

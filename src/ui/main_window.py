@@ -101,7 +101,16 @@ class UIManager:
             command=self.app.start_finding_process,
             state='disabled'
         )
-        self.start_button.grid(row=1, column=0, columnspan=2, padx=5, pady=5)
+        self.start_button.grid(row=1, column=0, padx=5, pady=5)
+
+        # Stop Button
+        self.stop_button = ttk.Button(
+            self.top_area2,
+            text="Stop",
+            command=self.app.stop_finding_process,
+            state='disabled'
+        )
+        self.stop_button.grid(row=1, column=1, padx=5, pady=5)
 
         # Rename Button
         self.rename_button = ttk.Button(
