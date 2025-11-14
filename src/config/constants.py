@@ -4,8 +4,10 @@
 Constants and configuration values for PhotoTwin Application
 """
 
+from src.version import format_version
+
 # Application metadata
-VERSION = "v1.0"
+VERSION = format_version()  # Imported from version.py
 APP_NAME = "PhotoTwin"
 AUTHOR = "phenates"
 

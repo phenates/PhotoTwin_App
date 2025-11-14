@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Version management for PhotoTwin Application
+
+This module contains the version information following Semantic Versioning (SemVer).
+Format: MAJOR.MINOR.PATCH
+
+- MAJOR: Incompatible changes, major refactor
+- MINOR: New features, backwards compatible
+- PATCH: Bug fixes, small improvements
+"""
+
+__version__ = "1.2.0"
+__version_info__ = (1, 2, 0)
+
+# Version history
+VERSION_HISTORY = {
+    "1.0.0": "Initial release - Monolithic architecture",
+    "1.1.0": "Refactor: Modularize code into MVC architecture",
+    "1.2.0": "Refactor: Decompose complex functions into smaller methods",
+}
+
+
+def get_version():
+    """
+    Get the current version string.
+
+    Returns:
+        str: Current version (e.g., "1.2.0")
+    """
+    return __version__
+
+
+def get_version_info():
+    """
+    Get the current version as a tuple.
+
+    Returns:
+        tuple: Version tuple (major, minor, patch)
+    """
+    return __version_info__
+
+
+def get_version_history():
+    """
+    Get the version history.
+
+    Returns:
+        dict: Dictionary mapping versions to their descriptions
+    """
+    return VERSION_HISTORY
+
+
+def format_version(prefix="v"):
+    """
+    Format version with optional prefix.
+
+    Args:
+        prefix (str): Prefix to add before version (default: "v")
+
+    Returns:
+        str: Formatted version (e.g., "v1.2.0")
+    """
+    return f"{prefix}{__version__}"
