@@ -8,11 +8,8 @@ Handles renaming images based on their EXIF date or modification date.
 
 import os
 from datetime import datetime
-import exifread
-from PIL import Image
-from PIL.ExifTags import TAGS
 
-from src.config.constants import EXIF_DATE_TAGS, PIL_EXIF_DATE_KEYS
+from src.utils.exif_reader import ExifReader
 
 
 class ImageRenamer:
@@ -21,12 +18,7 @@ class ImageRenamer:
     @staticmethod
     def get_image_date(image_path):
         """
-        Retrieves the shooting date of an image by checking multiple sources.
-
-        Tries in order:
-        1. EXIF data using exifread library
-        2. EXIF data using PIL/Pillow
-        3. File modification time (fallback)
+        Retrieves the shooting date of an image.
 
         Args:
             image_path (str): Path to the image
@@ -34,47 +26,7 @@ class ImageRenamer:
         Returns:
             datetime: Shooting date or modification date if EXIF not available
         """
-        try:
-            # First attempt with exifread
-            with open(image_path, 'rb') as f:
-                tags = exifread.process_file(f, details=False)
-
-                # Check all possible EXIF date tags
-                for tag in EXIF_DATE_TAGS:
-                    if tag in tags:
-                        try:
-                            date_str = str(tags[tag])
-                            return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
-                        except ValueError:
-                            continue
-
-            # Second attempt with PIL if exifread fails
-            try:
-                with Image.open(image_path) as img:
-                    if hasattr(img, '_getexif'):
-                        exif = img._getexif()
-                        if exif:
-                            # Convert EXIF IDs to readable names
-                            exif = {TAGS.get(k, k): v for k, v in exif.items()}
-
-                            # Check all possible EXIF date keys
-                            for key in PIL_EXIF_DATE_KEYS:
-                                if key in exif:
-                                    try:
-                                        date_str = str(exif[key])
-                                        return datetime.strptime(date_str, '%Y:%m:%d %H:%M:%S')
-                                    except ValueError:
-                                        continue
-
-            except Exception as e:
-                print(f"Error reading EXIF with PIL: {e}")
-
-            # Last resort: use file modification time
-            return datetime.fromtimestamp(os.path.getmtime(image_path))
-
-        except Exception as e:
-            print(f"Error reading date for {os.path.basename(image_path)}: {e}")
-            return datetime.fromtimestamp(os.path.getmtime(image_path))
+        return ExifReader.get_image_date(image_path)
 
     @staticmethod
     def rename_image(image_path, suffix=""):

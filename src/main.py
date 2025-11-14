@@ -143,122 +143,26 @@ class PhotoTwinApp:
     def find_and_move_process(self):
         """
         Finds and moves duplicate images in the selected folder.
+
+        This method orchestrates the entire duplicate detection process by:
+        1. Validating user inputs
+        2. Retrieving image paths
+        3. Calculating image hashes
+        4. Finding and processing duplicates
+        5. Updating progress
         """
-        # Step 1: Update user-defined settings
-        try:
-            self.threshold = float(self.ui_manager.threshold_entry.get())
-            self.hash_size = int(self.ui_manager.hash_size_entry.get())
-        except ValueError:
-            messagebox.showerror(
-                "Invalid Input",
-                "Please enter valid numbers for the threshold and hash size."
-            )
+        if not self._validate_inputs():
             return
 
-        # Step 2: Retrieve and prepare image paths
-        try:
-            image_paths = [
-                os.path.join(self.image_folder, f)
-                for f in os.listdir(self.image_folder)
-                if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
-            ]
-        except Exception as e:
-            messagebox.showerror("Error", f"Failed to retrieve image paths: {e}")
+        image_paths = self._get_image_paths()
+        if image_paths is None:
             return
 
-        total_images = len(image_paths)
-        self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
-        self.ui_manager.progress_bar.stop()
-        progress = 0
+        self._initialize_progress(len(image_paths))
 
-        # Step 3: Process images to calculate hashes
         try:
-            self.image_hashes = self.image_processor.process_images_in_parallel(
-                image_paths,
-                self.hash_size
-            )
-            compared_pairs = set()
-
-            # Step 4: Compare images and move duplicates
-            for i, filename in enumerate(image_paths):
-                if filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
-                    image_hash = self.image_hashes.get(filename)
-
-                    if image_hash is None:
-                        continue
-
-                    duplicate = False
-                    for j, existing_filename in enumerate(image_paths):
-                        if i >= j:
-                            continue
-                        if (filename, existing_filename) in compared_pairs or \
-                           (existing_filename, filename) in compared_pairs:
-                            continue
-
-                        compared_pairs.add((filename, existing_filename))
-                        existing_hash = self.image_hashes.get(existing_filename)
-                        similarity_score = self.image_processor.calculate_similarity_score(
-                            image_hash,
-                            existing_hash
-                        )
-                        print(
-                            f"Comparing {filename} with {existing_filename}: "
-                            f"Similarity Score = {similarity_score:.2f}%"
-                        )
-
-                        if similarity_score >= self.threshold:
-                            self.choice = None
-                            choice = self.ui_manager.show_images(
-                                filename,
-                                existing_filename,
-                                similarity_score
-                            )
-
-                            if choice is None:
-                                self.ui_manager.status_label.config(
-                                    text="Operation skipped. No files will be moved."
-                                )
-                                break
-                            else:
-                                file_to_move = choice
-
-                            archive_folder = os.path.join(
-                                self.image_folder,
-                                ARCHIVE_FOLDER_NAME
-                            )
-                            os.makedirs(archive_folder, exist_ok=True)
-                            try:
-                                archive_path = os.path.join(
-                                    archive_folder,
-                                    os.path.basename(file_to_move)
-                                )
-                                print(
-                                    f"Moving similar image to {ARCHIVE_FOLDER_NAME}: "
-                                    f"{os.path.basename(file_to_move)}"
-                                )
-                                self.file_utils.move_file(file_to_move, archive_path)
-                                duplicate = True
-                            except Exception as e:
-                                print(
-                                    f"Error moving file {os.path.basename(file_to_move)} "
-                                    f"to {ARCHIVE_FOLDER_NAME}: {e}"
-                                )
-
-                            break
-
-                    if not duplicate:
-                        self.image_hashes[filename] = image_hash
-
-                # Step 5: Update progress
-                progress += 1
-                self.ui_manager.progress_bar['value'] = progress
-                percentage = (progress / total_images) * 100
-                self.ui_manager.progress_label.config(text=f"{percentage:.2f}%")
-                self.ui_manager.status_label.config(
-                    text=f"Processing image {progress}/{total_images}"
-                )
-                self.root.update_idletasks()
-
+            hashes = self._calculate_hashes(image_paths)
+            self._compare_and_process_duplicates(image_paths, hashes)
         except Exception as e:
             print(f"Error processing images in folder: {e}")
             messagebox.showerror(
@@ -266,6 +170,217 @@ class PhotoTwinApp:
                 f"An error occurred while processing images: {e}"
             )
 
+        self._finalize_process()
+
+    def _validate_inputs(self):
+        """
+        Validates user inputs for threshold and hash size.
+
+        Returns:
+            bool: True if inputs are valid, False otherwise
+        """
+        try:
+            self.threshold = float(self.ui_manager.threshold_entry.get())
+            self.hash_size = int(self.ui_manager.hash_size_entry.get())
+            return True
+        except ValueError:
+            messagebox.showerror(
+                "Invalid Input",
+                "Please enter valid numbers for the threshold and hash size."
+            )
+            return False
+
+    def _get_image_paths(self):
+        """
+        Retrieves all image paths from the selected folder.
+
+        Returns:
+            list: List of image paths, or None if an error occurred
+        """
+        try:
+            return [
+                os.path.join(self.image_folder, f)
+                for f in os.listdir(self.image_folder)
+                if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
+            ]
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to retrieve image paths: {e}")
+            return None
+
+    def _initialize_progress(self, total_images):
+        """
+        Initializes the progress bar for the comparison process.
+
+        Args:
+            total_images (int): Total number of images to process
+        """
+        self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
+        self.ui_manager.progress_bar.stop()
+        self.ui_manager.progress_bar['value'] = 0
+
+    def _calculate_hashes(self, image_paths):
+        """
+        Calculates hashes for all images in parallel.
+
+        Args:
+            image_paths (list): List of image paths
+
+        Returns:
+            dict: Dictionary mapping image paths to their hashes
+        """
+        self.image_hashes = self.image_processor.process_images_in_parallel(
+            image_paths,
+            self.hash_size
+        )
+        return self.image_hashes
+
+    def _compare_and_process_duplicates(self, image_paths, hashes):
+        """
+        Compares images and processes duplicates.
+
+        Args:
+            image_paths (list): List of image paths
+            hashes (dict): Dictionary of image hashes
+        """
+        compared_pairs = set()
+        total_images = len(image_paths)
+
+        for i, filename in enumerate(image_paths):
+            if not filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+                continue
+
+            image_hash = hashes.get(filename)
+            if image_hash is None:
+                continue
+
+            duplicate_found = self._find_and_handle_duplicate(
+                filename,
+                image_hash,
+                image_paths,
+                hashes,
+                compared_pairs,
+                i
+            )
+
+            if not duplicate_found:
+                self.image_hashes[filename] = image_hash
+
+            self._update_progress(i + 1, total_images)
+
+    def _find_and_handle_duplicate(self, filename, image_hash, image_paths,
+                                   hashes, compared_pairs, current_index):
+        """
+        Finds and handles a duplicate for the given image.
+
+        Args:
+            filename (str): Current image filename
+            image_hash: Hash of the current image
+            image_paths (list): All image paths
+            hashes (dict): All image hashes
+            compared_pairs (set): Set of already compared pairs
+            current_index (int): Index of current image
+
+        Returns:
+            bool: True if duplicate was found and handled, False otherwise
+        """
+        for j, existing_filename in enumerate(image_paths):
+            if j <= current_index:
+                continue
+
+            if (filename, existing_filename) in compared_pairs or \
+               (existing_filename, filename) in compared_pairs:
+                continue
+
+            compared_pairs.add((filename, existing_filename))
+            existing_hash = hashes.get(existing_filename)
+
+            similarity_score = self.image_processor.calculate_similarity_score(
+                image_hash,
+                existing_hash
+            )
+
+            print(
+                f"Comparing {filename} with {existing_filename}: "
+                f"Similarity Score = {similarity_score:.2f}%"
+            )
+
+            if similarity_score >= self.threshold:
+                if self._handle_duplicate_pair(filename, existing_filename, similarity_score):
+                    return True
+                else:
+                    return False  # User skipped
+
+        return False
+
+    def _handle_duplicate_pair(self, image1, image2, similarity_score):
+        """
+        Handles a detected duplicate pair by showing images and archiving selected one.
+
+        Args:
+            image1 (str): Path to first image
+            image2 (str): Path to second image
+            similarity_score (float): Similarity percentage
+
+        Returns:
+            bool: True if image was archived, False if user skipped
+        """
+        choice = self.ui_manager.show_images(image1, image2, similarity_score)
+
+        if choice is None:
+            self.ui_manager.status_label.config(
+                text="Operation skipped. No files will be moved."
+            )
+            return False
+
+        self._archive_image(choice)
+        return True
+
+    def _archive_image(self, file_path):
+        """
+        Archives an image by moving it to the archive folder.
+
+        Args:
+            file_path (str): Path to the image to archive
+        """
+        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
+        os.makedirs(archive_folder, exist_ok=True)
+
+        try:
+            archive_path = os.path.join(
+                archive_folder,
+                os.path.basename(file_path)
+            )
+            print(
+                f"Moving similar image to {ARCHIVE_FOLDER_NAME}: "
+                f"{os.path.basename(file_path)}"
+            )
+            self.file_utils.move_file(file_path, archive_path)
+        except Exception as e:
+            print(
+                f"Error moving file {os.path.basename(file_path)} "
+                f"to {ARCHIVE_FOLDER_NAME}: {e}"
+            )
+
+    def _update_progress(self, current, total):
+        """
+        Updates the progress bar and status label.
+
+        Args:
+            current (int): Current progress count
+            total (int): Total number of images
+        """
+        self.ui_manager.progress_bar['value'] = current
+        percentage = (current / total) * 100
+        self.ui_manager.progress_label.config(text=f"{percentage:.2f}%")
+        self.ui_manager.status_label.config(
+            text=f"Processing image {current}/{total}"
+        )
+        self.root.update_idletasks()
+
+    def _finalize_process(self):
+        """
+        Finalizes the duplicate detection process.
+        """
         self.ui_manager.status_label.config(text="Similarity search completed.")
 
 

@@ -339,120 +339,156 @@ class UIManager:
 
     def open_help(self):
         """
-        Convert README.md to HTML and open it in the default browser
+        Convert README.md to HTML and open it in the default browser.
+
+        This method:
+        1. Finds the README.md file
+        2. Converts it to HTML
+        3. Opens it in the default browser
         """
         try:
-            # Determine the path to README.md
-            if getattr(sys, 'frozen', False):
-                # If in PyInstaller executable
-                base_path = sys._MEIPASS
-            else:
-                # If in development
-                base_path = os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-
-            readme_path = os.path.join(base_path, 'README.md')
-
-            if not os.path.exists(readme_path):
-                messagebox.showerror("Error", "README.md file not found.")
+            readme_path = self._find_readme_path()
+            if not readme_path:
                 return
 
-            # Create temp directory in user folder
-            temp_dir = os.path.join(os.path.expanduser('~'), '.phototwin', 'temp')
-            os.makedirs(temp_dir, exist_ok=True)
-
-            # Read markdown content
-            with open(readme_path, 'r', encoding='utf-8') as f:
-                markdown_content = f.read()
-
-            # Convert markdown to HTML with improved CSS styling
-            html_content = f"""<!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="utf-8">
-        <style>
-            body {{
-                font-family: Arial, sans-serif;
-                line-height: 1.6;
-                max-width: 900px;
-                margin: 0 auto;
-                padding: 20px;
-                background-color: #f8f9fa;
-            }}
-            h1 {{
-                color: #2c3e50;
-                border-bottom: 2px solid #eee;
-                padding-bottom: 10px;
-            }}
-            h2 {{
-                color: #34495e;
-                margin-top: 30px;
-            }}
-            h3 {{
-                color: #7f8c8d;
-            }}
-            code {{
-                background-color: #f1f1f1;
-                padding: 2px 4px;
-                border-radius: 4px;
-                font-family: Consolas, monospace;
-            }}
-            pre {{
-                background-color: #f1f1f1;
-                padding: 15px;
-                border-radius: 5px;
-                overflow-x: auto;
-            }}
-            li {{
-                margin: 5px 0;
-                margin-left: 20px;
-            }}
-            ul, ol {{
-                padding-left: 20px;
-            }}
-            .indent {{
-                margin-left: 40px;
-            }}
-            img {{
-                max-width: 100%;
-                height: auto;
-            }}
-            blockquote {{
-                border-left: 4px solid #ccc;
-                margin: 0;
-                padding-left: 16px;
-                color: #666;
-            }}
-            p {{
-                margin-left: 20px;
-            }}
-            h2 + p, h3 + p {{
-                margin-left: 40px;
-            }}
-            h2 + ul, h3 + ul {{
-                margin-left: 40px;
-            }}
-        </style>
-    </head>
-    <body>
-        {markdown.markdown(markdown_content, extensions=['tables', 'fenced_code', 'sane_lists'])}
-    </body>
-</html>"""
-
-            # Use temp directory in user folder
-            temp_html = os.path.join(temp_dir, 'help.html')
-
-            with open(temp_html, 'w', encoding='utf-8') as f:
-                f.write(html_content)
-
-            # Open HTML file in browser
-            if sys.platform == "win32":
-                os.startfile(temp_html)
-            else:
-                opener = "open" if sys.platform == "darwin" else "xdg-open"
-                subprocess.run([opener, temp_html])
+            html_content = self._convert_markdown_to_html(readme_path)
+            temp_html_path = self._save_html_to_temp(html_content)
+            self._open_in_browser(temp_html_path)
 
         except Exception as e:
             messagebox.showerror("Error", f"Unable to open help: {e}")
+
+    def _find_readme_path(self):
+        """
+        Finds the README.md file path.
+
+        Returns:
+            str: Path to README.md, or None if not found
+        """
+        if getattr(sys, 'frozen', False):
+            # If in PyInstaller executable
+            base_path = sys._MEIPASS
+        else:
+            # If in development
+            base_path = os.path.abspath(
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+            )
+
+        readme_path = os.path.join(base_path, 'README.md')
+
+        if not os.path.exists(readme_path):
+            messagebox.showerror("Error", "README.md file not found.")
+            return None
+
+        return readme_path
+
+    def _convert_markdown_to_html(self, readme_path):
+        """
+        Converts markdown file to HTML with styling.
+
+        Args:
+            readme_path (str): Path to the markdown file
+
+        Returns:
+            str: HTML content
+        """
+        # Read markdown content
+        with open(readme_path, 'r', encoding='utf-8') as f:
+            markdown_content = f.read()
+
+        # Convert markdown to HTML
+        html_body = markdown.markdown(
+            markdown_content,
+            extensions=['tables', 'fenced_code', 'sane_lists']
+        )
+
+        # Try to load template, fallback to inline HTML if not found
+        template_path = self._get_template_path()
+        if template_path and os.path.exists(template_path):
+            with open(template_path, 'r', encoding='utf-8') as f:
+                template = f.read()
+            return template.replace('{content}', html_body)
+        else:
+            # Fallback to inline HTML if template not found
+            return self._create_inline_html(html_body)
+
+    def _get_template_path(self):
+        """
+        Gets the path to the HTML template.
+
+        Returns:
+            str: Path to template file
+        """
+        if getattr(sys, 'frozen', False):
+            base_path = sys._MEIPASS
+        else:
+            base_path = os.path.abspath(
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+            )
+
+        return os.path.join(base_path, 'assets', 'templates', 'help_template.html')
+
+    def _create_inline_html(self, body_content):
+        """
+        Creates inline HTML as fallback when template is not found.
+
+        Args:
+            body_content (str): HTML body content
+
+        Returns:
+            str: Complete HTML document
+        """
+        return f"""<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>PhotoTwin Help</title>
+    <style>
+        body {{ font-family: Arial, sans-serif; line-height: 1.6; max-width: 900px;
+                margin: 0 auto; padding: 20px; background-color: #f8f9fa; }}
+        h1 {{ color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; }}
+        h2 {{ color: #34495e; margin-top: 30px; }}
+        h3 {{ color: #7f8c8d; }}
+        code {{ background-color: #f1f1f1; padding: 2px 4px; border-radius: 4px; }}
+        pre {{ background-color: #f1f1f1; padding: 15px; border-radius: 5px; overflow-x: auto; }}
+    </style>
+</head>
+<body>
+    {body_content}
+</body>
+</html>"""
+
+    def _save_html_to_temp(self, html_content):
+        """
+        Saves HTML content to a temporary file.
+
+        Args:
+            html_content (str): HTML content to save
+
+        Returns:
+            str: Path to the temporary HTML file
+        """
+        temp_dir = os.path.join(os.path.expanduser('~'), '.phototwin', 'temp')
+        os.makedirs(temp_dir, exist_ok=True)
+
+        temp_html_path = os.path.join(temp_dir, 'help.html')
+        with open(temp_html_path, 'w', encoding='utf-8') as f:
+            f.write(html_content)
+
+        return temp_html_path
+
+    def _open_in_browser(self, file_path):
+        """
+        Opens a file in the default web browser.
+
+        Args:
+            file_path (str): Path to the file to open
+        """
+        if sys.platform == "win32":
+            os.startfile(file_path)
+        else:
+            opener = "open" if sys.platform == "darwin" else "xdg-open"
+            subprocess.run([opener, file_path])
 
     def set_fullscreen(self):
         """
