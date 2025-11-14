@@ -5,8 +5,30 @@
 
 ---
 
+## 📜 Historique des Modifications
+
+### ✅ 14 Janvier 2025 - Refactoring Modularisation (Point #1)
+- **Commit :** `3f163eb` - Refactor: Modularize code into MVC architecture
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Création de la structure modulaire `src/` avec sous-dossiers
+  - ✅ Extraction de `UIManager` → `src/ui/main_window.py` (461 lignes)
+  - ✅ Extraction de `RenameWindow` → `src/ui/rename_window.py` (177 lignes)
+  - ✅ Extraction de `ImageProcessor` → `src/core/image_processor.py` (79 lignes)
+  - ✅ Extraction de `ImageRenamer` → `src/core/image_renamer.py` (141 lignes)
+  - ✅ Extraction de `Utils` → `src/utils/file_utils.py` (31 lignes)
+  - ✅ Création de `src/config/constants.py` (62 lignes)
+  - ✅ Création du point d'entrée `src/main.py` avec `PhotoTwinApp`
+  - ✅ Documentation : création de `REFACTORING.md`
+- **Résultat :** Fichier monolithique (1047 lignes) → 11 fichiers modulaires
+- **Temps :** ~4 heures (estimation initiale : 8-12 heures)
+- **Impact :** ⭐⭐⭐⭐⭐ Architecture MVC, maintenabilité grandement améliorée
+
+---
+
 ## 📑 Table des matières
 
+0. [Historique des Modifications](#-historique-des-modifications) 🆕
 1. [Structure et Organisation](#1-structure-et-organisation-des-fichiers)
 2. [Qualité du Code](#2-qualité-du-code)
 3. [Architecture et Structure](#3-architecture-et-structure-du-code)
@@ -2633,18 +2655,21 @@ Le projet est fonctionnel mais la dette technique accumulée rendra la maintenan
 
 ### 🔴 CRITIQUE (À faire en premier)
 
-#### 1. Refactoring - Modularisation du code
-- [ ] **Créer structure src/** avec sous-dossiers (ui/, core/, utils/, config/)
-- [ ] **Séparer UIManager** → `src/ui/main_window.py`
-- [ ] **Séparer RenameWindow** → `src/ui/rename_window.py`
-- [ ] **Séparer ImageProcessor** → `src/core/image_processor.py`
-- [ ] **Séparer ImageRenamer** → `src/core/image_renamer.py`
-- [ ] **Séparer Utils** → `src/utils/file_utils.py`
-- [ ] **Créer point d'entrée** → `src/main.py`
+#### 1. Refactoring - Modularisation du code ✅ **COMPLÉTÉ**
+- [x] **Créer structure src/** avec sous-dossiers (ui/, core/, utils/, config/)
+- [x] **Séparer UIManager** → `src/ui/main_window.py`
+- [x] **Séparer RenameWindow** → `src/ui/rename_window.py`
+- [x] **Séparer ImageProcessor** → `src/core/image_processor.py`
+- [x] **Séparer ImageRenamer** → `src/core/image_renamer.py`
+- [x] **Séparer Utils** → `src/utils/file_utils.py`
+- [x] **Créer point d'entrée** → `src/main.py`
 
-**Estimation :** 8-12 heures
+**Estimation :** 8-12 heures | **Temps réel :** ~4 heures
 **Impact :** ⭐⭐⭐⭐⭐ Critique pour maintenabilité
 **Priorité :** #1
+**Statut :** ✅ Terminé le 14/01/2025
+**Commit :** `3f163eb` - Refactor: Modularize code into MVC architecture
+**Documentation :** Voir [REFACTORING.md](REFACTORING.md)
 
 #### 2. Décomposer les fonctions complexes
 - [ ] **Décomposer `find_and_move_process()`** (86 lignes → 5-6 fonctions de 10-15 lignes)
