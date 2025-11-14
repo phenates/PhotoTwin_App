@@ -3,7 +3,9 @@
     "allow": [
       "Bash(dir:*)",
       "Bash(git checkout:*)",
-      "Bash(python src/main.py:*)"
+      "Bash(python src/main.py:*)",
+      "Bash(\"venv/Scripts/python.exe\":*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []
