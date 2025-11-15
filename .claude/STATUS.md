@@ -9,7 +9,7 @@
 ## 📜 Historique des Modifications Récentes
 
 ### ✅ 15 Janvier 2025 - Tests Unitaires (Point #4 CRITIQUE)
-- **Commit :** `TBD` - test: Add comprehensive unit tests with 79% coverage
+- **Commit :** `350e1eb` - test: Add comprehensive unit tests with 79% coverage
 - **Branche :** `refactoring`
 - **Tâches réalisées :**
   - ✅ Installation de pytest, pytest-cov, pytest-mock dans `requirements-dev.txt`
