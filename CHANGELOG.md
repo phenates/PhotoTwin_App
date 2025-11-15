@@ -1,9 +1,18 @@
 # Changelog
 
-## [1.2.1] - 2025-11-15
+## [1.2.2] - 2025-01-15
 
-### perf
-- perf: 3.25x faster hash calculation with ThreadPoolExecutor
+### Fixed
+- Fix Skip button: Now continues to next pair instead of stopping comparison
+- Fix Stop button: Properly restores UI state (re-enables Start button) after stopping
+- Improve worker thread termination handling in comparison workflow
+
+## [1.2.1] - 2025-01-15
+
+### Performance
+- Optimize hash calculation with ThreadPoolExecutor (3.25x faster)
+- Replace multiprocessing.Pool with ThreadPoolExecutor for better Windows compatibility
+- Reduce overhead for I/O + light CPU workload (59.45 img/s vs 18.26 img/s for 75 images)
 
 All notable changes to PhotoTwin will be documented in this file.
 

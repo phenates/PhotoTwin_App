@@ -1,6 +1,6 @@
 # 📊 PhotoTwin - Status & Modification History
 
-**Version actuelle** : v1.2.1
+**Version actuelle** : v1.2.2
 **Branche** : refactoring
 **Dernière mise à jour** : 15 Janvier 2025
 
