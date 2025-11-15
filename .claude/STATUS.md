@@ -8,6 +8,22 @@
 
 ## 📜 Historique des Modifications Récentes
 
+### ✅ 15 Janvier 2025 - Bugfixes Skip & Stop Buttons
+- **Commit :** `57c64ca` - fix: Fix Skip button and Stop button issues during comparison
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Fix bouton Skip : Continue vers paire suivante au lieu d'arrêter
+    - Changement de `result[0] = False` à `result[0] = True` quand skip
+    - Message status mis à jour : "Continuing to next pair..."
+  - ✅ Fix bouton Stop : Restaure l'état UI après arrêt
+    - Ajout vérification `worker.is_stopped()` dans la boucle d'attente
+    - Worker se termine proprement et callback de complétion appelé
+    - Bouton Start réactivé après Stop
+  - ✅ Tests des deux fonctionnalités validés
+- **Résultat :** Workflow de comparaison fonctionnel, UX améliorée
+- **Temps :** ~30 minutes
+- **Impact :** ⭐⭐⭐⭐☆ Bugs critiques corrigés, expérience utilisateur fluide
+
 ### ✅ 15 Janvier 2025 - Optimisation Documentation (Token Efficiency)
 - **Commits :** `8526cfe`, `0f5aaa3`, `bb9986f`
 - **Branche :** `refactoring`
