@@ -3,12 +3,14 @@
 block_cipher = None
 
 a = Analysis(
-    ['PhotoTwin_App.py'],
+    ['src/main.py'],
     pathex=[],
     binaries=[],
     datas=[
-        ('README.md', '.'),  # Inclure README.md à la racine
-        ('icon-32.png', '.'),  # Inclure aussi l'icône si nécessaire
+        ('docs/README.md', 'docs'),
+        ('assets/icons/icon-32.png', 'assets/icons'),
+        ('assets/icons/icon.svg', 'assets/icons'),
+        ('assets/templates', 'assets/templates'),
     ],
     hiddenimports=[],
     hookspath=[],
@@ -46,5 +48,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='icon-32.png'
+    icon='assets/icons/icon-32.png'
 ) 

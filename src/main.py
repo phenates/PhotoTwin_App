@@ -1,0 +1,526 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+PhotoTwinApp v1.0
+
+PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
+By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
+
+Key Features:
+- Graphical Interface: Easily select the image folder through an intuitive interface.
+- Similarity Detection: Utilizes image hashes and a similarity score to compare images.
+- Visualization and Choice: Displays similar images side by side for informed decision-making.
+- Automated Archiving: Moves selected images to an archive folder for better organization.
+- Customization: Adjust the similarity threshold according to your needs.
+
+@author: phenates
+License: [License type, if applicable]
+"""
+
+import importlib
+import os
+import sys
+from tkinter import PhotoImage, messagebox
+from ttkthemes import ThemedTk
+
+from src.config.constants import (
+    VERSION,
+    APP_NAME,
+    DEFAULT_THRESHOLD,
+    DEFAULT_HASH_SIZE,
+    WELCOME_TEXT,
+    REQUIRED_LIBRARIES,
+    SUPPORTED_IMAGE_FORMATS,
+    ARCHIVE_FOLDER_NAME
+)
+from src.core.image_processor import ImageProcessor
+from src.core.image_comparison_worker import ImageComparisonWorker
+from src.utils.file_utils import FileUtils
+from src.ui.main_window import UIManager
+
+
+class PhotoTwinApp:
+    """
+    Main class for the PhotoTwinApp application.
+
+    Attributes:
+        root (Tk): The main window of the application.
+        threshold (float): The similarity threshold for detecting similar images, in percentage.
+        hash_size (int): The size for resizing images before hashing.
+        required_libraries (dict): The libraries required for the application.
+        image_folder (str): The path to the folder containing images.
+        image_hashes (dict): A dictionary to store image hashes.
+        comparison_worker (ImageComparisonWorker): Background worker thread for non-blocking comparison.
+        is_processing (bool): Flag to track if comparison is currently running.
+    """
+
+    def __init__(self, root):
+        """
+        Initializes the application with default settings and sets up the user interface.
+
+        Args:
+            root (Tk): The main window of the application.
+        """
+        self.root = root
+        self.root.title(f"{APP_NAME} {VERSION}")
+
+        # Icon App
+        try:
+            icon = PhotoImage(file="assets/icons/icon-32.png")
+            self.root.iconphoto(True, icon)  # Icon use on Python execution
+        except Exception:
+            # For Windows .exe package, use icon from pyinstaller
+            self.root.iconbitmap(sys.executable)
+            pass
+
+        self.threshold = DEFAULT_THRESHOLD
+        self.hash_size = DEFAULT_HASH_SIZE
+        self.required_libraries = REQUIRED_LIBRARIES
+        self.image_folder = ""
+        self.image_hashes = {}
+
+        self.ui_manager = UIManager(self.root, self)
+        self.image_processor = ImageProcessor()
+        self.file_utils = FileUtils()
+
+        # Worker thread for non-blocking comparison
+        self.comparison_worker = None
+        self.is_processing = False
+
+        self.check_libraries()
+        self.ui_manager.setup_ui()
+        self.ui_manager.set_fullscreen()
+
+        # Add a cleanup function when the window is closed
+        self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+
+        print(WELCOME_TEXT)
+
+    def on_closing(self):
+        """
+        Perform cleanup operations when the window is closed.
+        """
+        try:
+            print("Cleaning up resources...")
+
+            # Stop worker thread if running
+            if self.comparison_worker and self.comparison_worker.is_alive():
+                print("Stopping comparison worker...")
+                self.comparison_worker.stop()
+                self.comparison_worker.join(timeout=2.0)
+
+            self.image_hashes.clear()
+        except Exception as e:
+            print(f"Error during cleanup: {e}")
+        finally:
+            self.root.destroy()
+
+    def check_libraries(self):
+        """
+        Checks if all required libraries are installed.
+        """
+        missing_libraries = []
+        for library, package in self.required_libraries.items():
+            if library not in ["os", "sys", "shutil", "subprocess", "multiprocessing"]:
+                try:
+                    importlib.import_module(library)
+                except ImportError:
+                    missing_libraries.append(package)
+
+        if missing_libraries:
+            messagebox.showerror(
+                "Missing Libraries",
+                f"The following libraries are missing: {', '.join(missing_libraries)}\n"
+                f"To install them, run the following command:\n"
+                f"pip install {' '.join(missing_libraries)}"
+            )
+            sys.exit(1)
+
+    def start_finding_process(self):
+        """
+        Starts the process of similarity search using a background thread.
+        """
+        # Prevent starting if already processing
+        if self.is_processing:
+            messagebox.showwarning(
+                "Already Processing",
+                "Image comparison is already in progress."
+            )
+            return
+
+        try:
+            # Validate inputs
+            if not self._validate_inputs():
+                return
+
+            self.ui_manager.status_label.config(text="Starting image comparison...")
+            self.image_hashes = {}
+            self.is_processing = True
+
+            # Disable start button, enable stop button
+            self.ui_manager.start_button.config(state='disabled')
+            if hasattr(self.ui_manager, 'stop_button'):
+                self.ui_manager.stop_button.config(state='normal')
+
+            # Start worker thread
+            self.find_and_move_process()
+
+        except Exception as e:
+            self.is_processing = False
+            self.ui_manager.start_button.config(state='normal')
+            if hasattr(self.ui_manager, 'stop_button'):
+                self.ui_manager.stop_button.config(state='disabled')
+            messagebox.showerror(
+                "Error",
+                f"An error occurred while starting the finding process: {e}"
+            )
+
+    def find_and_move_process(self):
+        """
+        Starts a background worker thread to find and process duplicate images.
+
+        This method creates and starts an ImageComparisonWorker thread to perform
+        the comparison without blocking the UI.
+        """
+        # Create worker with callbacks
+        self.comparison_worker = ImageComparisonWorker(
+            image_folder=self.image_folder,
+            threshold=self.threshold,
+            hash_size=self.hash_size,
+            progress_callback=self._on_progress_update,
+            duplicate_callback=self._on_duplicate_found,
+            completion_callback=self._on_comparison_complete
+        )
+
+        # Start the worker thread
+        self.comparison_worker.start()
+        print("Background comparison worker started")
+
+    def _validate_inputs(self):
+        """
+        Validates user inputs for threshold and hash size.
+
+        Returns:
+            bool: True if inputs are valid, False otherwise
+        """
+        try:
+            self.threshold = float(self.ui_manager.threshold_entry.get())
+            self.hash_size = int(self.ui_manager.hash_size_entry.get())
+            return True
+        except ValueError:
+            messagebox.showerror(
+                "Invalid Input",
+                "Please enter valid numbers for the threshold and hash size."
+            )
+            return False
+
+    def _get_image_paths(self):
+        """
+        Retrieves all image paths from the selected folder.
+
+        Returns:
+            list: List of image paths, or None if an error occurred
+        """
+        try:
+            return [
+                os.path.join(self.image_folder, f)
+                for f in os.listdir(self.image_folder)
+                if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
+            ]
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to retrieve image paths: {e}")
+            return None
+
+    def _initialize_progress(self, total_images):
+        """
+        Initializes the progress bar for the comparison process.
+
+        Args:
+            total_images (int): Total number of images to process
+        """
+        self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
+        self.ui_manager.progress_bar.stop()
+        self.ui_manager.progress_bar['value'] = 0
+
+    def _calculate_hashes(self, image_paths):
+        """
+        Calculates hashes for all images in parallel.
+
+        Args:
+            image_paths (list): List of image paths
+
+        Returns:
+            dict: Dictionary mapping image paths to their hashes
+        """
+        self.image_hashes = self.image_processor.process_images_in_parallel(
+            image_paths,
+            self.hash_size
+        )
+        return self.image_hashes
+
+    def _compare_and_process_duplicates(self, image_paths, hashes):
+        """
+        Compares images and processes duplicates.
+
+        Args:
+            image_paths (list): List of image paths
+            hashes (dict): Dictionary of image hashes
+        """
+        compared_pairs = set()
+        total_images = len(image_paths)
+
+        for i, filename in enumerate(image_paths):
+            if not filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+                continue
+
+            image_hash = hashes.get(filename)
+            if image_hash is None:
+                continue
+
+            duplicate_found = self._find_and_handle_duplicate(
+                filename,
+                image_hash,
+                image_paths,
+                hashes,
+                compared_pairs,
+                i
+            )
+
+            if not duplicate_found:
+                self.image_hashes[filename] = image_hash
+
+            self._update_progress(i + 1, total_images)
+
+    def _find_and_handle_duplicate(self, filename, image_hash, image_paths,
+                                   hashes, compared_pairs, current_index):
+        """
+        Finds and handles a duplicate for the given image.
+
+        Args:
+            filename (str): Current image filename
+            image_hash: Hash of the current image
+            image_paths (list): All image paths
+            hashes (dict): All image hashes
+            compared_pairs (set): Set of already compared pairs
+            current_index (int): Index of current image
+
+        Returns:
+            bool: True if duplicate was found and handled, False otherwise
+        """
+        for j, existing_filename in enumerate(image_paths):
+            if j <= current_index:
+                continue
+
+            if (filename, existing_filename) in compared_pairs or \
+               (existing_filename, filename) in compared_pairs:
+                continue
+
+            compared_pairs.add((filename, existing_filename))
+            existing_hash = hashes.get(existing_filename)
+
+            similarity_score = self.image_processor.calculate_similarity_score(
+                image_hash,
+                existing_hash
+            )
+
+            print(
+                f"Comparing {filename} with {existing_filename}: "
+                f"Similarity Score = {similarity_score:.2f}%"
+            )
+
+            if similarity_score >= self.threshold:
+                if self._handle_duplicate_pair(filename, existing_filename, similarity_score):
+                    return True
+                else:
+                    return False  # User skipped
+
+        return False
+
+    def _handle_duplicate_pair(self, image1, image2, similarity_score):
+        """
+        Handles a detected duplicate pair by showing images and archiving selected one.
+
+        Args:
+            image1 (str): Path to first image
+            image2 (str): Path to second image
+            similarity_score (float): Similarity percentage
+
+        Returns:
+            bool: True if image was archived, False if user skipped
+        """
+        choice = self.ui_manager.show_images(image1, image2, similarity_score)
+
+        if choice is None:
+            self.ui_manager.status_label.config(
+                text="Operation skipped. No files will be moved."
+            )
+            return False
+
+        self._archive_image(choice)
+        return True
+
+    def _archive_image(self, file_path):
+        """
+        Archives an image by moving it to the archive folder.
+
+        Args:
+            file_path (str): Path to the image to archive
+        """
+        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
+        os.makedirs(archive_folder, exist_ok=True)
+
+        try:
+            archive_path = os.path.join(
+                archive_folder,
+                os.path.basename(file_path)
+            )
+            print(
+                f"Moving similar image to {ARCHIVE_FOLDER_NAME}: "
+                f"{os.path.basename(file_path)}"
+            )
+            self.file_utils.move_file(file_path, archive_path)
+        except Exception as e:
+            print(
+                f"Error moving file {os.path.basename(file_path)} "
+                f"to {ARCHIVE_FOLDER_NAME}: {e}"
+            )
+
+    def _update_progress(self, current, total):
+        """
+        Updates the progress bar and status label.
+
+        Args:
+            current (int): Current progress count
+            total (int): Total number of images
+        """
+        self.ui_manager.progress_bar['value'] = current
+        percentage = (current / total) * 100
+        self.ui_manager.progress_label.config(text=f"{percentage:.2f}%")
+        self.ui_manager.status_label.config(
+            text=f"Processing image {current}/{total}"
+        )
+        self.root.update_idletasks()
+
+    def _on_progress_update(self, current: int, total: int):
+        """
+        Callback for progress updates from worker thread.
+
+        This method is called from the worker thread and uses root.after
+        to safely update the UI from the main thread.
+
+        Args:
+            current: Current progress count
+            total: Total number of images
+        """
+        def update_ui():
+            self._update_progress(current, total)
+
+        # Schedule UI update on main thread
+        self.root.after(0, update_ui)
+
+    def _on_duplicate_found(self, image1: str, image2: str, similarity: float) -> bool:
+        """
+        Callback when a duplicate pair is found by the worker thread.
+
+        This method is called from the worker thread and uses root.after
+        to safely interact with the UI from the main thread.
+
+        Args:
+            image1: Path to first image
+            image2: Path to second image
+            similarity: Similarity percentage
+
+        Returns:
+            True to continue processing, False to stop
+        """
+        # Use a list to store the result (mutable container for closure)
+        result = [None]
+
+        def show_images_ui():
+            """Show images and get user choice (runs on main thread)"""
+            choice = self.ui_manager.show_images(image1, image2, similarity)
+
+            if choice is None:
+                # User skipped - continue to next pair
+                self.ui_manager.status_label.config(
+                    text="Operation skipped. Continuing to next pair..."
+                )
+                result[0] = True  # Continue processing (skip to next)
+            else:
+                self._archive_image(choice)
+                result[0] = True  # Continue processing
+
+        # Schedule UI interaction on main thread and wait for completion
+        self.root.after(0, show_images_ui)
+
+        # Wait for UI interaction to complete (with timeout)
+        import time
+        timeout = 60.0  # 60 seconds timeout
+        start_time = time.time()
+        while result[0] is None and (time.time() - start_time) < timeout:
+            # Check if worker was stopped
+            if self.comparison_worker and self.comparison_worker.is_stopped():
+                print("Worker stopped during duplicate handling")
+                return False  # Stop processing
+            time.sleep(0.1)
+
+        return result[0] if result[0] is not None else False
+
+    def _on_comparison_complete(self):
+        """
+        Callback when the comparison worker completes.
+
+        This method is called from the worker thread and uses root.after
+        to safely update the UI from the main thread.
+        """
+        def complete_ui():
+            self._finalize_process()
+            self.is_processing = False
+
+            # Re-enable start button, disable stop button
+            self.ui_manager.start_button.config(state='normal')
+            if hasattr(self.ui_manager, 'stop_button'):
+                self.ui_manager.stop_button.config(state='disabled')
+
+            # Check for errors
+            if self.comparison_worker and self.comparison_worker.error:
+                messagebox.showerror(
+                    "Error",
+                    f"An error occurred during comparison: {self.comparison_worker.error}"
+                )
+
+        # Schedule UI update on main thread
+        self.root.after(0, complete_ui)
+
+    def stop_finding_process(self):
+        """
+        Stops the background comparison process.
+        """
+        if self.comparison_worker and self.comparison_worker.is_alive():
+            print("Stopping comparison worker...")
+            self.comparison_worker.stop()
+            self.ui_manager.status_label.config(text="Stopping comparison...")
+        else:
+            messagebox.showinfo("Info", "No comparison is currently running.")
+
+    def _finalize_process(self):
+        """
+        Finalizes the duplicate detection process.
+        """
+        self.ui_manager.status_label.config(text="Similarity search completed.")
+
+
+def main():
+    """
+    Main entry point of the application.
+    """
+    try:
+        root = ThemedTk(theme="radiance")
+        app = PhotoTwinApp(root)
+        root.mainloop()
+    except Exception as e:
+        messagebox.showerror("Error", f"An unexpected error occurred: {e}")
+
+
+if __name__ == "__main__":
+    main()
