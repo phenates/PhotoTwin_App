@@ -2,7 +2,7 @@
 
 Ce fichier contient les préférences de workflow et les instructions à suivre lors du développement de PhotoTwin.
 
-## 📋 Workflow Standard
+## 📋 Workflow Standard (Optimisé pour économie de tokens)
 
 ### Après chaque étape majeure (Point TODO)
 
@@ -21,38 +21,82 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
    - Tester les nouvelles fonctionnalités
    - S'assurer qu'aucune régression n'a été introduite
 
-4. **Proposer un bump de version**
-   - Suivant le type de changement, proposer un bump de version adéquat (MAJOR, MINOR, PATCH)
-   - Attendre validation de l'utilisateur avant de procéder
-
-5. **Préparer la documentation AVANT le commit**
-   - ⚠️ **IMPORTANT** : Mettre à jour TOUTE la documentation AVANT de créer le commit
+4. **Préparer la documentation**
    - Mettre à jour `.claude/STATUS.md` :
      - Ajouter une nouvelle entrée dans "Historique des Modifications Récentes"
      - Format : Date, Titre, Message de commit (sans hash), Branche
      - Exemple : `- **Commit :** test: Add comprehensive unit tests with 79% coverage`
      - Détailler les tâches réalisées, résultat, temps, impact
-   - Si bump de version : Mettre à jour `src/version.py` et `CHANGELOG.md`
-   - Marquer la TODO correspondante comme complétée avec ✅ dans CLAUDE.md si applicable
+   - Si applicable : Mettre à jour `ANALYSIS_COMPLETE.md` (marquer TODO comme complété ✅)
 
-6. **Créer UN SEUL commit atomique**
-   - ⚠️ **RÈGLE CRITIQUE** : UN SEUL commit qui inclut code + documentation + version
-   - Le commit doit inclure :
-     - Tous les fichiers de code modifiés
-     - `.claude/STATUS.md` mis à jour (avec message de commit mais sans hash)
-     - `CLAUDE.md` si modifié
-     - `src/version.py` et `CHANGELOG.md` si bump de version
-   - Message en **anglais**
-   - Format : `type: description`
-   - Types : feat, fix, refactor, docs, chore, test, perf
-   - Description détaillée dans le corps du commit
-   - **IMPORTANT** : Pas de référence à Claude Code comme auteur
-   - **IMPORTANT** : Ne jamais commiter automatiquement, toujours demander à l'utilisateur de valider le commit
+5. **⚡ NOUVEAU : Suggérer commit au dev (économie de tokens)**
+   - **NE PAS créer de commit automatiquement**
+   - **Fournir au développeur :**
+     - ✅ **Message de commit suggéré** (format conventionnel)
+     - ✅ **Liste des fichiers à stager**
+     - ✅ **Recommandation de version bump** (si applicable)
+       - Type : MAJOR, MINOR, ou PATCH
+       - Justification du type de bump
+       - Contenu suggéré pour `src/version.py`
+       - Contenu suggéré pour `CHANGELOG.md`
+   - Le développeur effectuera lui-même :
+     - `git add` des fichiers
+     - `git commit` avec le message suggéré
+     - Version bump (si recommandé)
+     - Création du tag git
+   - **Avantage** : Économie de ~1500-2500 tokens par point TODO
 
-7. **Après le commit**
-   - Si bump de version : Créer le tag git (ex: `v1.2.3`)
-   - ⚠️ **Plus besoin de deuxième commit** : Le hash n'est plus inclus dans STATUS.md 
+### Format de la suggestion au développeur
 
+```markdown
+## 📝 Prêt pour commit
+
+### Fichiers à commiter
+```bash
+git add src/file1.py src/file2.py .claude/STATUS.md
+```
+
+### Message de commit suggéré
+```
+type: Short description
+
+Detailed explanation of what changed and why.
+
+- Change 1
+- Change 2
+- Change 3
+```
+
+### 📦 Recommandation de version bump
+
+**Type** : MINOR (v1.3.0 → v1.4.0)
+
+**Justification** : Nouvelle fonctionnalité (error handling) backward compatible
+
+**À faire** :
+1. Éditer `src/version.py` :
+   - `__version__ = "1.4.0"`
+   - `__version_info__ = (1, 4, 0)`
+   - Ajouter à VERSION_HISTORY : `"1.4.0": "feat: Add error handling"`
+
+2. Éditer `CHANGELOG.md` : Ajouter section [1.4.0] avec :
+   - ### Added
+   - ### Changed
+   - ### Benefits
+
+3. Mettre à jour `.claude/STATUS.md` : Version actuelle → v1.4.0
+
+4. Créer commit de version bump :
+```bash
+git add src/version.py CHANGELOG.md .claude/STATUS.md
+git commit -m "chore: Bump version to v1.4.0"
+```
+
+5. Créer tag :
+```bash
+git tag -a v1.4.0 -m "Version 1.4.0 - Error handling"
+```
+```
 
 ## 🎯 Format des Commits
 
@@ -66,10 +110,6 @@ Can be multiple paragraphs.
 - Bullet points for specific changes
 - Another change
 - Yet another change
-
-Files changed:
-- path/to/file1.py
-- path/to/file2.py
 ```
 
 ### Types de commit
@@ -79,6 +119,7 @@ Files changed:
 - **docs**: Documentation uniquement
 - **chore**: Tâches de maintenance (version, build, etc.)
 - **test**: Ajout ou modification de tests
+- **perf**: Amélioration de performance
 - **style**: Changements de formatage (sans impact sur le code)
 
 ### Exemples
@@ -86,145 +127,37 @@ Files changed:
 # Nouvelle fonctionnalité
 feat: Implement non-blocking UI with threading
 
-Added background worker thread for image comparison...
+Added ImageComparisonWorker thread for background processing.
+UI remains responsive during long operations.
+
+- Created worker thread with pause/resume/stop
+- Added thread-safe callbacks for UI updates
+- Integrated stop button for user control
 
 # Correction de bug
-fix: Resolve memory leak in image hash cache
+fix: Resolve Skip button workflow issue
 
-Fixed issue where image hashes were not properly cleared...
+Skip button now continues to next pair instead of stopping.
+Changed result flag from False to True when skipping.
+
+- Updated set_archive_choice() logic
+- Fixed worker termination handling
 
 # Refactoring
 refactor: Decompose complex functions into smaller methods
 
-Split find_and_move_process() into 10 focused methods...
+Split find_and_move_process() (86 lines) into 10 focused methods.
+Reduced cyclomatic complexity from ~15 to <5 per method.
+
+- _validate_inputs()
+- _get_image_paths()
+- _calculate_hashes()
+- etc.
 ```
-
-## 🔄 Exemple de Workflow Complet
-
-### Scénario : Fix d'un bug avec bump de version PATCH
-
-```bash
-# 1. Implémenter le fix dans le code
-# (modifier src/main.py, src/ui/main_window.py, etc.)
-
-# 2. Tester l'application
-# python -m src.main
-
-# 3. Demander au dev de tester
-# (attendre confirmation)
-
-# 4. Proposer bump de version
-# "Je propose un bump PATCH (v1.2.2 → v1.2.3) pour ce bugfix. D'accord ?"
-
-# 5. Préparer TOUTE la documentation AVANT le commit
-# - Modifier .claude/STATUS.md (ajouter entrée avec hash "TBD")
-# - Modifier src/version.py (1.2.3)
-# - Modifier CHANGELOG.md (ajouter section [1.2.3])
-
-# 6. Créer UN SEUL commit atomique
-git add src/main.py src/ui/main_window.py .claude/STATUS.md src/version.py CHANGELOG.md
-git commit -m "fix: Resolve issue with image loading timeout
-
-Fixed bug where large images would timeout during loading.
-Increased timeout from 5s to 30s and added retry logic.
-
-Version bumped from v1.2.2 to v1.2.3 (PATCH)
-
-Files changed:
-- src/main.py: Increase timeout value
-- src/ui/main_window.py: Add retry logic
-- .claude/STATUS.md: Document fix
-- src/version.py: Bump to v1.2.3
-- CHANGELOG.md: Add v1.2.3 entry"
-
-# 7. Après le commit
-# - Récupérer le hash : abc1234
-# - Modifier .claude/STATUS.md : remplacer "TBD" par "abc1234"
-git add .claude/STATUS.md
-git commit -m "docs: Update commit hash in STATUS.md"
-
-# - Créer le tag
-git tag -a v1.2.3 -m "Version 1.2.3 - Fix image loading timeout"
-```
-
-### ❌ ANCIEN workflow (À NE PLUS FAIRE)
-```bash
-# ❌ Commit 1 : Code seulement
-git commit -m "fix: Resolve issue with image loading"
-
-# ❌ Commit 2 : Documentation séparée
-git commit -m "docs: Update STATUS.md with fix details"
-
-# ❌ Commit 3 : Version bump séparé
-git commit -m "chore: Bump version to v1.2.3"
-```
-
-### ✅ NOUVEAU workflow (À FAIRE)
-```bash
-# ✅ UN SEUL commit atomique incluant tout
-git commit -m "fix: Resolve issue with image loading timeout
-
-[...détails...]
-
-Version bumped from v1.2.2 to v1.2.3 (PATCH)
-
-Files changed:
-- src/main.py
-- .claude/STATUS.md
-- src/version.py
-- CHANGELOG.md"
-
-# ✅ Puis un petit commit pour mettre à jour le hash
-git commit -m "docs: Update commit hash in STATUS.md"
-
-# ✅ Et le tag
-git tag -a v1.2.3 -m "Version 1.2.3"
-```
-
-## 📝 Format des entrées CLAUDE.md
-
-### Template pour nouvelle entrée
-
-```markdown
-### ✅ [DATE] - [TITRE DU POINT]
-- **Commit :** `[HASH]` - [Message du commit]
-- **Branche :** `[nom_branche]`
-- **Tâches réalisées :**
-  - ✅ [Tâche 1]
-    - [Sous-tâche 1]
-    - [Sous-tâche 2]
-  - ✅ [Tâche 2]
-  - ✅ [Tâche 3]
-- **Résultat :** [Description du résultat]
-- **Temps :** ~[X] heures (estimation initiale : [Y] heures)
-- **Impact :** ⭐⭐⭐⭐⭐ [Description de l'impact]
-```
-
-### Notation Impact
-- ⭐⭐⭐⭐⭐ : Critique, transformationnel
-- ⭐⭐⭐⭐☆ : Très important
-- ⭐⭐⭐☆☆ : Important
-- ⭐⭐☆☆☆ : Utile
-- ⭐☆☆☆☆ : Mineur
 
 ## 🔄 Gestion des Versions
 
 ### Quand bumper la version
-
-Utiliser `bump_version.py` après avoir complété un ou plusieurs points TODO significatifs :
-
-```bash
-# Pour un point TODO CRITIQUE ou IMPORTANT
-python bump_version.py minor "Add: description du changement"
-
-# Pour corrections de bugs ou améliorations mineures
-python bump_version.py patch "Fix: description de la correction"
-
-# Pour changements majeurs incompatibles
-python bump_version.py major "Breaking: description du changement"
-```
-
-### Stratégie de versioning pour PhotoTwin
 
 - **PATCH (x.x.X)** :
   - Corrections de bugs
@@ -235,11 +168,23 @@ python bump_version.py major "Breaking: description du changement"
   - Nouvelles fonctionnalités
   - Refactoring significatif
   - Améliorations UX importantes
+  - Nouveaux modules/classes
 
 - **MAJOR (X.0.0)** :
   - Changements d'architecture majeurs
   - Breaking changes
   - Nouvelles fonctionnalités changeant le scope
+
+### Exemples de décision de bump
+
+| Changement | Type | Exemple |
+|------------|------|---------|
+| Fix bouton Skip | PATCH | v1.2.1 → v1.2.2 |
+| Threading UI | MINOR | v1.2.0 → v1.3.0 |
+| Exceptions + Logging | MINOR | v1.3.0 → v1.4.0 |
+| Tests unitaires | PATCH/MINOR | Selon couverture |
+| Réorganisation structure | MINOR | v1.2.0 → v1.3.0 |
+| MVC refactor | MAJOR | v1.0.0 → v2.0.0 |
 
 ## 📂 Structure des Branches
 
@@ -263,6 +208,15 @@ python bump_version.py major "Breaking: description du changement"
 1. Tester avec plusieurs dossiers d'images
 2. Tester les cas limites (dossier vide, 1 image, etc.)
 3. Vérifier la gestion des erreurs
+
+### Tests unitaires
+```bash
+# Lancer tous les tests
+python -m pytest tests/unit/ -v
+
+# Avec coverage
+python -m pytest tests/unit/ -v --cov=src --cov-report=term-missing
+```
 
 ## 📖 Documentation
 
@@ -308,24 +262,51 @@ def method_name(param1: str, param2: int) -> bool:
 ## 🚀 Priorités
 
 ### Ordre de traitement des TODO
-Suivre l'ordre défini dans CLAUDE.md, section "TODO LIST PRIORITAIRE" :
+Suivre l'ordre défini dans ANALYSIS_COMPLETE.md, section "TODO LIST PRIORITAIRE" :
 
 1. 🔴 CRITIQUE (À faire en premier)
 2. 🟡 IMPORTANT (Après critiques)
 3. 🔵 MOYEN (Amélioration)
 4. 💚 BONUS (Optionnel)
 
+## 📝 Format des entrées STATUS.md
+
+### Template pour nouvelle entrée
+
+```markdown
+### ✅ [DATE] - [TITRE DU POINT]
+- **Commit :** [Message du commit]
+- **Branche :** `[nom_branche]`
+- **Tâches réalisées :**
+  - ✅ [Tâche 1]
+    - [Sous-tâche 1]
+    - [Sous-tâche 2]
+  - ✅ [Tâche 2]
+  - ✅ [Tâche 3]
+- **Résultat :** [Description du résultat]
+- **Temps :** ~[X] heures (estimation initiale : [Y] heures)
+- **Impact :** ⭐⭐⭐⭐⭐ [Description de l'impact]
+```
+
+### Notation Impact
+- ⭐⭐⭐⭐⭐ : Critique, transformationnel
+- ⭐⭐⭐⭐☆ : Très important
+- ⭐⭐⭐☆☆ : Important
+- ⭐⭐☆☆☆ : Utile
+- ⭐☆☆☆☆ : Mineur
+
 ## 💡 Rappels Importants
 
-- ✅ Toujours mettre à jour CLAUDE.md après chaque point complété
+- ✅ Toujours mettre à jour `.claude/STATUS.md` après chaque point complété
 - ✅ Commits en anglais, messages descriptifs
-- ✅ Pas de référence à "Claude Code" comme auteur
+- ✅ **NOUVEAU** : Suggérer commits au lieu de les créer (économie tokens)
 - ✅ Tester avant de commit
 - ✅ Documenter le temps réel vs estimation
 - ✅ Garder la branche `refactoring` à jour
 - ✅ Créer des tags git pour les versions importantes
+- ✅ Marquer les TODO comme ✅ dans `ANALYSIS_COMPLETE.md`
 
 ---
 
-**Dernière mise à jour :** 14 Janvier 2025
-**Version du workflow :** 1.0
+**Dernière mise à jour :** 15 Janvier 2025
+**Version du workflow :** 2.0 (Optimisé tokens)
