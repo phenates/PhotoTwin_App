@@ -279,7 +279,7 @@ def main():
     import sys
 
     # Default test folder
-    default_folder = "photo-test"
+    default_folder = "tests/fixtures/images"
 
     # Check command line args
     if len(sys.argv) > 1:

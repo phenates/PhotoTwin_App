@@ -6,7 +6,8 @@
       "Bash(python src/main.py:*)",
       "Bash(\"venv/Scripts/python.exe\":*)",
       "Bash(git add:*)",
-      "Bash(\"venv/Scripts/python.exe\" -m src.main)"
+      "Bash(\"venv/Scripts/python.exe\" -m src.main)",
+      "Bash(git mv:*)"
     ],
     "deny": [],
     "ask": []

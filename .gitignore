@@ -1,7 +1,43 @@
-# Ignore image
-*.jpg
-photo*/
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environment
 venv/
-__pycache__
+env/
+ENV/
+
+# Build & Distribution
 build/
 dist/
+*.egg-info/
+*.egg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+temp/
+*.tmp
+
+# Test images (keep test fixtures ignored)
+tests/fixtures/images/*.jpg
+tests/fixtures/images/*.jpeg
+tests/fixtures/images/*.png
+!tests/fixtures/images/sample_*.jpg  # Allow sample images
+
+# Archive (obsolete code)
+archive/
+
+# Old pattern (keep for backward compatibility)
+photo*/

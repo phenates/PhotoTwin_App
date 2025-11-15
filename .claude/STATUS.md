@@ -1,12 +1,37 @@
 # 📊 PhotoTwin - Status & Modification History
 
-**Version actuelle** : v1.2.2
+**Version actuelle** : v1.3.0
 **Branche** : refactoring
 **Dernière mise à jour** : 15 Janvier 2025
 
 ---
 
 ## 📜 Historique des Modifications Récentes
+
+### ✅ 15 Janvier 2025 - Réorganisation Structure Projet (v1.3.0)
+- **Commit :** `TBD` - refactor: Reorganize project structure for better maintainability
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Création structure professionnelle :
+    - `assets/icons/` - Icônes (icon.svg, icon-32.png)
+    - `tests/benchmark/` - Scripts de performance
+    - `tests/fixtures/images/` - Images de test (ex photo-test)
+    - `docs/` - Documentation complète
+    - `scripts/` - Utilitaires (bump_version.py, run.py)
+    - `archive/` - Code obsolète
+  - ✅ Déplacement de tous les fichiers avec git mv
+  - ✅ Mise à jour références de chemins :
+    - `src/main.py` - Chemin icône → assets/icons/icon-32.png
+    - `tests/benchmark/benchmark_hash.py` - Chemin test → tests/fixtures/images
+    - `PhotoTwin_App.spec` - Configuration PyInstaller complète
+  - ✅ Amélioration .gitignore (patterns complets, IDE, OS, etc.)
+  - ✅ Création README.md léger à la racine (avec liens vers docs/)
+  - ✅ Nettoyage : suppression temp/, __pycache__/
+  - ✅ Archivage : PhotoTwin_App.py → archive/PhotoTwin_App_old.py
+  - ✅ Tests : Imports et démarrage validés
+- **Résultat :** Structure professionnelle, navigation claire, maintenabilité améliorée
+- **Temps :** ~1.5 heures
+- **Impact :** ⭐⭐⭐⭐⭐ Organisation critique pour évolution du projet
 
 ### ✅ 15 Janvier 2025 - Bugfixes Skip & Stop Buttons
 - **Commit :** `57c64ca` - fix: Fix Skip button and Stop button issues during comparison

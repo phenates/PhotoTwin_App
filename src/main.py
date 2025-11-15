@@ -66,7 +66,7 @@ class PhotoTwinApp:
 
         # Icon App
         try:
-            icon = PhotoImage(file="icon-32.png")
+            icon = PhotoImage(file="assets/icons/icon-32.png")
             self.root.iconphoto(True, icon)  # Icon use on Python execution
         except Exception:
             # For Windows .exe package, use icon from pyinstaller

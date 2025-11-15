@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.3.0] - 2025-01-15
+
+### Refactor
+- Reorganize project structure for professional development workflow
+- Create dedicated directories: `assets/`, `tests/`, `docs/`, `scripts/`
+- Move icons to `assets/icons/` (icon.svg, icon-32.png)
+- Move benchmark to `tests/benchmark/benchmark_hash.py`
+- Move test images to `tests/fixtures/images/`
+- Move documentation to `docs/` (README.md, REFACTORING.md, VERSION_MANAGEMENT.md)
+- Move utility scripts to `scripts/` (bump_version.py, run.py)
+- Archive obsolete monolithic file to `archive/PhotoTwin_App_old.py`
+- Update all path references in code (src/main.py, PhotoTwin_App.spec)
+- Create lightweight root README.md with project overview
+- Improve .gitignore with comprehensive patterns
+- Clean up temporary directories (temp/, __pycache__)
+
+### Benefits
+- Better organization and maintainability
+- Clear separation between code, assets, tests, and documentation
+- Professional project structure following Python best practices
+- Easier navigation for new contributors
+- Cleaner git repository
+
 ## [1.2.2] - 2025-01-15
 
 ### Fixed
