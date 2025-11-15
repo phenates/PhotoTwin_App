@@ -1,4 +1,4 @@
-# PhotoTwin  ![](icon.ico)
+# PhotoTwin  ![](icon.ico) v1.0
 
 ## Application Description
 
