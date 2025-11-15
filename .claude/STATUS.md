@@ -8,6 +8,31 @@
 
 ## 📜 Historique des Modifications Récentes
 
+### ✅ 15 Janvier 2025 - Gestion d'erreurs robuste (Point #5 IMPORTANT)
+- **Commit :** feat: Add robust error handling with custom exceptions and logging
+- **Branche :** `feature/error-handling`
+- **Tâches réalisées :**
+  - ✅ Création de `src/utils/exceptions.py` : 6 exceptions personnalisées
+    - `PhotoTwinError` (base), `ImageProcessingError`, `ImageHashError`
+    - `FileOperationError`, `ExifReadError`, `ConfigurationError`, `ValidationError`
+  - ✅ Création de `src/utils/logger.py` : Système de logging centralisé
+    - RotatingFileHandler (10MB, 3 backups)
+    - Console + fichier avec niveaux différents
+    - Format détaillé avec timestamp, filename, line number
+  - ✅ Création de `src/utils/error_handler.py` : ErrorHandler class
+    - `show_error()`, `show_warning()`, `show_info()`
+    - `handle_exception()` avec messages user-friendly
+    - Logging automatique + messagebox tkinter
+  - ✅ Mise à jour `file_utils.py` : Exceptions spécifiques + logging
+    - Remplacé `except Exception` par FileNotFoundError, PermissionError, FileOperationError
+    - Ajout validation et logging détaillé
+  - ✅ Mise à jour `exif_reader.py` : Logging + suppression print()
+  - ✅ Mise à jour `image_processor.py` : Logging + gestion FileNotFoundError
+  - ✅ Tous les tests passent (25/25) - Coverage: 76%
+- **Résultat :** Gestion d'erreurs professionnelle, débogage facilité, robustesse améliorée
+- **Temps :** ~1.5 heures
+- **Impact :** ⭐⭐⭐⭐☆ IMPORTANT - Point #5 de la TODO LIST complété
+
 ### ✅ 15 Janvier 2025 - Tests Unitaires (Point #4 CRITIQUE)
 - **Commit :** `350e1eb` - test: Add comprehensive unit tests with 79% coverage
 - **Branche :** `refactoring`
