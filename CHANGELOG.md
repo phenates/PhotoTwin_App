@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2025-11-15
+
+### perf
+- perf: 3.25x faster hash calculation with ThreadPoolExecutor
+
 All notable changes to PhotoTwin will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),

@@ -11,14 +11,15 @@ Format: MAJOR.MINOR.PATCH
 - PATCH: Bug fixes, small improvements
 """
 
-__version__ = "1.2.0"
-__version_info__ = (1, 2, 0)
+__version__ = "1.2.1"
+__version_info__ = (1, 2, 1)
 
 # Version history
 VERSION_HISTORY = {
     "1.0.0": "Initial release - Monolithic architecture",
     "1.1.0": "Refactor: Modularize code into MVC architecture",
     "1.2.0": "Refactor: Decompose complex functions into smaller methods",
+    "1.2.1": "perf: 3.25x faster hash calculation with ThreadPoolExecutor",
 }
 
 
