@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.5.2] - 2025-11-15
+
+### Added
+- MetadataViewer class for comprehensive image metadata display
+  - File information (name, size, dates)
+  - Image properties (dimensions, format, color mode)
+  - Camera EXIF data (make, model, lens, date taken)
+  - Exposure settings (ISO, aperture, shutter speed, focal length)
+  - GPS location data (latitude, longitude, altitude)
+- "Show Metadata" buttons in image comparison UI
+- Tabbed interface for organized metadata display
+- Unit tests for metadata extraction (7 tests)
+
+### Changed
+- Simplify bump_version.py with positional arguments
+- Support detailed changelog from file or inline text
+
+### Benefits
+- Users can view detailed technical information about images
+- Helpful for analyzing camera settings and GPS data
+- Professional metadata viewer with organized display
+
 ## [1.5.1] - 2025-11-15
 
 ### Added
