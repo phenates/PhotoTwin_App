@@ -1,14 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(dir:*)",
-      "Bash(git checkout:*)",
-      "Bash(python src/main.py:*)",
-      "Bash(\"venv/Scripts/python.exe\":*)",
-      "Bash(git add:*)",
-      "Bash(\"venv/Scripts/python.exe\" -m src.main)",
-      "Bash(git mv:*)",
-      "Bash(\"venv/Scripts/python.exe\" -c \"from src.version import get_version, format_version; from src.main import PhotoTwinApp; print(f''Version: {format_version()}''); print(''All imports successful!'')\")"
+      "Bash(\"venv/Scripts/python.exe\" -m pytest tests/unit/ -v --tb=short -x)",
+      "Bash(\"venv/Scripts/python.exe\" scripts/bump_version.py:*)"
     ],
     "deny": [],
     "ask": []

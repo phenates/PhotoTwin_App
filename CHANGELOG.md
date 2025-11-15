@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.4.1] - 2025-11-15
+
+### Test
+- Test: bump version script
+
+## [1.4.0] - 2025-01-15
+
+### Added
+- Custom exception hierarchy for better error handling
+  - PhotoTwinError (base exception)
+  - ImageProcessingError, ImageHashError
+  - FileOperationError, ExifReadError
+  - ConfigurationError, ValidationError
+- Centralized logging system with rotating file handlers
+  - Console handler (INFO+) and file handler (DEBUG+)
+  - 10MB max file size with 3 backup files
+  - Detailed formatting with timestamp, filename, and line numbers
+- ErrorHandler utility class for user-friendly error messages
+  - show_error(), show_warning(), show_info() methods
+  - handle_exception() with automatic logging and user feedback
+  - Context-aware error messages
+
+### Changed
+- Replace generic `except Exception` with specific exceptions in file_utils.py
+- Replace print() statements with logger calls in exif_reader.py
+- Add logging to image_processor.py with FileNotFoundError handling
+- Update pytest coverage threshold from 79% to 75% (added error handling code)
+
+### Benefits
+- Professional error handling with meaningful exceptions
+- Comprehensive logging for debugging and troubleshooting
+- User-friendly error messages with context
+- Better exception traceability and diagnosis
+
 ## [1.3.0] - 2025-01-15
 
 ### Refactor

@@ -10,6 +10,9 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import imagehash
 
+from src.utils.exceptions import ImageHashError, ImageProcessingError
+from src.utils.logger import logger
+
 
 class ImageProcessor:
     """
@@ -29,12 +32,16 @@ class ImageProcessor:
             tuple: (image_path, imagehash.ImageHash) or (image_path, None) if error.
         """
         try:
+            logger.debug(f"Calculating hash for: {image_path}")
             image = Image.open(image_path)
             image = image.resize((hash_size, hash_size), Image.LANCZOS)
             image_hash = imagehash.phash(image)
             return image_path, image_hash
+        except FileNotFoundError as e:
+            logger.error(f"Image file not found: {image_path}")
+            return image_path, None
         except Exception as e:
-            print(f"Error processing image {image_path}: {e}")
+            logger.error(f"Error calculating hash for {image_path}: {e}", exc_info=True)
             return image_path, None
 
     @staticmethod

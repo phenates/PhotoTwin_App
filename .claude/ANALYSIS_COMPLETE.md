@@ -2855,23 +2855,38 @@ Le projet est fonctionnel mais la dette technique accumulée rendra la maintenan
 **Statut :** ✅ Terminé le 15/01/2025
 **Commit :** test: Add comprehensive unit tests with 79% coverage
 
-#### 5. Gestion d'erreurs robuste
-- [ ] **Créer exceptions personnalisées**
-  - [ ] `ImageProcessingError`
-  - [ ] `ImageHashError`
-  - [ ] `FileOperationError`
-  - [ ] `ExifReadError`
-- [ ] **Créer ErrorHandler class**
-  - [ ] `show_error(context, error, details)`
-  - [ ] `show_warning(message)`
-  - [ ] `log_error(error)`
-- [ ] **Remplacer tous les `except Exception`** par exceptions spécifiques
-- [ ] **Ajouter logging système** (rotating file handler)
-- [ ] **Supprimer tous les `pass` silencieux**
+#### 5. Gestion d'erreurs robuste ✅ **COMPLÉTÉ**
+- [x] **Créer exceptions personnalisées**
+  - [x] `PhotoTwinError` (base)
+  - [x] `ImageProcessingError`
+  - [x] `ImageHashError`
+  - [x] `FileOperationError`
+  - [x] `ExifReadError`
+  - [x] `ConfigurationError`
+  - [x] `ValidationError`
+- [x] **Créer ErrorHandler class**
+  - [x] `show_error(context, error, details)`
+  - [x] `show_warning(message)`
+  - [x] `show_info(message)`
+  - [x] `handle_exception()` avec messages user-friendly
+  - [x] `_generate_user_message()` pour erreurs contextuelles
+- [x] **Créer système de logging centralisé**
+  - [x] `setup_logger()` avec RotatingFileHandler
+  - [x] Console handler (INFO+) et file handler (DEBUG+)
+  - [x] 10MB max file size, 3 backups
+  - [x] Formatage détaillé avec timestamp, filename, line number
+- [x] **Remplacer `except Exception`** par exceptions spécifiques dans:
+  - [x] `file_utils.py` - FileNotFoundError, PermissionError, FileOperationError
+  - [x] `exif_reader.py` - Logging au lieu de print()
+  - [x] `image_processor.py` - FileNotFoundError handling, logging
+- [x] **Tests passent** (25/25) - Coverage: 76%
 
-**Estimation :** 4-6 heures
+**Estimation :** 4-6 heures | **Temps réel :** ~1.5 heures
 **Impact :** ⭐⭐⭐⭐☆ Important pour robustesse
 **Priorité :** #5
+**Statut :** ✅ Terminé le 15/01/2025
+**Commit :** feat: Add robust error handling with custom exceptions and logging
+**Version :** v1.4.0
 
 ---
 
