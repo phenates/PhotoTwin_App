@@ -11,8 +11,8 @@ Format: MAJOR.MINOR.PATCH
 - PATCH: Bug fixes, small improvements
 """
 
-__version__ = "1.3.0"
-__version_info__ = (1, 3, 0)
+__version__ = "1.4.0"
+__version_info__ = (1, 4, 0)
 
 # Version history
 VERSION_HISTORY = {
@@ -22,6 +22,7 @@ VERSION_HISTORY = {
     "1.2.1": "perf: 3.25x faster hash calculation with ThreadPoolExecutor",
     "1.2.2": "fix: Skip and Stop buttons workflow issues",
     "1.3.0": "refactor: Reorganize project structure for better maintainability",
+    "1.4.0": "feat: Add robust error handling with custom exceptions and logging",
 }
 
 
