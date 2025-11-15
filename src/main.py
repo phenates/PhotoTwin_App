@@ -33,9 +33,11 @@ from src.config.constants import (
     SUPPORTED_IMAGE_FORMATS,
     ARCHIVE_FOLDER_NAME
 )
+from src.config.user_preferences import UserPreferences
 from src.core.image_processor import ImageProcessor
 from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
+from src.utils.logger import logger
 from src.ui.main_window import UIManager
 
 
@@ -64,6 +66,10 @@ class PhotoTwinApp:
         self.root = root
         self.root.title(f"{APP_NAME} {VERSION}")
 
+        # Load user preferences
+        self.preferences = UserPreferences.load()
+        logger.info(f"Loaded user preferences: threshold={self.preferences.threshold}, hash_size={self.preferences.hash_size}")
+
         # Icon App
         try:
             icon = PhotoImage(file="assets/icons/icon-32.png")
@@ -73,13 +79,14 @@ class PhotoTwinApp:
             self.root.iconbitmap(sys.executable)
             pass
 
-        self.threshold = DEFAULT_THRESHOLD
-        self.hash_size = DEFAULT_HASH_SIZE
+        # Initialize with user preferences
+        self.threshold = self.preferences.threshold
+        self.hash_size = self.preferences.hash_size
         self.required_libraries = REQUIRED_LIBRARIES
-        self.image_folder = ""
+        self.image_folder = self.preferences.last_folder
         self.image_hashes = {}
 
-        self.ui_manager = UIManager(self.root, self)
+        self.ui_manager = UIManager(self.root, self, self.preferences)
         self.image_processor = ImageProcessor()
         self.file_utils = FileUtils()
 
@@ -89,7 +96,17 @@ class PhotoTwinApp:
 
         self.check_libraries()
         self.ui_manager.setup_ui()
-        self.ui_manager.set_fullscreen()
+
+        # Restore window geometry if saved
+        if self.preferences.window_geometry:
+            try:
+                self.root.geometry(self.preferences.window_geometry)
+                logger.info(f"Restored window geometry: {self.preferences.window_geometry}")
+            except Exception as e:
+                logger.warning(f"Could not restore window geometry: {e}")
+                self.ui_manager.set_fullscreen()
+        else:
+            self.ui_manager.set_fullscreen()
 
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
@@ -98,20 +115,37 @@ class PhotoTwinApp:
 
     def on_closing(self):
         """
-        Perform cleanup operations when the window is closed.
+        Perform cleanup operations and save preferences when the window is closed.
         """
         try:
-            print("Cleaning up resources...")
+            logger.info("Cleaning up resources and saving preferences...")
 
             # Stop worker thread if running
             if self.comparison_worker and self.comparison_worker.is_alive():
-                print("Stopping comparison worker...")
+                logger.info("Stopping comparison worker...")
                 self.comparison_worker.stop()
                 self.comparison_worker.join(timeout=2.0)
 
+            # Save user preferences
+            try:
+                # Update preferences with current values
+                self.preferences.threshold = float(self.ui_manager.threshold_entry.get())
+                self.preferences.hash_size = int(self.ui_manager.hash_size_entry.get())
+                self.preferences.last_folder = self.image_folder if self.image_folder else ""
+                self.preferences.window_geometry = self.root.geometry()
+
+                # Validate and save
+                self.preferences.validate()
+                if self.preferences.save():
+                    logger.info("User preferences saved successfully")
+                else:
+                    logger.warning("Failed to save user preferences")
+            except Exception as e:
+                logger.error(f"Error saving preferences: {e}", exc_info=True)
+
             self.image_hashes.clear()
         except Exception as e:
-            print(f"Error during cleanup: {e}")
+            logger.error(f"Error during cleanup: {e}", exc_info=True)
         finally:
             self.root.destroy()
 

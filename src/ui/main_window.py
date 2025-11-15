@@ -22,16 +22,18 @@ class UIManager:
     Class for managing the user interface.
     """
 
-    def __init__(self, root, app):
+    def __init__(self, root, app, preferences=None):
         """
         Initializes the UI manager.
 
         Args:
             root (Tk): The main window of the application.
             app (PhotoTwinApp): The main application instance.
+            preferences (UserPreferences): User preferences to restore UI state.
         """
         self.root = root
         self.app = app
+        self.preferences = preferences
         self.current_image_path1 = ""
         self.current_image_path2 = ""
         self.choice = None
@@ -245,12 +247,24 @@ class UIManager:
         self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
         self.open_button.grid_remove()
 
+        # Restore last folder if available
+        if self.preferences and self.preferences.last_folder and os.path.exists(self.preferences.last_folder):
+            self.folder_path_label.config(
+                text=f"Folder selected: {self.preferences.last_folder}"
+            )
+            self.start_button.config(state='normal')
+            self.rename_button.config(state='normal')
+
     def select_folder(self):
         """
         Opens a dialog to select the folder containing images.
+        Starts from last used folder if available.
         """
         try:
-            self.app.image_folder = filedialog.askdirectory()
+            # Start from last folder if available
+            initial_dir = self.app.image_folder if self.app.image_folder else None
+
+            self.app.image_folder = filedialog.askdirectory(initialdir=initial_dir)
             if self.app.image_folder:
                 self.folder_path_label.config(
                     text=f"Folder selected: {self.app.image_folder}"

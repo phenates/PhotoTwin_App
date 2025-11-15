@@ -8,6 +8,29 @@
 
 ## 📜 Historique des Modifications Récentes
 
+### ✅ 15 Janvier 2025 - Sauvegarde des préférences utilisateur (Point #6 IMPORTANT)
+- **Commit :** feat: Add user preferences persistence with automatic save/restore
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Création de `src/config/user_preferences.py` : Classe UserPreferences
+    - Persistance JSON dans `~/.phototwin/preferences.json`
+    - Sauvegarde : threshold, hash_size, last_folder, window_geometry, theme
+    - Méthodes : load(), save(), validate(), reset_to_defaults()
+    - Gestion d'erreurs robuste avec logging
+  - ✅ Mise à jour `src/main.py` : Intégration des préférences
+    - Chargement automatique au démarrage
+    - Restauration des valeurs (threshold, hash_size, last_folder)
+    - Sauvegarde automatique à la fermeture (on_closing())
+    - Restauration de la géométrie de fenêtre
+  - ✅ Mise à jour `src/ui/main_window.py` : UI restaure préférences
+    - Affichage du dernier dossier utilisé
+    - Dialog de sélection démarre dans le dernier dossier
+    - Boutons Start/Rename activés si dossier valide
+  - ✅ Tests d'imports réussis
+- **Résultat :** Les préférences utilisateur sont sauvegardées et restaurées automatiquement
+- **Temps :** ~1 heure
+- **Impact :** ⭐⭐⭐☆☆ Améliore grandement l'expérience utilisateur
+
 ### ✅ 15 Janvier 2025 - Gestion d'erreurs robuste (Point #5 IMPORTANT)
 - **Commit :** feat: Add robust error handling with custom exceptions and logging
 - **Branche :** `feature/error-handling`

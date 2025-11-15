@@ -2892,17 +2892,38 @@ Le projet est fonctionnel mais la dette technique accumulée rendra la maintenan
 
 ### 🟡 IMPORTANT (Après critiques)
 
-#### 6. Configuration externe
-- [ ] **Créer `config/settings.yaml`**
-- [ ] **Créer `config/settings.py`** (dataclasses)
-- [ ] **Implémenter `Settings.load_from_file()`**
-- [ ] **Implémenter `Settings.save_to_file()`**
-- [ ] **Remplacer toutes les constantes hardcodées**
-- [ ] **Ajouter UI pour modifier settings**
+#### 6. Sauvegarde des préférences utilisateur ✅ **COMPLÉTÉ**
+- [x] **Créer `src/config/user_preferences.py`** (dataclass)
+  - [x] Classe UserPreferences avec persistence JSON
+  - [x] Fichier : `~/.phototwin/preferences.json`
+  - [x] Attributs : threshold, hash_size, last_folder, window_geometry, theme
+- [x] **Méthodes de gestion**
+  - [x] `load()` - Chargement depuis fichier
+  - [x] `save()` - Sauvegarde dans fichier
+  - [x] `validate()` - Validation des valeurs
+  - [x] `reset_to_defaults()` - Réinitialisation
+  - [x] `get_preferences_path()` - Chemin du fichier
+- [x] **Intégration dans `src/main.py`**
+  - [x] Chargement automatique au démarrage
+  - [x] Restauration : threshold, hash_size, last_folder, window_geometry
+  - [x] Sauvegarde automatique à la fermeture (on_closing())
+  - [x] Logging des opérations
+- [x] **Intégration dans `src/ui/main_window.py`**
+  - [x] Restauration du dernier dossier utilisé
+  - [x] Dialog de sélection démarre dans last_folder
+  - [x] Activation des boutons si dossier valide
+- [x] **Gestion d'erreurs robuste**
+  - [x] FileNotFoundError si fichier inexistant → defaults
+  - [x] JSONDecodeError si fichier corrompu → defaults
+  - [x] PermissionError lors de la sauvegarde → logging
+  - [x] Validation des valeurs (threshold 0-100, hash_size 1-32)
+- [x] **Tests d'imports réussis**
 
-**Estimation :** 4-5 heures
-**Impact :** ⭐⭐⭐⭐☆ Important pour flexibilité
+**Estimation :** 4-5 heures | **Temps réel :** ~1 heure
+**Impact :** ⭐⭐⭐☆☆ Améliore l'expérience utilisateur
 **Priorité :** #6
+**Statut :** ✅ Terminé le 15/01/2025
+**Commit :** feat: Add user preferences persistence with automatic save/restore
 
 #### 7. Système Undo/Redo
 - [ ] **Implémenter Command Pattern**
