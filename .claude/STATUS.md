@@ -8,6 +8,17 @@
 
 ## 📜 Historique des Modifications Récentes
 
+### ✅ 15 Janvier 2025 - Fix run.py Import Path
+- **Commit :** `TBD` - fix: Add parent directory to sys.path in run.py
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Ajout de `sys.path.insert()` pour trouver le module `src`
+  - ✅ Ajout documentation d'usage dans le docstring
+  - ✅ Test validé : `python scripts/run.py` fonctionne
+- **Résultat :** Script run.py utilisable depuis n'importe quel répertoire
+- **Temps :** ~5 minutes
+- **Impact :** ⭐⭐☆☆☆ Fix mineur mais important pour utilisation
+
 ### ✅ 15 Janvier 2025 - Réorganisation Structure Projet (v1.3.0)
 - **Commit :** `b73607c` - refactor: Reorganize project structure for better maintainability
 - **Branche :** `refactoring`
