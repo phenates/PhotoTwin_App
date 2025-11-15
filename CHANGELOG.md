@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.1] - 2025-11-15
+
+### Added
+- update changelog
+- Feature 2
+
 ## [1.5.0] - 2025-11-15
 
 ### Added
