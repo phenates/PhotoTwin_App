@@ -6,9 +6,27 @@ Version bumping script for PhotoTwin Application
 This script automatically updates the version number following Semantic Versioning.
 
 Usage:
-    python bump_version.py patch "Fix: description"
-    python bump_version.py minor "Add: new feature"
-    python bump_version.py major "Breaking: major change"
+    python bump_version.py <bump_type> <resume> [description]
+
+Arguments:
+    bump_type     Type of version bump: major, minor, or patch
+    resume        Short description for VERSION_HISTORY (e.g., "feat: Add user preferences")
+    description   Optional detailed changelog content (multiline text or file path)
+
+Examples:
+    # Simple bump with short description
+    python bump_version.py patch "fix: Fix Skip button behavior"
+    python bump_version.py minor "feat: Add user preferences persistence"
+
+    # Bump with detailed changelog inline (use quotes for multiline)
+    python bump_version.py minor "feat: Add preferences" "### Added
+- User preferences persistence
+- Automatic save/restore
+### Changed
+- Window geometry restored on startup"
+
+    # Bump with detailed changelog from file
+    python bump_version.py minor "feat: Add preferences" changelog_details.txt
 """
 
 import re
@@ -61,7 +79,7 @@ def bump_version(current_version, bump_type):
     return f"{major}.{minor}.{patch}"
 
 
-def update_version_file(content, old_version, new_version, description):
+def update_version_file(content, old_version, new_version, resume):
     """Update version.py with new version"""
     # Update __version__
     content = re.sub(
@@ -84,7 +102,7 @@ def update_version_file(content, old_version, new_version, description):
 
     if history_match:
         # Add new entry before closing brace
-        new_entry = f'    "{new_version}": "{description}",\n'
+        new_entry = f'    "{new_version}": "{resume}",\n'
         content = re.sub(
             r'(\})',
             f'{new_entry}}}',
@@ -95,17 +113,33 @@ def update_version_file(content, old_version, new_version, description):
     return content
 
 
-def update_changelog(new_version, description):
-    """Update or create CHANGELOG.md"""
+def update_changelog(new_version, resume, description=None):
+    """
+    Update or create CHANGELOG.md
+
+    Args:
+        new_version: Version number (e.g., "1.5.0")
+        resume: Short description for version history
+        description: Optional detailed changelog content
+    """
     changelog_file = Path("CHANGELOG.md")
 
     from datetime import datetime
     date_str = datetime.now().strftime('%Y-%m-%d')
 
-    new_entry = f"""## [{new_version}] - {date_str}
+    # If detailed changelog provided, use it
+    if description:
+        new_entry = f"""## [{new_version}] - {date_str}
 
-### {description.split(':')[0] if ':' in description else 'Changed'}
-- {description}
+{description}
+
+"""
+    else:
+        # Fallback to simple format
+        new_entry = f"""## [{new_version}] - {date_str}
+
+### {resume.split(':')[0] if ':' in resume else 'Changed'}
+- {resume}
 
 """
 
@@ -129,7 +163,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     changelog_file.write_text(content, encoding='utf-8')
 
 
-def create_git_tag(version, description):
+def create_git_tag(version, resume):
     """Create git tag for the new version"""
     try:
         # Check if there are uncommitted changes
@@ -152,21 +186,21 @@ def create_git_tag(version, description):
                 # Commit
                 commit_msg = f"chore: Bump version to {version}"
                 subprocess.run(['git', 'commit', '-m', commit_msg], check=True)
-                print(f"✓ Changes committed: {commit_msg}")
+                print(f"[OK] Changes committed: {commit_msg}")
             else:
                 print("Skipping git tag creation.")
                 return
 
         # Create annotated tag
         tag_name = f"v{version}"
-        tag_message = f"Release {version}: {description}"
+        tag_message = f"Release {version}: {resume}"
 
         subprocess.run(
             ['git', 'tag', '-a', tag_name, '-m', tag_message],
             check=True
         )
 
-        print(f"✓ Git tag created: {tag_name}")
+        print(f"[OK] Git tag created: {tag_name}")
         print(f"\nTo push the tag, run:")
         print(f"  git push origin {tag_name}")
 
@@ -178,16 +212,43 @@ def create_git_tag(version, description):
 
 def main():
     """Main function"""
+    # Check command line arguments
     if len(sys.argv) < 3:
-        print("Usage: python bump_version.py <major|minor|patch> \"Description\"")
+        print("Error: Missing required arguments")
+        print("\nUsage: python bump_version.py <bump_type> <resume> [description]")
+        print("\nArguments:")
+        print("  bump_type     Type of version bump: major, minor, or patch")
+        print("  resume        Short description for VERSION_HISTORY")
+        print("  description   Optional detailed changelog content (multiline or file path)")
         print("\nExamples:")
-        print('  python bump_version.py patch "Fix: bug in image comparison"')
-        print('  python bump_version.py minor "Add: batch processing feature"')
-        print('  python bump_version.py major "Breaking: new UI framework"')
+        print('  python bump_version.py patch "fix: Fix Skip button"')
+        print('  python bump_version.py minor "feat: Add preferences" "### Added\\n- Feature 1"')
+        print('  python bump_version.py minor "feat: Add preferences" changelog_details.txt')
         sys.exit(1)
 
-    bump_type = sys.argv[1].lower()
-    description = sys.argv[2]
+    # Parse arguments
+    bump_type = sys.argv[1]
+    resume = sys.argv[2]
+    description = sys.argv[3] if len(sys.argv) > 3 else None
+
+    # Validate bump type
+    if bump_type not in ['major', 'minor', 'patch']:
+        print(f"Error: Invalid bump type '{bump_type}'. Use: major, minor, or patch")
+        sys.exit(1)
+
+    # Process description if provided
+    detailed_changelog = None
+    if description:
+        # Check if it's a file path
+        desc_path = Path(description)
+        if desc_path.exists() and desc_path.is_file():
+            # Read from file
+            detailed_changelog = desc_path.read_text(encoding='utf-8').strip()
+            print(f"[OK] Loaded changelog details from: {description}")
+        else:
+            # Use as inline content
+            detailed_changelog = description
+            print("[OK] Using inline changelog details")
 
     # Read current version
     content, current_version = read_version_file()
@@ -204,19 +265,19 @@ def main():
         sys.exit(0)
 
     # Update version.py
-    new_content = update_version_file(content, current_version, new_version, description)
+    new_content = update_version_file(content, current_version, new_version, resume)
     version_file = Path("src/version.py")
     version_file.write_text(new_content, encoding='utf-8')
-    print(f"✓ Updated: src/version.py")
+    print(f"[OK] Updated: src/version.py")
 
-    # Update CHANGELOG.md
-    update_changelog(new_version, description)
-    print(f"✓ Updated: CHANGELOG.md")
+    # Update CHANGELOG.md with details if provided
+    update_changelog(new_version, resume, detailed_changelog)
+    print(f"[OK] Updated: CHANGELOG.md")
 
-    # Create git tag
+    # Ask about git tag
     create_tag = input("\nCreate git tag? [Y/n]: ")
     if create_tag.lower() != 'n':
-        create_git_tag(new_version, description)
+        create_git_tag(new_version, resume)
 
     print(f"\n🎉 Version bumped successfully to {new_version}!")
 
