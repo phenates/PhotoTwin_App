@@ -21,29 +21,38 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
    - Tester les nouvelles fonctionnalités
    - S'assurer qu'aucune régression n'a été introduite
 
-4. **Mettre à jour CLAUDE.md**
-   - Section "Historique des Modifications"
-   - Ajouter une nouvelle entrée avec :
-     - Date
-     - Titre du point complété
-     - Commit hash
-     - Branche
-     - Tâches réalisées (détaillées)
-     - Résultat
-     - Temps réel vs estimation
-     - Impact (notation étoiles)
-   - Marquer la TODO correspondante comme complétée avec ✅
+4. **Proposer un bump de version**
+   - Suivant le type de changement, proposer un bump de version adéquat (MAJOR, MINOR, PATCH)
+   - Attendre validation de l'utilisateur avant de procéder
 
-5. **Proposer un bump de version**
-   - Suivant le type proposer un bump de version adéquate
+5. **Préparer la documentation AVANT le commit**
+   - ⚠️ **IMPORTANT** : Mettre à jour TOUTE la documentation AVANT de créer le commit
+   - Mettre à jour `.claude/STATUS.md` :
+     - Ajouter une nouvelle entrée dans "Historique des Modifications Récentes"
+     - Inclure : Date, Titre, Commit hash (utiliser "TBD" temporairement), Branche
+     - Détailler les tâches réalisées, résultat, temps, impact
+   - Si bump de version : Mettre à jour `src/version.py` et `CHANGELOG.md`
+   - Marquer la TODO correspondante comme complétée avec ✅ dans CLAUDE.md si applicable
 
-6. **Créer un commit Git**
+6. **Créer UN SEUL commit atomique**
+   - ⚠️ **RÈGLE CRITIQUE** : UN SEUL commit qui inclut code + documentation + version
+   - Le commit doit inclure :
+     - Tous les fichiers de code modifiés
+     - `.claude/STATUS.md` mis à jour
+     - `CLAUDE.md` si modifié
+     - `src/version.py` et `CHANGELOG.md` si bump de version
    - Message en **anglais**
    - Format : `type: description`
-   - Types : feat, fix, refactor, docs, chore, test
+   - Types : feat, fix, refactor, docs, chore, test, perf
    - Description détaillée dans le corps du commit
    - **IMPORTANT** : Pas de référence à Claude Code comme auteur
-   - **IMPORTANT** : Ne jamais commiter automatiquement, toujours demander a l'utilisateur de valider le commit. 
+   - **IMPORTANT** : Ne jamais commiter automatiquement, toujours demander à l'utilisateur de valider le commit
+
+7. **Après le commit**
+   - Récupérer le hash du commit
+   - Mettre à jour `.claude/STATUS.md` pour remplacer "TBD" par le vrai hash
+   - Créer un deuxième commit minimal : `docs: Update commit hash in STATUS.md`
+   - Si bump de version : Créer le tag git (ex: `v1.2.3`) 
 
 
 ## 🎯 Format des Commits
@@ -89,6 +98,88 @@ Fixed issue where image hashes were not properly cleared...
 refactor: Decompose complex functions into smaller methods
 
 Split find_and_move_process() into 10 focused methods...
+```
+
+## 🔄 Exemple de Workflow Complet
+
+### Scénario : Fix d'un bug avec bump de version PATCH
+
+```bash
+# 1. Implémenter le fix dans le code
+# (modifier src/main.py, src/ui/main_window.py, etc.)
+
+# 2. Tester l'application
+# python -m src.main
+
+# 3. Demander au dev de tester
+# (attendre confirmation)
+
+# 4. Proposer bump de version
+# "Je propose un bump PATCH (v1.2.2 → v1.2.3) pour ce bugfix. D'accord ?"
+
+# 5. Préparer TOUTE la documentation AVANT le commit
+# - Modifier .claude/STATUS.md (ajouter entrée avec hash "TBD")
+# - Modifier src/version.py (1.2.3)
+# - Modifier CHANGELOG.md (ajouter section [1.2.3])
+
+# 6. Créer UN SEUL commit atomique
+git add src/main.py src/ui/main_window.py .claude/STATUS.md src/version.py CHANGELOG.md
+git commit -m "fix: Resolve issue with image loading timeout
+
+Fixed bug where large images would timeout during loading.
+Increased timeout from 5s to 30s and added retry logic.
+
+Version bumped from v1.2.2 to v1.2.3 (PATCH)
+
+Files changed:
+- src/main.py: Increase timeout value
+- src/ui/main_window.py: Add retry logic
+- .claude/STATUS.md: Document fix
+- src/version.py: Bump to v1.2.3
+- CHANGELOG.md: Add v1.2.3 entry"
+
+# 7. Après le commit
+# - Récupérer le hash : abc1234
+# - Modifier .claude/STATUS.md : remplacer "TBD" par "abc1234"
+git add .claude/STATUS.md
+git commit -m "docs: Update commit hash in STATUS.md"
+
+# - Créer le tag
+git tag -a v1.2.3 -m "Version 1.2.3 - Fix image loading timeout"
+```
+
+### ❌ ANCIEN workflow (À NE PLUS FAIRE)
+```bash
+# ❌ Commit 1 : Code seulement
+git commit -m "fix: Resolve issue with image loading"
+
+# ❌ Commit 2 : Documentation séparée
+git commit -m "docs: Update STATUS.md with fix details"
+
+# ❌ Commit 3 : Version bump séparé
+git commit -m "chore: Bump version to v1.2.3"
+```
+
+### ✅ NOUVEAU workflow (À FAIRE)
+```bash
+# ✅ UN SEUL commit atomique incluant tout
+git commit -m "fix: Resolve issue with image loading timeout
+
+[...détails...]
+
+Version bumped from v1.2.2 to v1.2.3 (PATCH)
+
+Files changed:
+- src/main.py
+- .claude/STATUS.md
+- src/version.py
+- CHANGELOG.md"
+
+# ✅ Puis un petit commit pour mettre à jour le hash
+git commit -m "docs: Update commit hash in STATUS.md"
+
+# ✅ Et le tag
+git tag -a v1.2.3 -m "Version 1.2.3"
 ```
 
 ## 📝 Format des entrées CLAUDE.md
