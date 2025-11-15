@@ -7,7 +7,8 @@
       "Bash(\"venv/Scripts/python.exe\":*)",
       "Bash(git add:*)",
       "Bash(\"venv/Scripts/python.exe\" -m src.main)",
-      "Bash(git mv:*)"
+      "Bash(git mv:*)",
+      "Bash(\"venv/Scripts/python.exe\" -c \"from src.version import get_version, format_version; from src.main import PhotoTwinApp; print(f''Version: {format_version()}''); print(''All imports successful!'')\")"
     ],
     "deny": [],
     "ask": []
