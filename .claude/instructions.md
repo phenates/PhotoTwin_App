@@ -29,7 +29,8 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
    - ⚠️ **IMPORTANT** : Mettre à jour TOUTE la documentation AVANT de créer le commit
    - Mettre à jour `.claude/STATUS.md` :
      - Ajouter une nouvelle entrée dans "Historique des Modifications Récentes"
-     - Inclure : Date, Titre, Commit hash (utiliser "TBD" temporairement), Branche
+     - Format : Date, Titre, Message de commit (sans hash), Branche
+     - Exemple : `- **Commit :** test: Add comprehensive unit tests with 79% coverage`
      - Détailler les tâches réalisées, résultat, temps, impact
    - Si bump de version : Mettre à jour `src/version.py` et `CHANGELOG.md`
    - Marquer la TODO correspondante comme complétée avec ✅ dans CLAUDE.md si applicable
@@ -38,7 +39,7 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
    - ⚠️ **RÈGLE CRITIQUE** : UN SEUL commit qui inclut code + documentation + version
    - Le commit doit inclure :
      - Tous les fichiers de code modifiés
-     - `.claude/STATUS.md` mis à jour
+     - `.claude/STATUS.md` mis à jour (avec message de commit mais sans hash)
      - `CLAUDE.md` si modifié
      - `src/version.py` et `CHANGELOG.md` si bump de version
    - Message en **anglais**
@@ -49,10 +50,8 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
    - **IMPORTANT** : Ne jamais commiter automatiquement, toujours demander à l'utilisateur de valider le commit
 
 7. **Après le commit**
-   - Récupérer le hash du commit
-   - Mettre à jour `.claude/STATUS.md` pour remplacer "TBD" par le vrai hash
-   - Créer un deuxième commit minimal : `docs: Update commit hash in STATUS.md`
-   - Si bump de version : Créer le tag git (ex: `v1.2.3`) 
+   - Si bump de version : Créer le tag git (ex: `v1.2.3`)
+   - ⚠️ **Plus besoin de deuxième commit** : Le hash n'est plus inclus dans STATUS.md 
 
 
 ## 🎯 Format des Commits
