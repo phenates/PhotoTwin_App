@@ -16,12 +16,10 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
    - Tester les nouvelles fonctionnalités
    - S'assurer qu'aucune régression n'a été introduite
 
-3. **Créer un commit Git**
-   - Message en **anglais**
-   - Format : `type: description`
-   - Types : feat, fix, refactor, docs, chore, test
-   - Description détaillée dans le corps du commit
-   - **IMPORTANT** : Pas de référence à Claude Code comme auteur
+3. **Demander au dev de tester l'implémentation**
+   - Vérifier que l'application démarre
+   - Tester les nouvelles fonctionnalités
+   - S'assurer qu'aucune régression n'a été introduite
 
 4. **Mettre à jour CLAUDE.md**
    - Section "Historique des Modifications"
@@ -36,9 +34,17 @@ Ce fichier contient les préférences de workflow et les instructions à suivre 
      - Impact (notation étoiles)
    - Marquer la TODO correspondante comme complétée avec ✅
 
-5. **Documenter le temps**
-   - Temps estimé vs temps réel
-   - Garder une trace pour améliorer les estimations futures
+5. **Proposer un bump de version**
+   - Suivant le type proposer un bump de version adéquate
+
+6. **Créer un commit Git**
+   - Message en **anglais**
+   - Format : `type: description`
+   - Types : feat, fix, refactor, docs, chore, test
+   - Description détaillée dans le corps du commit
+   - **IMPORTANT** : Pas de référence à Claude Code comme auteur
+   - **IMPORTANT** : Ne jamais commiter automatiquement, toujours demander a l'utilisateur de valider le commit. 
+
 
 ## 🎯 Format des Commits
 
