@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.5.0] - 2025-11-15
+
+### Added
+- User preferences persistence with JSON storage
+  - Preferences saved in ~/.phototwin/preferences.json
+  - Automatic save on application close
+  - Automatic restore on application start
+- Preference values persisted between sessions:
+  - Similarity threshold (%)
+  - Hash size (comparison resolution)
+  - Last selected folder path
+  - Window geometry (size and position)
+  - UI theme preference
+
+### Changed
+- Application now restores last used folder on startup
+- Folder selection dialog opens in previously used directory
+- Start and Rename buttons auto-enabled if last folder still exists
+- Window size/position restored from previous session
+
+### Benefits
+- Improved user experience - no need to re-configure on each launch
+- Faster workflow - last folder and settings remembered
+- Seamless continuation of work from previous session
+- Graceful handling of missing or corrupt preference files
+
 ## [1.4.1] - 2025-11-15
 
 ### Test
