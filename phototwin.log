@@ -1,0 +1,24 @@
+2025-11-15 15:44:07,364 - phototwin - ERROR - exif_reader.py:56 - Image file not found: nonexistent_image.jpg
+2025-11-15 15:44:07,403 - phototwin - INFO - file_utils.py:43 - Successfully moved: tmp9gtand6x.txt
+2025-11-15 15:44:07,416 - phototwin - ERROR - file_utils.py:37 - Source file not found: nonexistent_file.txt
+2025-11-15 15:44:07,418 - phototwin - INFO - file_utils.py:43 - Successfully moved: tmp9jpe_css.txt
+2025-11-15 15:44:07,423 - phototwin - ERROR - file_utils.py:50 - Failed to move file from C:\Users\steph\AppData\Local\Temp\tmpmyz7i880.txt to C:\Users\steph\AppData\Local\Temp\tmpc5sxiiyh\subdir\nested\file.txt: [WinError 3] Le chemin d’accès spécifié est introuvable
+Traceback (most recent call last):
+  File "C:\Users\steph\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 847, in move
+    os.rename(src, real_dst)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable: 'C:\\Users\\steph\\AppData\\Local\\Temp\\tmpmyz7i880.txt' -> 'C:\\Users\\steph\\AppData\\Local\\Temp\\tmpc5sxiiyh\\subdir\\nested\\file.txt'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "E:\4_IT\40_IT-Projets\PhotoTwin_App\src\utils\file_utils.py", line 42, in move_file
+    shutil.move(src, dest)
+  File "C:\Users\steph\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 867, in move
+    copy_function(src, real_dst)
+  File "C:\Users\steph\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 460, in copy2
+    _winapi.CopyFile2(src_, dst_, flags)
+FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable
+2025-11-15 15:44:07,431 - phototwin - INFO - file_utils.py:43 - Successfully moved: tmpub_zyjw2.txt
+2025-11-15 15:44:07,435 - phototwin - INFO - file_utils.py:43 - Successfully moved: tmp4x28_a6g.txt
+2025-11-15 15:44:08,030 - phototwin - ERROR - image_processor.py:41 - Image file not found: nonexistent.jpg
+2025-11-15 15:44:08,059 - phototwin - ERROR - image_processor.py:41 - Image file not found: nonexistent.jpg
