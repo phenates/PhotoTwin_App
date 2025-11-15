@@ -26,9 +26,10 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Temporary files
+# Temporary files & Logs
 temp/
 *.tmp
+phototwin.log
 
 # Test images (keep test fixtures ignored)
 tests/fixtures/images/*.jpg

@@ -397,7 +397,7 @@ class UIManager:
                 os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
             )
 
-        readme_path = os.path.join(base_path, 'README.md')
+        readme_path = os.path.join(base_path, 'docs/README.md')
 
         if not os.path.exists(readme_path):
             messagebox.showerror("Error", "README.md file not found.")
