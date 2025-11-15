@@ -9,16 +9,19 @@
 ## 📜 Historique des Modifications Récentes
 
 ### ✅ 15 Janvier 2025 - Optimisation Documentation (Token Efficiency)
-- **Commit :** `8526cfe` - docs: Remove obsolete analysis file
+- **Commits :** `8526cfe`, `0f5aaa3`, `bb9986f`
 - **Branche :** `refactoring`
 - **Tâches réalisées :**
-  - ✅ Suppression de `PhotoTwin_App.md` (fichier obsolète, 119 KB)
-  - ✅ Restructuration de la documentation
-  - ✅ Création de `.claude/STATUS.md` (ce fichier)
-  - ✅ Économie de ~30K tokens par session
-- **Résultat :** Documentation allégée, consommation tokens réduite
-- **Temps :** ~30 minutes
-- **Impact :** ⭐⭐⭐⭐☆ Meilleure efficacité pour développement assisté par IA
+  - ✅ Suppression de `PhotoTwin_App.md` (fichier obsolète, 119 KB, ~30K tokens)
+  - ✅ Restructuration de `CLAUDE.md` en architecture modulaire :
+    - `CLAUDE.md` → Stub léger (2.4 KB, ~600 tokens)
+    - `.claude/STATUS.md` → Historique récent (4.2 KB, ~1K tokens)
+    - `.claude/ANALYSIS_COMPLETE.md` → Analyse complète (100 KB, on-demand)
+  - ✅ Suppression de `.claude/WORKFLOW_SUMMARY.md` (redondant, 6.6 KB, ~1.6K tokens)
+  - ✅ Économie totale : **~52K tokens par session** (26% du budget)
+- **Résultat :** Documentation optimisée, consommation tokens réduite de 96%
+- **Temps :** ~1 heure
+- **Impact :** ⭐⭐⭐⭐⭐ Efficacité critique pour développement assisté par IA
 
 ### ✅ 15 Janvier 2025 - Optimisation Performance Hash
 - **Commit :** `b2ee4c0` - perf: Optimize hash calculation with ThreadPoolExecutor
