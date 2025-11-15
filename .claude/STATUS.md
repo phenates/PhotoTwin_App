@@ -1,12 +1,37 @@
 # 📊 PhotoTwin - Status & Modification History
 
-**Version actuelle** : v1.5.0
+**Version actuelle** : v1.5.1
 **Branche** : refactoring
 **Dernière mise à jour** : 15 Janvier 2025
 
 ---
 
 ## 📜 Historique des Modifications Récentes
+
+### ✅ 15 Janvier 2025 - Affichage des métadonnées d'images (Point #14 MOYEN)
+- **Commit :** feat: Add image metadata viewer with comprehensive EXIF display
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Création de `src/utils/metadata_viewer.py` : Classe MetadataViewer
+    - Extraction des métadonnées complètes (file info, image properties, EXIF)
+    - Affichage organisé en onglets (File Info, Image, Camera, Exposure, GPS)
+    - Support EXIF : caméra, objectif, settings d'exposition, GPS
+    - Formatage intelligent des données (taille fichier, dates, ratios EXIF)
+  - ✅ Mise à jour `src/ui/main_window.py` : Ajout boutons "Show Metadata"
+    - 2 boutons sous chaque image dans la comparaison
+    - Méthode `show_metadata()` pour afficher le dialog
+    - Import de MetadataViewer
+  - ✅ Tests unitaires : `tests/unit/test_metadata_viewer.py`
+    - 13 tests (7 passed, 6 skipped car pas d'image de test)
+    - Tests des méthodes de formatage et d'extraction
+    - Gestion des erreurs et cas limites
+  - ✅ Simplification de `scripts/bump_version.py`
+    - Arguments positionnels au lieu d'argparse
+    - 3ème argument optionnel pour changelog détaillé
+    - Détection automatique fichier vs texte inline
+- **Résultat :** Les utilisateurs peuvent voir les métadonnées complètes de chaque image
+- **Temps :** ~2 heures
+- **Impact :** ⭐⭐☆☆☆ Utile pour analyser les images en détail
 
 ### ✅ 15 Janvier 2025 - Sauvegarde des préférences utilisateur (Point #6 IMPORTANT)
 - **Commit :** feat: Add user preferences persistence with automatic save/restore

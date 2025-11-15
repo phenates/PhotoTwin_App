@@ -15,6 +15,7 @@ from tkinter import ttk
 from PIL import Image, ImageTk
 
 from src.ui.rename_window import RenameWindow
+from src.utils.metadata_viewer import MetadataViewer
 
 
 class UIManager:
@@ -238,13 +239,30 @@ class UIManager:
             lambda event: self.set_archive_choice(self.current_image_path2)
         )
 
-        # Row 3: Button Open Images
+        # Row 3: Metadata buttons
+        self.metadata_button1 = ttk.Button(
+            self.image_frame,
+            text="Show Metadata",
+            command=lambda: self.show_metadata(self.current_image_path1)
+        )
+        self.metadata_button1.grid(row=3, column=0, pady=5)
+        self.metadata_button1.grid_remove()
+
+        self.metadata_button2 = ttk.Button(
+            self.image_frame,
+            text="Show Metadata",
+            command=lambda: self.show_metadata(self.current_image_path2)
+        )
+        self.metadata_button2.grid(row=3, column=2, pady=5)
+        self.metadata_button2.grid_remove()
+
+        # Row 4: Button Open Images
         self.open_button = ttk.Button(
             self.image_frame,
             text="Open Images",
             command=self.open_images
         )
-        self.open_button.grid(row=3, column=0, columnspan=3, padx=0, pady=5)
+        self.open_button.grid(row=4, column=0, columnspan=3, padx=0, pady=5)
         self.open_button.grid_remove()
 
         # Restore last folder if available
@@ -321,6 +339,8 @@ class UIManager:
         self.archive_button1.grid()
         self.archive_button2.grid()
         self.skip_button.grid()
+        self.metadata_button1.grid()
+        self.metadata_button2.grid()
         self.open_button.grid()
 
         self.choice_var = BooleanVar()
@@ -344,6 +364,31 @@ class UIManager:
         """
         self.choice = None
         self.choice_var.set(True)
+
+    def show_metadata(self, image_path):
+        """
+        Display metadata information for an image.
+
+        Args:
+            image_path (str): Path to the image file
+        """
+        try:
+            if not image_path or not os.path.exists(image_path):
+                messagebox.showerror(
+                    "Error",
+                    "Image file not found or not selected."
+                )
+                return
+
+            # Create and show metadata viewer
+            viewer = MetadataViewer(self.root, image_path)
+            viewer.show()
+
+        except Exception as e:
+            messagebox.showerror(
+                "Metadata Error",
+                f"Failed to display metadata:\n{e}"
+            )
 
     def open_images(self):
         """

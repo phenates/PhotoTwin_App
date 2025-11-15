@@ -565,12 +565,12 @@ except ImageProcessingError as e:
 
 #### ❌ Fonctions avec complexité élevée
 
-| Fonction | Lignes | Complexité | Problème |
-|----------|--------|------------|----------|
-| `find_and_move_process()` | 282-367 (86) | ~15-20 | 5 niveaux d'imbrication, responsabilités multiples |
-| `open_help()` | 713-828 (115) | ~10 | HTML inline, logique mélangée |
-| `get_image_date()` | 919-987 (69) | ~12 | Code répétitif, multiples tentatives |
-| `init_ui()` | 463-609 (147) | ~8 | Construction UI monolithique |
+| Fonction                  | Lignes        | Complexité | Problème                                           |
+| ------------------------- | ------------- | ---------- | -------------------------------------------------- |
+| `find_and_move_process()` | 282-367 (86)  | ~15-20     | 5 niveaux d'imbrication, responsabilités multiples |
+| `open_help()`             | 713-828 (115) | ~10        | HTML inline, logique mélangée                      |
+| `get_image_date()`        | 919-987 (69)  | ~12        | Code répétitif, multiples tentatives               |
+| `init_ui()`               | 463-609 (147) | ~8         | Construction UI monolithique                       |
 
 **✅ Recommandations générales :**
 - **Limite : 50 lignes par fonction**
@@ -1916,16 +1916,16 @@ class ResponsiveUI:
 
 #### Implémentées et fonctionnelles
 
-| Fonctionnalité | Status | Qualité | Notes |
-|----------------|--------|---------|-------|
-| **Détection de similitude** | ✅ | ⭐⭐⭐⭐☆ | Hash perceptuel (phash), threshold configurable |
-| **Visualisation comparative** | ✅ | ⭐⭐⭐⭐☆ | Affichage côte à côte avec score |
-| **Archivage** | ✅ | ⭐⭐⭐☆☆ | Dossier archive_PhotoTwin, pas de undo |
-| **Renommage intelligent** | ✅ | ⭐⭐⭐⭐☆ | Basé sur EXIF, fallback sur mtime |
-| **Interface moderne** | ✅ | ⭐⭐⭐☆☆ | Theme radiance, raccourcis clavier |
-| **Documentation** | ✅ | ⭐⭐⭐⭐⭐ | README markdown, aide intégrée |
-| **Progress tracking** | ✅ | ⭐⭐⭐☆☆ | Progress bar, status label |
-| **Logging** | ✅ | ⭐⭐⭐☆☆ | Redirection stdout vers widget Text |
+| Fonctionnalité                | Status | Qualité | Notes                                           |
+| ----------------------------- | ------ | ------- | ----------------------------------------------- |
+| **Détection de similitude**   | ✅      | ⭐⭐⭐⭐☆   | Hash perceptuel (phash), threshold configurable |
+| **Visualisation comparative** | ✅      | ⭐⭐⭐⭐☆   | Affichage côte à côte avec score                |
+| **Archivage**                 | ✅      | ⭐⭐⭐☆☆   | Dossier archive_PhotoTwin, pas de undo          |
+| **Renommage intelligent**     | ✅      | ⭐⭐⭐⭐☆   | Basé sur EXIF, fallback sur mtime               |
+| **Interface moderne**         | ✅      | ⭐⭐⭐☆☆   | Theme radiance, raccourcis clavier              |
+| **Documentation**             | ✅      | ⭐⭐⭐⭐⭐   | README markdown, aide intégrée                  |
+| **Progress tracking**         | ✅      | ⭐⭐⭐☆☆   | Progress bar, status label                      |
+| **Logging**                   | ✅      | ⭐⭐⭐☆☆   | Redirection stdout vers widget Text             |
 
 ### 5.2 Points forts ⭐
 
@@ -2707,22 +2707,22 @@ logger.error(f"Failed to process image: {image_path}")
 
 ### 📊 Scores par catégorie
 
-| Catégorie | Score | Appréciation |
-|-----------|-------|--------------|
-| **Structure et Organisation** | ⭐⭐☆☆☆ (2/5) | Monolithique, pas modulaire |
-| **Qualité du Code** | ⭐⭐⭐☆☆ (3/5) | Docstrings OK, complexité élevée |
-| **Gestion des Erreurs** | ⭐⭐☆☆☆ (2/5) | Exceptions trop larges, inconsistant |
-| **Architecture** | ⭐⭐☆☆☆ (2/5) | Pas de séparation responsabilités |
-| **Modularité** | ⭐⭐☆☆☆ (2/5) | Code couplé, difficile à réutiliser |
-| **Patterns** | ⭐⭐⭐☆☆ (3/5) | Quelques patterns, manque MVC |
-| **Dépendances** | ⭐⭐⭐⭐☆ (4/5) | Bien gérées, manque dev deps |
-| **Configuration** | ⭐⭐☆☆☆ (2/5) | Hardcodée, pas de fichier config |
-| **UI Design** | ⭐⭐⭐☆☆ (3/5) | Fonctionnelle, pas responsive |
-| **UX** | ⭐⭐⭐⭐☆ (4/5) | Bonne, mais UI bloquante |
-| **Accessibilité** | ⭐☆☆☆☆ (1/5) | Très limitée |
-| **Responsive** | ⭐☆☆☆☆ (1/5) | Pas de gestion redimensionnement |
-| **Fonctionnalités** | ⭐⭐⭐⭐☆ (4/5) | Core OK, manque features avancées |
-| **Documentation** | ⭐⭐⭐⭐⭐ (5/5) | Excellente, bilingue |
+| Catégorie                     | Score       | Appréciation                         |
+| ----------------------------- | ----------- | ------------------------------------ |
+| **Structure et Organisation** | ⭐⭐☆☆☆ (2/5) | Monolithique, pas modulaire          |
+| **Qualité du Code**           | ⭐⭐⭐☆☆ (3/5) | Docstrings OK, complexité élevée     |
+| **Gestion des Erreurs**       | ⭐⭐☆☆☆ (2/5) | Exceptions trop larges, inconsistant |
+| **Architecture**              | ⭐⭐☆☆☆ (2/5) | Pas de séparation responsabilités    |
+| **Modularité**                | ⭐⭐☆☆☆ (2/5) | Code couplé, difficile à réutiliser  |
+| **Patterns**                  | ⭐⭐⭐☆☆ (3/5) | Quelques patterns, manque MVC        |
+| **Dépendances**               | ⭐⭐⭐⭐☆ (4/5) | Bien gérées, manque dev deps         |
+| **Configuration**             | ⭐⭐☆☆☆ (2/5) | Hardcodée, pas de fichier config     |
+| **UI Design**                 | ⭐⭐⭐☆☆ (3/5) | Fonctionnelle, pas responsive        |
+| **UX**                        | ⭐⭐⭐⭐☆ (4/5) | Bonne, mais UI bloquante             |
+| **Accessibilité**             | ⭐☆☆☆☆ (1/5) | Très limitée                         |
+| **Responsive**                | ⭐☆☆☆☆ (1/5) | Pas de gestion redimensionnement     |
+| **Fonctionnalités**           | ⭐⭐⭐⭐☆ (4/5) | Core OK, manque features avancées    |
+| **Documentation**             | ⭐⭐⭐⭐⭐ (5/5) | Excellente, bilingue                 |
 
 ### 🎯 Score global : **2.6/5** (52%)
 
@@ -3072,10 +3072,10 @@ Le projet est fonctionnel mais la dette technique accumulée rendra la maintenan
 **Priorité :** #18
 
 #### 19. Configuration persistence
-- [ ] **Sauvegarder settings au quit**
-- [ ] **Restaurer settings au démarrage**
-- [ ] **Sauvegarder last folder**
-- [ ] **Sauvegarder window geometry**
+- [x] **Sauvegarder settings au quit**
+- [x] **Restaurer settings au démarrage**
+- [x] **Sauvegarder last folder**
+- [x] **Sauvegarder window geometry**
 
 **Estimation :** 2-3 heures
 **Impact :** ⭐⭐☆☆☆ Nice to have

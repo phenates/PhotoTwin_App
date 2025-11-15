@@ -39,3 +39,6 @@ FileNotFoundError: [WinError 3] Le chemin d’accès spécifié est introuvable
 2025-11-15 22:46:16,804 - phototwin - INFO - main.py:121 - Cleaning up resources and saving preferences...
 2025-11-15 22:46:16,804 - phototwin - INFO - user_preferences.py:99 - Saved preferences to C:\Users\steph\.phototwin\preferences.json
 2025-11-15 22:46:16,804 - phototwin - INFO - main.py:140 - User preferences saved successfully
+2025-11-15 23:13:51,154 - phototwin - ERROR - metadata_viewer.py:97 - Error reading file info: [WinError 2] Le fichier spécifié est introuvable: 'nonexistent.jpg'
+2025-11-15 23:14:28,297 - phototwin - ERROR - metadata_viewer.py:97 - Error reading file info: [WinError 2] Le fichier spécifié est introuvable: 'nonexistent.jpg'
+2025-11-15 23:15:52,642 - phototwin - ERROR - metadata_viewer.py:97 - Error reading file info: [WinError 2] Le fichier spécifié est introuvable: 'nonexistent.jpg'
