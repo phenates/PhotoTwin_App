@@ -9,7 +9,7 @@
 ## 📜 Historique des Modifications Récentes
 
 ### ✅ 15 Janvier 2025 - Fix run.py Import Path
-- **Commit :** `TBD` - fix: Add parent directory to sys.path in run.py
+- **Commit :** `0a422dd` - fix: Add parent directory to sys.path in run.py
 - **Branche :** `refactoring`
 - **Tâches réalisées :**
   - ✅ Ajout de `sys.path.insert()` pour trouver le module `src`
