@@ -21,7 +21,6 @@ import importlib
 import os
 import sys
 from tkinter import PhotoImage, messagebox
-from multiprocessing import Manager, freeze_support
 from ttkthemes import ThemedTk
 
 from src.config.constants import (
@@ -51,7 +50,8 @@ class PhotoTwinApp:
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
         image_hashes (dict): A dictionary to store image hashes.
-        hash_cache (dict): A dictionary to cache image hashes.
+        comparison_worker (ImageComparisonWorker): Background worker thread for non-blocking comparison.
+        is_processing (bool): Flag to track if comparison is currently running.
     """
 
     def __init__(self, root):
@@ -78,7 +78,6 @@ class PhotoTwinApp:
         self.required_libraries = REQUIRED_LIBRARIES
         self.image_folder = ""
         self.image_hashes = {}
-        self.hash_cache = Manager().dict()  # Use Manager dict for shared state
 
         self.ui_manager = UIManager(self.root, self)
         self.image_processor = ImageProcessor()
@@ -110,7 +109,6 @@ class PhotoTwinApp:
                 self.comparison_worker.stop()
                 self.comparison_worker.join(timeout=2.0)
 
-            self.hash_cache.clear()
             self.image_hashes.clear()
         except Exception as e:
             print(f"Error during cleanup: {e}")
@@ -520,5 +518,4 @@ def main():
 
 
 if __name__ == "__main__":
-    freeze_support()  # Needed for PyInstaller with multiprocessing
     main()

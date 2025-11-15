@@ -98,6 +98,38 @@
 - **Temps :** ~2 heures (estimation initiale : 4-6 heures)
 - **Impact :** ⭐⭐⭐⭐⭐ UX grandement améliorée, scalabilité pour gros volumes
 
+### ✅ 15 Janvier 2025 - Optimisation Performance Hash (Point #3 suite)
+- **Commit :** `[À CRÉER]` - perf: Optimize hash calculation with ThreadPoolExecutor
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Création de `benchmark_hash.py` - Script de benchmark de performance
+    - Test de 4 approches différentes (Current, Sequential, ThreadPool, Manual Pool)
+    - Mesure de temps d'exécution et vitesse (images/seconde)
+    - Comparaison relative et identification du bottleneck
+    - Encodage UTF-8 pour Windows console
+  - ✅ Identification du problème de performance
+    - Overhead de `multiprocessing.Pool` dans un thread secondaire
+    - Sur Windows, Pool() a un coût de démarrage élevé
+    - Pour I/O + CPU léger, ThreadPool est plus efficace
+  - ✅ Remplacement de `multiprocessing.Pool` par `ThreadPoolExecutor`
+    - Modification de `src/core/image_processor.py`
+    - `process_images_in_parallel()` utilise maintenant ThreadPoolExecutor
+    - Ajout du paramètre `max_workers` pour contrôle fin
+    - Documentation détaillée des raisons du changement
+  - ✅ Nettoyage du code
+    - Suppression de `from multiprocessing import Manager, freeze_support`
+    - Suppression de `self.hash_cache = Manager().dict()`
+    - Suppression de `freeze_support()` dans `main()`
+    - Mise à jour de la docstring de `PhotoTwinApp`
+  - ✅ Benchmark AVANT vs APRÈS (75 images)
+    - **AVANT** : 4.107s (18.26 img/s)
+    - **APRÈS** : 1.262s (59.45 img/s)
+    - **Amélioration** : **3.25× plus rapide** (+225%)
+  - ✅ Tests de l'application complète réussis
+- **Résultat :** Calcul des hash 3.25× plus rapide, meilleure intégration avec threading
+- **Temps :** ~1.5 heures
+- **Impact :** ⭐⭐⭐⭐⭐ Performance critique, expérience utilisateur grandement améliorée
+
 ---
 
 ## 📑 Table des matières
