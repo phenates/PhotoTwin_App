@@ -3024,16 +3024,71 @@ Le projet est fonctionnel mais la dette technique accumulée rendra la maintenan
 **Impact :** ⭐⭐☆☆☆ Nice to have
 **Priorité :** #14
 
-#### 15. Responsive UI
-- [ ] **Utiliser grid weights**
-- [ ] **Bind resize event**
-- [ ] **Adapter images dynamiquement**
-- [ ] **Adapter fonts pour petits écrans**
-- [ ] **Tester différentes résolutions**
+#### 15. Migration vers ttkbootstrap + UI moderne 🎨
+- [ ] **Phase 1: Setup et installation** (15 min)
+  - [ ] Ajouter `ttkbootstrap` à requirements.txt
+  - [ ] Installer la dépendance (`pip install ttkbootstrap`)
+  - [ ] Tester l'import et compatibilité
 
-**Estimation :** 4-5 heures
-**Impact :** ⭐⭐⭐☆☆ Important pour UX
+- [ ] **Phase 2: Migration du thème principal** (30 min)
+  - [ ] Remplacer `ThemedTk` par `ttkbootstrap.Window`
+  - [ ] Choisir thème moderne (flatly, darkly, cosmo, journal, superhero)
+  - [ ] Configurer window avec taille et titre
+  - [ ] Tester le démarrage de l'application
+
+- [ ] **Phase 3: Moderniser les widgets existants** (1-2 heures)
+  - [ ] Remplacer imports `from tkinter import ttk` par `import ttkbootstrap as ttk`
+  - [ ] Ajouter `bootstyle` aux boutons existants
+    - [ ] Bouton "Start": `bootstyle="success-outline"`
+    - [ ] Bouton "Stop": `bootstyle="danger-outline"`
+    - [ ] Bouton "Archive": `bootstyle="warning-outline"`
+    - [ ] Bouton "Skip": `bootstyle="secondary"`
+    - [ ] Bouton "Show Metadata": `bootstyle="info-outline"`
+  - [ ] Moderniser Progress bar avec `bootstyle="success-striped"`
+  - [ ] Ajouter tooltips modernes avec `ttkbootstrap.tooltip.ToolTip`
+
+- [ ] **Phase 4: Améliorer la comparaison d'images** (1 heure)
+  - [ ] Créer cartes (LabelFrame) pour chaque image avec `bootstyle="primary"`
+  - [ ] Ajouter badge de similarité stylé avec couleur dynamique
+  - [ ] Implémenter Meter widget pour le score de similarité
+  - [ ] Améliorer le layout avec padding et espacement
+
+- [ ] **Phase 5: Ajouter dark mode toggle** (30 min)
+  - [ ] Créer méthode `toggle_theme()` pour switcher entre light/dark
+  - [ ] Ajouter bouton/menu pour activer dark mode
+  - [ ] Sauvegarder préférence de thème dans UserPreferences
+  - [ ] Restaurer thème au démarrage
+
+- [ ] **Phase 6: Widgets avancés et polish** (1 heure)
+  - [ ] Utiliser `Meter` pour visualiser similarity score
+  - [ ] Ajouter `Floodgauge` pour la progression globale
+  - [ ] Améliorer dialogs avec `ttkbootstrap.dialogs.Messagebox`
+  - [ ] Ajouter icônes Unicode/emoji aux boutons
+  - [ ] Polish padding, spacing, alignement
+
+- [ ] **Phase 7: Responsive design** (1 heure)
+  - [ ] Utiliser grid weights pour redimensionnement
+  - [ ] Bind resize event pour adapter les images
+  - [ ] Adapter fonts pour petits écrans
+  - [ ] Tester différentes résolutions
+
+- [ ] **Phase 8: Tests et validation** (30 min)
+  - [ ] Tester tous les workflows (comparaison, renommage, métadonnées)
+  - [ ] Vérifier dark mode sur tous les écrans
+  - [ ] Tester sur différentes résolutions
+  - [ ] Valider avec utilisateurs
+
+**Thèmes recommandés :**
+- `flatly` - Clean, moderne, clair (usage général) ✅
+- `darkly` - Dark mode élégant 🌙
+- `cosmo` - Minimaliste et élégant
+- `journal` - Professionnel pour photographes
+- `superhero` - Dark avec accents bleus
+
+**Estimation totale :** 5-7 heures
+**Impact :** ⭐⭐⭐⭐⭐ Look moderne et professionnel, meilleure UX
 **Priorité :** #15
+**Difficulté :** Facile (migration progressive compatible)
 
 ---
 
