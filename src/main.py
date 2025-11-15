@@ -441,10 +441,11 @@ class PhotoTwinApp:
             choice = self.ui_manager.show_images(image1, image2, similarity)
 
             if choice is None:
+                # User skipped - continue to next pair
                 self.ui_manager.status_label.config(
-                    text="Operation skipped. No files will be moved."
+                    text="Operation skipped. Continuing to next pair..."
                 )
-                result[0] = False  # User skipped
+                result[0] = True  # Continue processing (skip to next)
             else:
                 self._archive_image(choice)
                 result[0] = True  # Continue processing
@@ -457,6 +458,10 @@ class PhotoTwinApp:
         timeout = 60.0  # 60 seconds timeout
         start_time = time.time()
         while result[0] is None and (time.time() - start_time) < timeout:
+            # Check if worker was stopped
+            if self.comparison_worker and self.comparison_worker.is_stopped():
+                print("Worker stopped during duplicate handling")
+                return False  # Stop processing
             time.sleep(0.1)
 
         return result[0] if result[0] is not None else False
