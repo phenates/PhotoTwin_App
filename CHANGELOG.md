@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.1] - 2025-11-15
+
+### Test
+- Test: bump version script
+
 ## [1.4.0] - 2025-01-15
 
 ### Added
