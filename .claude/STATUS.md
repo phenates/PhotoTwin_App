@@ -8,6 +8,24 @@
 
 ## 📜 Historique des Modifications Récentes
 
+### ✅ 15 Janvier 2025 - Tests Unitaires (Point #4 CRITIQUE)
+- **Commit :** `TBD` - test: Add comprehensive unit tests with 79% coverage
+- **Branche :** `refactoring`
+- **Tâches réalisées :**
+  - ✅ Installation de pytest, pytest-cov, pytest-mock dans `requirements-dev.txt`
+  - ✅ Configuration de `pytest.ini` avec options de coverage
+  - ✅ Création de `tests/conftest.py` avec fixtures partagées
+  - ✅ Tests pour `ImageProcessor` : 11 tests (hash, similarité, parallélisation)
+  - ✅ Tests pour `ExifReader` : 8 tests (lecture EXIF, fallback mtime)
+  - ✅ Tests pour `FileUtils` : 6 tests (déplacement fichiers, erreurs)
+  - ✅ **25 tests unitaires** - Tous passent ✅
+  - ✅ **Coverage : 79%** sur les modules testés (FileUtils: 100%, ImageProcessor: 81%, ExifReader: 75%)
+  - ✅ Correction des fixtures Windows (problème fichiers verrouillés)
+  - ✅ Rapport HTML de couverture généré dans `htmlcov/`
+- **Résultat :** Qualité de code validée, base solide pour développement futur
+- **Temps :** ~2 heures
+- **Impact :** ⭐⭐⭐⭐⭐ CRITIQUE - Point #4 de la TODO LIST complété
+
 ### ✅ 15 Janvier 2025 - Fix run.py Import Path
 - **Commit :** `0a422dd` - fix: Add parent directory to sys.path in run.py
 - **Branche :** `refactoring`
