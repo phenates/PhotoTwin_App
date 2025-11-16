@@ -20,8 +20,10 @@ License: [License type, if applicable]
 import importlib
 import os
 import sys
-from tkinter import PhotoImage, messagebox
-from ttkthemes import ThemedTk
+# from tkinter import PhotoImage, messagebox
+# from ttkthemes import ThemedTk
+import ttkbootstrap as ttk
+from ttkbootstrap.constants import *
 
 from src.config.constants import (
     VERSION,
@@ -549,7 +551,13 @@ def main():
     Main entry point of the application.
     """
     try:
-        root = ThemedTk(theme="radiance")
+        root = ttk.Window(
+            title=f"{APP_NAME} {VERSION}",
+            themename="flatly",  # ou "darkly" pour dark mode
+            size=(1200, 800),
+            resizable=(True, True),
+            position=(100, 100)  # Position initiale
+        )
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
