@@ -97,7 +97,7 @@ class PhotoTwinApp:
         self.is_processing = False
 
         self.check_libraries()
-        self.ui_manager.setup_ui()
+        self.ui_manager.setup_main_window()
 
         # Restore window geometry if saved
         if self.preferences.window_geometry:

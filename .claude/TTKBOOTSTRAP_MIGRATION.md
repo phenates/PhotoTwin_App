@@ -504,7 +504,7 @@ if date:
 ### 7.1 Grid weights
 
 ```python
-def setup_ui(self):
+def setup_main_window(self):
     # Configurer poids pour redimensionnement
     self.root.columnconfigure(0, weight=1)
     self.root.rowconfigure(0, weight=1)
@@ -522,7 +522,7 @@ def setup_ui(self):
 ### 7.2 Bind resize event
 
 ```python
-def setup_ui(self):
+def setup_main_window(self):
     # ... création widgets ...
 
     # Bind resize

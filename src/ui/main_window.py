@@ -49,42 +49,68 @@ class UIManager:
         except Exception as e:
             messagebox.showerror("Error", f"Unable to open the renaming window: {e}")
 
-    def setup_ui(self):
+    def setup_main_window(self):
         """
         Sets up the user interface of the application.
 
-        Layout structure:
+        Layout structure (Grid-based with weights):
         ┌─────────────────────────────────────────────────┐
-        │  Control Panel (folder + actions + log + help)  │
+        │ Row 0: Control Panel (weight=0, fixed height)   │
         ├─────────────────────────────────────────────────┤
-        │           Image Comparison Panel                │
+        │ Row 1: Image Comparison (weight=1, expandable)  │
         │  [Image 1]         [Info]         [Image 2]     │
         │  [Buttons Row 1: Archive/Skip]                  │
         │  [Buttons Row 2: Metadata]                      │
         │  [Buttons Row 3: Open Images]                   │
         └─────────────────────────────────────────────────┘
         """
-        # Main container
-        main_container = Frame(self.root)
-        main_container.pack(padx=10, pady=10, fill='both', expand=True)
+        # Configure root window grid weights
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
 
-        # Top section: controls
+        # Main container with grid layout
+        main_container = Frame(self.root)
+        main_container.grid(row=0, column=0, padx=10, pady=10, sticky='nsew')
+
+        # Configure main container grid weights
+        main_container.columnconfigure(0, weight=1)
+        main_container.rowconfigure(0, weight=0)  # Control panel: fixed height
+        main_container.rowconfigure(1, weight=1)  # Comparison panel: expandable
+
+        # Top section: controls (row 0, fixed height)
         self._setup_control_panel(main_container)
 
-        # Bottom section: image comparison
+        # Bottom section: image comparison (row 1, expandable)
         self._setup_comparison_panel(main_container)
 
         # Restore preferences if available
         self._restore_preferences()
+
+        # Bind resize event for responsive image display
+        self.root.bind('<Configure>', self._on_window_resize)
 
     # ═══════════════════════════════════════════════════════════
     # CONTROL PANEL SECTION
     # ═══════════════════════════════════════════════════════════
 
     def _setup_control_panel(self, parent):
-        """Creates the top control panel with 4 sections."""
+        """
+        Creates the top control panel with 4 sections using grid layout.
+
+        Grid layout:
+        - Column 0: Folder section (weight=1)
+        - Column 1: Actions section (weight=2)
+        - Column 2: Log section (weight=2)
+        - Column 3: Help section (weight=0, fixed)
+        """
         control_panel = Frame(parent, bd=1, relief="flat")
-        control_panel.pack(side='top', fill='x', pady=5)
+        control_panel.grid(row=0, column=0, sticky='ew', pady=5)
+
+        # Configure grid weights for responsive layout
+        control_panel.columnconfigure(0, weight=1)  # Folder section
+        control_panel.columnconfigure(1, weight=2)  # Actions section (larger)
+        control_panel.columnconfigure(2, weight=2)  # Log section (larger)
+        control_panel.columnconfigure(3, weight=0)  # Help button (fixed)
 
         self._setup_folder_section(control_panel)
         self._setup_actions_section(control_panel)
@@ -100,7 +126,10 @@ class UIManager:
         - Current folder path label
         """
         section = ttk.LabelFrame(parent, text=" Folder: ")
-        section.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        section.grid(row=0, column=0, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid
+        section.columnconfigure(0, weight=1)
 
         # Button
         select_btn = ttk.Button(
@@ -108,7 +137,7 @@ class UIManager:
             text="Select Image Folder",
             command=self.select_folder
         )
-        select_btn.pack(pady=5)
+        select_btn.grid(row=0, column=0, pady=5, padx=5, sticky='ew')
 
         # Path label (dynamic - needs self.)
         self.folder_path_label = ttk.Label(
@@ -116,7 +145,7 @@ class UIManager:
             text="No folder selected",
             wraplength=250
         )
-        self.folder_path_label.pack(padx=5, pady=5)
+        self.folder_path_label.grid(row=1, column=0, padx=5, pady=5, sticky='ew')
 
     def _setup_actions_section(self, parent):
         """
@@ -128,7 +157,13 @@ class UIManager:
         - Progress tracking (status, progress bar)
         """
         section = ttk.LabelFrame(parent, text=" Actions: ")
-        section.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        section.grid(row=0, column=1, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid for responsive columns
+        section.columnconfigure(0, weight=1)
+        section.columnconfigure(1, weight=1)
+        section.columnconfigure(2, weight=1)
+        section.columnconfigure(3, weight=1)
 
         self._setup_parameters_widgets(section)
         self._setup_action_buttons(section)
@@ -218,7 +253,11 @@ class UIManager:
         Redirects stdout/stderr to this widget.
         """
         section = ttk.LabelFrame(parent, text=" Log: ")
-        section.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        section.grid(row=0, column=2, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid
+        section.columnconfigure(0, weight=1)
+        section.rowconfigure(0, weight=1)
 
         # Log text widget (dynamic - needs self.)
         self.log_text = Text(
@@ -229,7 +268,7 @@ class UIManager:
             bg='lightgrey',
             font=("Helvetica", 9)
         )
-        self.log_text.pack(fill='both', expand=True)
+        self.log_text.grid(row=0, column=0, sticky='nsew', padx=2, pady=2)
 
         # Configure text tags for colored output
         self.log_text.tag_configure("normal", foreground="black")
@@ -246,7 +285,7 @@ class UIManager:
     def _setup_help_section(self, parent):
         """Creates Help button."""
         help_btn = ttk.Button(parent, text="Help", command=self.open_help)
-        help_btn.pack(side='left', padx=15, pady=15)
+        help_btn.grid(row=0, column=3, padx=15, pady=15, sticky='ns')
 
     # ═══════════════════════════════════════════════════════════
     # COMPARISON PANEL SECTION
@@ -254,16 +293,29 @@ class UIManager:
 
     def _setup_comparison_panel(self, parent):
         """
-        Creates the image comparison panel.
+        Creates the image comparison panel with grid layout.
 
-        Layout (3 columns):
-        - Column 0: Left image + controls
-        - Column 1: Center info
-        - Column 2: Right image + controls
+        Grid layout (3 columns with weights):
+        - Column 0: Left image + controls (weight=1, expandable)
+        - Column 1: Center info (weight=0, fixed)
+        - Column 2: Right image + controls (weight=1, expandable)
+
+        Rows:
+        - Row 0: Image displays (weight=1, expandable)
+        - Row 1: Image names
+        - Row 2: Archive/Skip buttons
+        - Row 3: Metadata buttons
+        - Row 4: Open images button
         """
         # Main comparison container (needs self. - used in show_images)
         self.image_frame = ttk.Frame(parent, relief="flat")
-        self.image_frame.pack(side='bottom', fill='both', expand=True)
+        self.image_frame.grid(row=1, column=0, sticky='nsew')
+
+        # Configure grid weights for responsive layout
+        self.image_frame.columnconfigure(0, weight=1)  # Left column: expandable
+        self.image_frame.columnconfigure(1, weight=0)  # Center column: fixed
+        self.image_frame.columnconfigure(2, weight=1)  # Right column: expandable
+        self.image_frame.rowconfigure(0, weight=1)     # Images row: expandable
 
         self._setup_image_displays()
         self._setup_image_labels()
@@ -394,6 +446,75 @@ class UIManager:
                 )
                 self.start_button.config(state='normal')
                 self.rename_button.config(state='normal')
+
+    # ═══════════════════════════════════════════════════════════
+    # WINDOW RESIZE HANDLING
+    # ═══════════════════════════════════════════════════════════
+
+    def _on_window_resize(self, event):
+        """
+        Handles window resize events for responsive image display.
+
+        When the window is resized, this method updates the image display
+        to fit the new dimensions while maintaining aspect ratio.
+
+        Args:
+            event: The Configure event containing window dimensions
+        """
+        # Only handle resize events for the root window (not child widgets)
+        if event.widget != self.root:
+            return
+
+        # Check if images are currently displayed
+        if not hasattr(self, 'current_image_path1') or not self.current_image_path1:
+            return
+
+        # Debounce: only update after resize is complete
+        # Cancel previous scheduled update if any
+        if hasattr(self, '_resize_after_id'):
+            self.root.after_cancel(self._resize_after_id)
+
+        # Schedule image update after 200ms of no resize activity
+        self._resize_after_id = self.root.after(200, self._update_image_display)
+
+    def _update_image_display(self):
+        """
+        Updates the displayed images to fit current window size.
+
+        This method is called after window resize to refresh the image
+        thumbnails with appropriate dimensions.
+        """
+        if not hasattr(self, 'current_image_path1') or not self.current_image_path1:
+            return
+
+        try:
+            # Reload and redisplay images with new dimensions
+            img1 = Image.open(self.current_image_path1)
+            img2 = Image.open(self.current_image_path2)
+
+            # Get current frame dimensions
+            frame_width = self.image_frame.winfo_width() // 2 - 20
+            frame_height = self.image_frame.winfo_height() - 60
+
+            # Avoid division by zero or negative sizes
+            if frame_width <= 0 or frame_height <= 0:
+                return
+
+            # Resize images while maintaining aspect ratio
+            img1.thumbnail((frame_width, frame_height), Image.LANCZOS)
+            img2.thumbnail((frame_width, frame_height), Image.LANCZOS)
+
+            # Update PhotoImage references
+            self.img1_tk = ImageTk.PhotoImage(img1)
+            self.img2_tk = ImageTk.PhotoImage(img2)
+
+            # Update labels
+            self.image_label1.config(image=self.img1_tk)
+            self.image_label2.config(image=self.img2_tk)
+
+        except Exception:
+            # Silently ignore errors during resize (e.g., file deleted, corrupted)
+            pass
 
     def select_folder(self):
         """
