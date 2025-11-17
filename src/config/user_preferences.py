@@ -24,14 +24,16 @@ class UserPreferences:
         threshold (float): Similarity threshold percentage (0-100)
         hash_size (int): Hash size for image comparison (1-32)
         last_folder (str): Last selected folder path
-        window_geometry (str): Window size and position (WxH+X+Y)
+        window_size (tuple): Window size as (width, height) tuple
+        window_position (tuple): Window position as (x, y) tuple, or None for system default
         theme (str): UI theme name
     """
     threshold: float = 95.0
     hash_size: int = 8
     last_folder: str = ""
-    window_geometry: str = ""
-    theme: str = "radiance"
+    window_size: tuple = (1200, 800)
+    window_position: Optional[tuple] = None
+    theme: str = "darkly"
 
     @classmethod
     def get_preferences_path(cls) -> Path:
@@ -67,11 +69,35 @@ class UserPreferences:
             with open(prefs_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
 
+            # Migrate old window_geometry format to new window_size/window_position
+            if 'window_geometry' in data and 'window_size' not in data:
+                import re
+                geometry = data.pop('window_geometry')
+                # Parse geometry: widthxheight+x+y
+                match = re.match(r'(\d+)x(\d+)([\+\-]\d+)([\+\-]\d+)', geometry)
+                if match:
+                    width, height, x_str, y_str = match.groups()
+                    data['window_size'] = (int(width), int(height))
+                    data['window_position'] = (int(x_str), int(y_str))
+                    logger.info("Migrated old window_geometry to window_size/window_position")
+
+            # Validate theme - ensure it's a valid ttkbootstrap theme
+            valid_themes = [
+                'darkly', 'cyborg', 'superhero', 'solar',  # Dark themes
+                'flatly', 'litera', 'minty', 'pulse', 'sandstone', 'yeti'  # Light themes
+            ]
+            if 'theme' in data and data['theme'] not in valid_themes:
+                logger.warning(f"Invalid theme '{data['theme']}', using default 'darkly'")
+                data['theme'] = 'darkly'
+
             logger.info(f"Loaded preferences from {prefs_file}")
             return cls(**data)
 
         except json.JSONDecodeError as e:
             logger.warning(f"Invalid preferences file format: {e}, using defaults")
+            return cls()
+        except TypeError as e:
+            logger.warning(f"Incompatible preferences format: {e}, using defaults")
             return cls()
         except Exception as e:
             logger.error(f"Error loading preferences: {e}", exc_info=True)
@@ -141,6 +167,7 @@ class UserPreferences:
         self.threshold = defaults.threshold
         self.hash_size = defaults.hash_size
         self.last_folder = defaults.last_folder
-        self.window_geometry = defaults.window_geometry
+        self.window_size = defaults.window_size
+        self.window_position = defaults.window_position
         self.theme = defaults.theme
         logger.info("Reset preferences to defaults")

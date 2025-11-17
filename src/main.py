@@ -99,30 +99,6 @@ class PhotoTwinApp:
         self.check_libraries()
         self.ui_manager.setup_main_window()
 
-        # Restore window size if saved (let Windows position it)
-        if self.preferences.window_geometry:
-            try:
-                # Parse geometry string and extract only width and height
-                import re
-                # Extract width and height, ignore position
-                match = re.match(r'(\d+)x(\d+)', self.preferences.window_geometry)
-
-                if match:
-                    width, height = match.groups()
-                    # Apply only size, Windows will center it
-                    size_geometry = f"{width}x{height}"
-                    self.root.geometry(size_geometry)
-                    logger.info(f"Restored window size: {size_geometry} (from: {self.preferences.window_geometry})")
-                else:
-                    logger.warning(f"Invalid geometry format: {self.preferences.window_geometry}")
-                    self.ui_manager.set_fullscreen()
-
-            except Exception as e:
-                logger.warning(f"Could not restore window size: {e}")
-                self.ui_manager.set_fullscreen()
-        else:
-            self.ui_manager.set_fullscreen()
-
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
@@ -147,7 +123,15 @@ class PhotoTwinApp:
                 self.preferences.threshold = float(self.ui_manager.threshold_entry.get())
                 self.preferences.hash_size = int(self.ui_manager.hash_size_entry.get())
                 self.preferences.last_folder = self.image_folder if self.image_folder else ""
-                self.preferences.window_geometry = self.root.geometry()
+
+                # Save window size and position
+                self.preferences.window_size = (self.root.winfo_width(), self.root.winfo_height())
+                self.preferences.window_position = (self.root.winfo_x(), self.root.winfo_y())
+
+                # Save current theme
+                self.preferences.theme = self.ui_manager.current_theme
+
+                logger.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
 
                 # Validate and save
                 self.preferences.validate()
@@ -564,13 +548,24 @@ def main():
     Main entry point of the application.
     """
     try:
+        # Load preferences to get saved geometry
+        preferences = UserPreferences.load()
+
+        # Get window size and position from preferences
+        window_size = preferences.window_size if preferences.window_size else (1200, 800)
+        window_position = preferences.window_position  # None = system default
+
+        logger.info(f"Window configuration: size={window_size}, position={window_position}")
+
+        # Create window with saved geometry
         root = ttk.Window(
             title=f"{APP_NAME} {VERSION}",
-            themename="darkly",  # ou "darkly" pour dark mode
-            size=(1200, 800),
+            themename=preferences.theme,
             resizable=(True, True),
-            position=(100, 100)  # Position initiale
+            size=window_size,
+            position=window_position
         )
+
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
