@@ -378,7 +378,12 @@ class UIManager:
             def _update_gauge_text(self):
                 # Combine status and percentage
                 combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
-                self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
+
+                # Change color to green (success) when reaching 100%
+                if self.ui_manager.progress_value >= 100:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value, bootstyle="success")
+                else:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
 
         # Create a wrapper object for progress_label compatibility
         class ProgressLabelWrapper:
@@ -399,7 +404,12 @@ class UIManager:
             def _update_gauge_text(self):
                 # Combine status and percentage
                 combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
-                self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
+
+                # Change color to green (success) when reaching 100%
+                if self.ui_manager.progress_value >= 100:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value, bootstyle="success")
+                else:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
 
         self.status_label = StatusLabelWrapper(self.progress_gauge, self)
         self.progress_label = ProgressLabelWrapper(self.progress_gauge, self)
