@@ -198,7 +198,7 @@ class UIManager:
         self.folder_path_label = ttk.Label(
             section,
             text="No folder selected",
-            wraplength=250
+            wraplength=350
         )
         self.folder_path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
 
@@ -270,34 +270,70 @@ class UIManager:
         self.stop_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
 
     def _setup_progress_tracking(self, parent):
-        """Creates status label and progress bar."""
-        # Container for status widgets
-        status_container = ttk.Frame(parent)
-        status_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
-        status_container.grid_columnconfigure(1, weight=1)
-        status_container.grid_columnconfigure(2, weight=3)
+        """Creates modern progress tracking with Floodgauge."""
+        # Container for progress widget
+        progress_container = ttk.Frame(parent)
+        progress_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
+        progress_container.grid_columnconfigure(1, weight=1)
 
-        # Status label (dynamic - needs self.)
-        self.status_label = ttk.Label(status_container, text="Status: Idle")
-        self.status_label.grid(row=1, column=1, sticky='w')
-
-        # Progress bar (dynamic - needs self.)
-        self.progress_bar = ttk.Progressbar(status_container, maximum=100)
-        self.progress_bar.grid(row=1, column=2, sticky='ew')
-
-        # Style configuration
-        style = ttk.Style()
-        style.configure(
-            "TProgressbar",
-            thickness=20,
-            troughcolor='lightgray',
-            background='blue'
+        # Floodgauge: Modern progress indicator with text inside
+        self.progress_gauge = ttk.Floodgauge(
+            progress_container,
+            bootstyle="info",
+            font=("Helvetica", 10, "bold"),
+            thickness=16,
+            mode='determinate',
+            maximum=100,
+            value=0,
+            text="Status: Idle"  # Initial text
         )
-        self.progress_bar.config(style="TProgressbar")
+        self.progress_gauge.grid(row=1, column=1, sticky='ew', pady=2)
 
-        # Progress percentage (dynamic - needs self.)
-        self.progress_label = ttk.Label(status_container, text="0%")
-        self.progress_label.grid(row=1, column=3, sticky='e')
+        # Store references for compatibility with existing code
+        self.progress_bar = self.progress_gauge  # For compatibility
+        self.status_text = "Status: Idle"
+        self.progress_value = 0
+
+        # Create a wrapper object for status_label compatibility
+        class StatusLabelWrapper:
+            """Wrapper to make Floodgauge compatible with status_label.config()"""
+            def __init__(self, gauge_widget, ui_manager):
+                self.gauge = gauge_widget
+                self.ui_manager = ui_manager
+
+            def config(self, text=None, **kwargs):
+                if text is not None:
+                    self.ui_manager.status_text = text
+                    self._update_gauge_text()
+
+            def _update_gauge_text(self):
+                # Combine status and percentage
+                combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
+                self.gauge.configure(text=combined_text)
+
+        # Create a wrapper object for progress_label compatibility
+        class ProgressLabelWrapper:
+            """Wrapper to make Floodgauge compatible with progress_label.config()"""
+            def __init__(self, gauge_widget, ui_manager):
+                self.gauge = gauge_widget
+                self.ui_manager = ui_manager
+
+            def config(self, text=None, **kwargs):
+                if text is not None:
+                    # Extract percentage from text (e.g., "45.67%")
+                    try:
+                        self.ui_manager.progress_value = float(text.rstrip('%'))
+                        self._update_gauge_text()
+                    except (ValueError, AttributeError):
+                        pass
+
+            def _update_gauge_text(self):
+                # Combine status and percentage
+                combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
+                self.gauge.configure(text=combined_text)
+
+        self.status_label = StatusLabelWrapper(self.progress_gauge, self)
+        self.progress_label = ProgressLabelWrapper(self.progress_gauge, self)
 
     # ═══════════════════════════════════════════════════════════
     # TAB 2: RENAME IMAGES
