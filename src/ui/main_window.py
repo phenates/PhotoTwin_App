@@ -10,8 +10,9 @@ import os
 import sys
 import subprocess
 import markdown
-from tkinter import Frame, Text, END, BooleanVar, filedialog, messagebox, font
-from tkinter import ttk
+from tkinter import END, BooleanVar, filedialog, messagebox, font
+import ttkbootstrap as ttk
+from ttkbootstrap.constants import *
 from PIL import Image, ImageTk
 
 from src.ui.rename_window import RenameWindow
@@ -74,7 +75,7 @@ class UIManager:
         self.root.rowconfigure(2, weight=0)
 
         # Main container with grid layout
-        main_container = Frame(self.root)
+        main_container = ttk.Frame(self.root)
         main_container.grid(row=1, column=1, rowspan=2, padx=10, pady=10, sticky='nsew')
 
         # Configure main container grid weights
@@ -175,7 +176,7 @@ class UIManager:
         - Row 1: Select Folder button
         - Row 2: Current folder path label
         """
-        section = ttk.LabelFrame(parent, text=" Folder: ")
+        section = ttk.Labelframe(parent, text=" Folder: ")
         section.grid(row=1, column=1, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid
@@ -206,7 +207,7 @@ class UIManager:
         - Row 2: Action buttons (Start, Stop)
         - Row 3: Progress tracking (status, progress bar)
         """
-        section = ttk.LabelFrame(parent, text=" Parameters & Actions ")
+        section = ttk.Labelframe(parent, text=" Parameters & Actions ")
         section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid for responsive columns
@@ -260,7 +261,7 @@ class UIManager:
     def _setup_progress_tracking(self, parent):
         """Creates status label and progress bar."""
         # Container for status widgets
-        status_container = Frame(parent, bd=1, relief="flat")
+        status_container = ttk.Frame(parent)
         status_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
         status_container.grid_columnconfigure(1, weight=1)
         status_container.grid_columnconfigure(2, weight=3)
@@ -330,7 +331,7 @@ class UIManager:
         controls_frame.columnconfigure(2, weight=3)  # Rename button section
 
         # Column 1: Folder selection (reuse existing method)
-        folder_section = ttk.LabelFrame(controls_frame, text=" Folder: ")
+        folder_section = ttk.Labelframe(controls_frame, text=" Folder: ")
         folder_section.grid(row=1, column=1, padx=5, pady=5, sticky='nsew')
         folder_section.columnconfigure(1, weight=1)
 
@@ -342,7 +343,7 @@ class UIManager:
         select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
 
         # Column 2: Rename button
-        rename_section = ttk.LabelFrame(controls_frame, text=" Rename Actions ")
+        rename_section = ttk.Labelframe(controls_frame, text=" Rename Actions ")
         rename_section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
         rename_section.columnconfigure(1, weight=1)
 
@@ -360,7 +361,7 @@ class UIManager:
 
         This could be expanded to show rename preview, patterns, etc.
         """
-        interface_frame = ttk.LabelFrame(parent, text=" Rename Interface ")
+        interface_frame = ttk.Labelframe(parent, text=" Rename Interface ")
         interface_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
 
         # Placeholder label
@@ -383,7 +384,7 @@ class UIManager:
 
         Redirects stdout/stderr to this widget.
         """
-        section = ttk.LabelFrame(parent, text=" Log ")
+        section = ttk.Labelframe(parent, text=" Log ")
         section.grid(row=2, column=1, padx=5, pady=(0, 5), sticky='nsew')
 
         # Configure internal grid
@@ -391,12 +392,11 @@ class UIManager:
         section.rowconfigure(1, weight=1)
 
         # Log text widget (dynamic - needs self.)
-        self.log_text = Text(
+        self.log_text = ttk.Text(
             section,
             height=6,
             state='disabled',
             wrap='word',
-            bg='lightgrey',
             font=("Consolas", 9)
         )
         self.log_text.grid(row=1, column=1, sticky='nsew', padx=2, pady=2)
@@ -439,7 +439,7 @@ class UIManager:
         - Row 5: Open images button
         """
         # Main comparison container (needs self. - used in show_images)
-        self.image_frame = ttk.LabelFrame(parent, text=" Image Comparison ")
+        self.image_frame = ttk.Labelframe(parent, text=" Image Comparison ")
         self.image_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
 
         # Configure grid weights for responsive layout
