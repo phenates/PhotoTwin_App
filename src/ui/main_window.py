@@ -54,15 +54,13 @@ class UIManager:
         Sets up the user interface of the application.
 
         Layout structure (Grid-based with weights, 1-indexed):
-        ┌─────────────────────────────────────────────────┐
-        │ Row 1: Control Panel (weight=0, fixed height)   │
-        ├─────────────────────────────────────────────────┤
-        │ Row 2: Image Comparison (weight=1, expandable)  │
-        │  [Image 1]         [Info]         [Image 2]     │
-        │  [Buttons Row 3: Archive/Skip]                  │
-        │  [Buttons Row 4: Metadata]                      │
-        │  [Buttons Row 5: Open Images]                   │
-        └─────────────────────────────────────────────────┘
+        ┌─────────────────────────────────────────────────────────┐
+        │ Row 1: Notebook with Tabs (weight=1, expandable)        │
+        │   ├─ Tab 1: Similarity Search                           │
+        │   └─ Tab 2: Rename Images                               │
+        ├─────────────────────────────────────────────────────────┤
+        │ Row 2: Log Section (weight=0, fixed height)             │
+        └─────────────────────────────────────────────────────────┘
 
         Grid numbering starts at 1 (not 0) for better readability:
         - Rows: 1, 2, 3, 4, 5, ...
@@ -71,21 +69,22 @@ class UIManager:
         # Configure root window grid weights
         self.root.columnconfigure(1, weight=1)
         self.root.rowconfigure(1, weight=1)
+        self.root.rowconfigure(2, weight=0)
 
         # Main container with grid layout
         main_container = Frame(self.root)
-        main_container.grid(row=1, column=1, padx=10, pady=10, sticky='nsew')
+        main_container.grid(row=1, column=1, rowspan=2, padx=10, pady=10, sticky='nsew')
 
         # Configure main container grid weights
         main_container.columnconfigure(1, weight=1)
-        main_container.rowconfigure(1, weight=0)  # Control panel: fixed height
-        main_container.rowconfigure(2, weight=1)  # Comparison panel: expandable
+        main_container.rowconfigure(1, weight=1)  # Notebook: expandable
+        main_container.rowconfigure(2, weight=0)  # Log section: fixed height
 
-        # Top section: controls (row 1, fixed height)
-        self._setup_control_panel(main_container)
+        # Row 1: Notebook with tabs (expandable)
+        self._setup_notebook(main_container)
 
-        # Bottom section: image comparison (row 2, expandable)
-        self._setup_comparison_panel(main_container)
+        # Row 2: Log section (fixed height)
+        self._setup_log_section(main_container)
 
         # Restore preferences if available
         self._restore_preferences()
@@ -94,32 +93,74 @@ class UIManager:
         self.root.bind('<Configure>', self._on_window_resize)
 
     # ═══════════════════════════════════════════════════════════
-    # CONTROL PANEL SECTION
+    # NOTEBOOK SECTION (TABBED INTERFACE)
     # ═══════════════════════════════════════════════════════════
 
-    def _setup_control_panel(self, parent):
+    def _setup_notebook(self, parent):
         """
-        Creates the top control panel with 4 sections using grid layout.
+        Creates the main notebook with tabs for different functionalities.
 
-        Grid layout:
-        - Column 1: Folder section (weight=1)
-        - Column 2: Actions section (weight=2)
-        - Column 3: Log section (weight=2)
-        - Column 4: Help section (weight=0, fixed)
+        Tabs:
+        - Tab 1: Similarity Search (find duplicate images)
+        - Tab 2: Rename Images (batch renaming)
         """
-        control_panel = Frame(parent, bd=1, relief="flat")
-        control_panel.grid(row=1, column=1, sticky='ew', pady=5)
+        # Create notebook widget
+        self.notebook = ttk.Notebook(parent)
+        self.notebook.grid(row=1, column=1, sticky='nsew', pady=(0, 5))
 
-        # Configure grid weights for responsive layout
-        control_panel.columnconfigure(1, weight=1)  # Folder section
-        control_panel.columnconfigure(2, weight=2)  # Actions section (larger)
-        control_panel.columnconfigure(3, weight=2)  # Log section (larger)
-        control_panel.columnconfigure(4, weight=0)  # Help button (fixed)
+        # Tab 1: Similarity Search
+        self._setup_similarity_tab()
 
-        self._setup_folder_section(control_panel)
-        self._setup_actions_section(control_panel)
-        self._setup_log_section(control_panel)
-        self._setup_help_section(control_panel)
+        # Tab 2: Rename Images
+        self._setup_rename_tab()
+
+    # ═══════════════════════════════════════════════════════════
+    # TAB 1: SIMILARITY SEARCH
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_similarity_tab(self):
+        """
+        Creates the Similarity Search tab.
+
+        Layout (Grid-based, 1-indexed):
+        - Row 1: Top controls (folder selection + parameters)
+        - Row 2: Image comparison panel (expandable)
+        """
+        # Create tab frame
+        similarity_frame = ttk.Frame(self.notebook)
+        self.notebook.add(similarity_frame, text="Similarity Search")
+
+        # Configure grid weights
+        similarity_frame.columnconfigure(1, weight=1)
+        similarity_frame.rowconfigure(1, weight=0)  # Top controls: fixed height
+        similarity_frame.rowconfigure(2, weight=1)  # Comparison panel: expandable
+
+        # Row 1: Top controls (folder + parameters)
+        self._setup_similarity_controls(similarity_frame)
+
+        # Row 2: Image comparison panel
+        self._setup_comparison_panel(similarity_frame)
+
+    def _setup_similarity_controls(self, parent):
+        """
+        Creates top controls for similarity search tab.
+
+        Grid layout (1 row, 2 columns):
+        - Column 1: Folder selection (weight=1)
+        - Column 2: Parameters section (weight=3)
+        """
+        controls_frame = ttk.Frame(parent)
+        controls_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
+
+        # Configure grid weights
+        controls_frame.columnconfigure(1, weight=1)  # Folder section
+        controls_frame.columnconfigure(2, weight=3)  # Parameters section
+
+        # Column 1: Folder selection
+        self._setup_folder_section(controls_frame)
+
+        # Column 2: Parameters and actions
+        self._setup_actions_section(controls_frame)
 
     def _setup_folder_section(self, parent):
         """
@@ -157,10 +198,10 @@ class UIManager:
 
         Contains:
         - Row 1: Parameters (threshold, hash size)
-        - Row 2: Action buttons (Start, Stop, Rename)
+        - Row 2: Action buttons (Start, Stop)
         - Row 3: Progress tracking (status, progress bar)
         """
-        section = ttk.LabelFrame(parent, text=" Actions: ")
+        section = ttk.LabelFrame(parent, text=" Parameters & Actions ")
         section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid for responsive columns
@@ -192,7 +233,7 @@ class UIManager:
         self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
 
     def _setup_action_buttons(self, parent):
-        """Creates Start, Stop, and Rename buttons."""
+        """Creates Start and Stop buttons."""
         # Start button (dynamic state - needs self.)
         self.start_button = ttk.Button(
             parent,
@@ -200,7 +241,7 @@ class UIManager:
             command=self.app.start_finding_process,
             state='disabled'
         )
-        self.start_button.grid(row=2, column=1, padx=5, pady=5)
+        self.start_button.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
 
         # Stop button (dynamic state - needs self.)
         self.stop_button = ttk.Button(
@@ -209,16 +250,7 @@ class UIManager:
             command=self.app.stop_finding_process,
             state='disabled'
         )
-        self.stop_button.grid(row=2, column=2, padx=5, pady=5)
-
-        # Rename button (dynamic state - needs self.)
-        self.rename_button = ttk.Button(
-            parent,
-            text="Rename",
-            command=self.open_rename_window,
-            state='disabled'
-        )
-        self.rename_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5)
+        self.stop_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
 
     def _setup_progress_tracking(self, parent):
         """Creates status label and progress bar."""
@@ -250,14 +282,104 @@ class UIManager:
         self.progress_label = ttk.Label(status_container, text="0%")
         self.progress_label.grid(row=1, column=3, sticky='e')
 
+    # ═══════════════════════════════════════════════════════════
+    # TAB 2: RENAME IMAGES
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_rename_tab(self):
+        """
+        Creates the Rename Images tab.
+
+        Layout (Grid-based, 1-indexed):
+        - Row 1: Top controls (folder selection + rename button)
+        - Row 2: Rename interface (placeholder for now)
+        """
+        # Create tab frame
+        rename_frame = ttk.Frame(self.notebook)
+        self.notebook.add(rename_frame, text="Rename Images")
+
+        # Configure grid weights
+        rename_frame.columnconfigure(1, weight=1)
+        rename_frame.rowconfigure(1, weight=0)  # Top controls: fixed height
+        rename_frame.rowconfigure(2, weight=1)  # Rename panel: expandable
+
+        # Row 1: Top controls
+        self._setup_rename_controls(rename_frame)
+
+        # Row 2: Rename interface placeholder
+        self._setup_rename_interface(rename_frame)
+
+    def _setup_rename_controls(self, parent):
+        """
+        Creates top controls for rename tab.
+
+        Grid layout (1 row, 2 columns):
+        - Column 1: Folder selection (weight=1)
+        - Column 2: Rename button (weight=3)
+        """
+        controls_frame = ttk.Frame(parent)
+        controls_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
+
+        # Configure grid weights
+        controls_frame.columnconfigure(1, weight=1)  # Folder section
+        controls_frame.columnconfigure(2, weight=3)  # Rename button section
+
+        # Column 1: Folder selection (reuse existing method)
+        folder_section = ttk.LabelFrame(controls_frame, text=" Folder: ")
+        folder_section.grid(row=1, column=1, padx=5, pady=5, sticky='nsew')
+        folder_section.columnconfigure(1, weight=1)
+
+        select_btn = ttk.Button(
+            folder_section,
+            text="Select Image Folder",
+            command=self.select_folder
+        )
+        select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
+
+        # Column 2: Rename button
+        rename_section = ttk.LabelFrame(controls_frame, text=" Rename Actions ")
+        rename_section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
+        rename_section.columnconfigure(1, weight=1)
+
+        self.rename_button = ttk.Button(
+            rename_section,
+            text="Open Rename Window",
+            command=self.open_rename_window,
+            state='disabled'
+        )
+        self.rename_button.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
+
+    def _setup_rename_interface(self, parent):
+        """
+        Creates the rename interface panel (placeholder).
+
+        This could be expanded to show rename preview, patterns, etc.
+        """
+        interface_frame = ttk.LabelFrame(parent, text=" Rename Interface ")
+        interface_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
+
+        # Placeholder label
+        placeholder = ttk.Label(
+            interface_frame,
+            text="Use the 'Open Rename Window' button above to access the rename functionality.\n"
+                 "Future versions may include inline renaming features here.",
+            justify='center',
+            foreground='gray'
+        )
+        placeholder.grid(row=1, column=1, padx=20, pady=50)
+
+    # ═══════════════════════════════════════════════════════════
+    # LOG SECTION (BOTTOM OF MAIN WINDOW)
+    # ═══════════════════════════════════════════════════════════
+
     def _setup_log_section(self, parent):
         """
-        Log section with scrollable text output.
+        Log section with scrollable text output (bottom of window).
 
         Redirects stdout/stderr to this widget.
         """
-        section = ttk.LabelFrame(parent, text=" Log: ")
-        section.grid(row=1, column=3, padx=5, pady=5, sticky='nsew')
+        section = ttk.LabelFrame(parent, text=" Log ")
+        section.grid(row=2, column=1, padx=5, pady=(0, 5), sticky='nsew')
 
         # Configure internal grid
         section.columnconfigure(1, weight=1)
@@ -266,13 +388,18 @@ class UIManager:
         # Log text widget (dynamic - needs self.)
         self.log_text = Text(
             section,
-            height=5,
+            height=6,
             state='disabled',
             wrap='word',
             bg='lightgrey',
-            font=("Helvetica", 9)
+            font=("Consolas", 9)
         )
         self.log_text.grid(row=1, column=1, sticky='nsew', padx=2, pady=2)
+
+        # Add scrollbar
+        scrollbar = ttk.Scrollbar(section, command=self.log_text.yview)
+        scrollbar.grid(row=1, column=2, sticky='ns', pady=2)
+        self.log_text.config(yscrollcommand=scrollbar.set)
 
         # Configure text tags for colored output
         self.log_text.tag_configure("normal", foreground="black")
@@ -286,13 +413,8 @@ class UIManager:
         sys.stdout = self.TextRedirector(self.log_text, "stdout")
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
-    def _setup_help_section(self, parent):
-        """Creates Help button."""
-        help_btn = ttk.Button(parent, text="Help", command=self.open_help)
-        help_btn.grid(row=1, column=4, padx=15, pady=15, sticky='ns')
-
     # ═══════════════════════════════════════════════════════════
-    # COMPARISON PANEL SECTION
+    # COMPARISON PANEL SECTION (Similarity Tab)
     # ═══════════════════════════════════════════════════════════
 
     def _setup_comparison_panel(self, parent):
@@ -312,8 +434,8 @@ class UIManager:
         - Row 5: Open images button
         """
         # Main comparison container (needs self. - used in show_images)
-        self.image_frame = ttk.Frame(parent, relief="flat")
-        self.image_frame.grid(row=2, column=1, sticky='nsew')
+        self.image_frame = ttk.LabelFrame(parent, text=" Image Comparison ")
+        self.image_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
 
         # Configure grid weights for responsive layout
         self.image_frame.columnconfigure(1, weight=1)  # Left column: expandable
