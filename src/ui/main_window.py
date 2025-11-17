@@ -53,34 +53,38 @@ class UIManager:
         """
         Sets up the user interface of the application.
 
-        Layout structure (Grid-based with weights):
+        Layout structure (Grid-based with weights, 1-indexed):
         ┌─────────────────────────────────────────────────┐
-        │ Row 0: Control Panel (weight=0, fixed height)   │
+        │ Row 1: Control Panel (weight=0, fixed height)   │
         ├─────────────────────────────────────────────────┤
-        │ Row 1: Image Comparison (weight=1, expandable)  │
+        │ Row 2: Image Comparison (weight=1, expandable)  │
         │  [Image 1]         [Info]         [Image 2]     │
-        │  [Buttons Row 1: Archive/Skip]                  │
-        │  [Buttons Row 2: Metadata]                      │
-        │  [Buttons Row 3: Open Images]                   │
+        │  [Buttons Row 3: Archive/Skip]                  │
+        │  [Buttons Row 4: Metadata]                      │
+        │  [Buttons Row 5: Open Images]                   │
         └─────────────────────────────────────────────────┘
+
+        Grid numbering starts at 1 (not 0) for better readability:
+        - Rows: 1, 2, 3, 4, 5, ...
+        - Columns: 1, 2, 3, 4, ...
         """
         # Configure root window grid weights
-        self.root.columnconfigure(0, weight=1)
-        self.root.rowconfigure(0, weight=1)
+        self.root.columnconfigure(1, weight=1)
+        self.root.rowconfigure(1, weight=1)
 
         # Main container with grid layout
         main_container = Frame(self.root)
-        main_container.grid(row=0, column=0, padx=10, pady=10, sticky='nsew')
+        main_container.grid(row=1, column=1, padx=10, pady=10, sticky='nsew')
 
         # Configure main container grid weights
-        main_container.columnconfigure(0, weight=1)
-        main_container.rowconfigure(0, weight=0)  # Control panel: fixed height
-        main_container.rowconfigure(1, weight=1)  # Comparison panel: expandable
+        main_container.columnconfigure(1, weight=1)
+        main_container.rowconfigure(1, weight=0)  # Control panel: fixed height
+        main_container.rowconfigure(2, weight=1)  # Comparison panel: expandable
 
-        # Top section: controls (row 0, fixed height)
+        # Top section: controls (row 1, fixed height)
         self._setup_control_panel(main_container)
 
-        # Bottom section: image comparison (row 1, expandable)
+        # Bottom section: image comparison (row 2, expandable)
         self._setup_comparison_panel(main_container)
 
         # Restore preferences if available
@@ -98,19 +102,19 @@ class UIManager:
         Creates the top control panel with 4 sections using grid layout.
 
         Grid layout:
-        - Column 0: Folder section (weight=1)
-        - Column 1: Actions section (weight=2)
-        - Column 2: Log section (weight=2)
-        - Column 3: Help section (weight=0, fixed)
+        - Column 1: Folder section (weight=1)
+        - Column 2: Actions section (weight=2)
+        - Column 3: Log section (weight=2)
+        - Column 4: Help section (weight=0, fixed)
         """
         control_panel = Frame(parent, bd=1, relief="flat")
-        control_panel.grid(row=0, column=0, sticky='ew', pady=5)
+        control_panel.grid(row=1, column=1, sticky='ew', pady=5)
 
         # Configure grid weights for responsive layout
-        control_panel.columnconfigure(0, weight=1)  # Folder section
-        control_panel.columnconfigure(1, weight=2)  # Actions section (larger)
-        control_panel.columnconfigure(2, weight=2)  # Log section (larger)
-        control_panel.columnconfigure(3, weight=0)  # Help button (fixed)
+        control_panel.columnconfigure(1, weight=1)  # Folder section
+        control_panel.columnconfigure(2, weight=2)  # Actions section (larger)
+        control_panel.columnconfigure(3, weight=2)  # Log section (larger)
+        control_panel.columnconfigure(4, weight=0)  # Help button (fixed)
 
         self._setup_folder_section(control_panel)
         self._setup_actions_section(control_panel)
@@ -122,14 +126,14 @@ class UIManager:
         Folder selection section.
 
         Contains:
-        - Select Folder button
-        - Current folder path label
+        - Row 1: Select Folder button
+        - Row 2: Current folder path label
         """
         section = ttk.LabelFrame(parent, text=" Folder: ")
-        section.grid(row=0, column=0, padx=5, pady=5, sticky='nsew')
+        section.grid(row=1, column=1, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid
-        section.columnconfigure(0, weight=1)
+        section.columnconfigure(1, weight=1)
 
         # Button
         select_btn = ttk.Button(
@@ -137,7 +141,7 @@ class UIManager:
             text="Select Image Folder",
             command=self.select_folder
         )
-        select_btn.grid(row=0, column=0, pady=5, padx=5, sticky='ew')
+        select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
 
         # Path label (dynamic - needs self.)
         self.folder_path_label = ttk.Label(
@@ -145,25 +149,25 @@ class UIManager:
             text="No folder selected",
             wraplength=250
         )
-        self.folder_path_label.grid(row=1, column=0, padx=5, pady=5, sticky='ew')
+        self.folder_path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
 
     def _setup_actions_section(self, parent):
         """
         Actions section with parameters and buttons.
 
         Contains:
-        - Parameters (threshold, hash size)
-        - Action buttons (Start, Stop, Rename)
-        - Progress tracking (status, progress bar)
+        - Row 1: Parameters (threshold, hash size)
+        - Row 2: Action buttons (Start, Stop, Rename)
+        - Row 3: Progress tracking (status, progress bar)
         """
         section = ttk.LabelFrame(parent, text=" Actions: ")
-        section.grid(row=0, column=1, padx=5, pady=5, sticky='nsew')
+        section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid for responsive columns
-        section.columnconfigure(0, weight=1)
         section.columnconfigure(1, weight=1)
         section.columnconfigure(2, weight=1)
         section.columnconfigure(3, weight=1)
+        section.columnconfigure(4, weight=1)
 
         self._setup_parameters_widgets(section)
         self._setup_action_buttons(section)
@@ -173,19 +177,19 @@ class UIManager:
         """Creates threshold and hash size inputs."""
         # Threshold
         ttk.Label(parent, text="Similarity Threshold (%):").grid(
-            row=0, column=0, padx=5, pady=5, sticky='e'
+            row=1, column=1, padx=5, pady=5, sticky='e'
         )
         self.threshold_entry = ttk.Entry(parent)
         self.threshold_entry.insert(0, str(self.app.threshold))
-        self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
+        self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
 
         # Hash size
         ttk.Label(parent, text="Comparison Resolution:").grid(
-            row=0, column=2, padx=5, pady=5, sticky='e'
+            row=1, column=3, padx=5, pady=5, sticky='e'
         )
         self.hash_size_entry = ttk.Entry(parent)
         self.hash_size_entry.insert(0, str(self.app.hash_size))
-        self.hash_size_entry.grid(row=0, column=3, padx=5, pady=5, sticky='w')
+        self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
 
     def _setup_action_buttons(self, parent):
         """Creates Start, Stop, and Rename buttons."""
@@ -196,7 +200,7 @@ class UIManager:
             command=self.app.start_finding_process,
             state='disabled'
         )
-        self.start_button.grid(row=1, column=0, padx=5, pady=5)
+        self.start_button.grid(row=2, column=1, padx=5, pady=5)
 
         # Stop button (dynamic state - needs self.)
         self.stop_button = ttk.Button(
@@ -205,7 +209,7 @@ class UIManager:
             command=self.app.stop_finding_process,
             state='disabled'
         )
-        self.stop_button.grid(row=1, column=1, padx=5, pady=5)
+        self.stop_button.grid(row=2, column=2, padx=5, pady=5)
 
         # Rename button (dynamic state - needs self.)
         self.rename_button = ttk.Button(
@@ -214,23 +218,23 @@ class UIManager:
             command=self.open_rename_window,
             state='disabled'
         )
-        self.rename_button.grid(row=1, column=2, columnspan=2, padx=5, pady=5)
+        self.rename_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5)
 
     def _setup_progress_tracking(self, parent):
         """Creates status label and progress bar."""
         # Container for status widgets
         status_container = Frame(parent, bd=1, relief="flat")
-        status_container.grid(row=2, column=0, columnspan=4, padx=5, pady=5, sticky='ew')
-        status_container.grid_columnconfigure(0, weight=1)
-        status_container.grid_columnconfigure(1, weight=3)
+        status_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
+        status_container.grid_columnconfigure(1, weight=1)
+        status_container.grid_columnconfigure(2, weight=3)
 
         # Status label (dynamic - needs self.)
         self.status_label = ttk.Label(status_container, text="Status: Idle")
-        self.status_label.grid(row=0, column=0, sticky='w')
+        self.status_label.grid(row=1, column=1, sticky='w')
 
         # Progress bar (dynamic - needs self.)
         self.progress_bar = ttk.Progressbar(status_container, maximum=100)
-        self.progress_bar.grid(row=0, column=1, sticky='ew')
+        self.progress_bar.grid(row=1, column=2, sticky='ew')
 
         # Style configuration
         style = ttk.Style()
@@ -244,7 +248,7 @@ class UIManager:
 
         # Progress percentage (dynamic - needs self.)
         self.progress_label = ttk.Label(status_container, text="0%")
-        self.progress_label.grid(row=0, column=2, sticky='e')
+        self.progress_label.grid(row=1, column=3, sticky='e')
 
     def _setup_log_section(self, parent):
         """
@@ -253,11 +257,11 @@ class UIManager:
         Redirects stdout/stderr to this widget.
         """
         section = ttk.LabelFrame(parent, text=" Log: ")
-        section.grid(row=0, column=2, padx=5, pady=5, sticky='nsew')
+        section.grid(row=1, column=3, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid
-        section.columnconfigure(0, weight=1)
-        section.rowconfigure(0, weight=1)
+        section.columnconfigure(1, weight=1)
+        section.rowconfigure(1, weight=1)
 
         # Log text widget (dynamic - needs self.)
         self.log_text = Text(
@@ -268,7 +272,7 @@ class UIManager:
             bg='lightgrey',
             font=("Helvetica", 9)
         )
-        self.log_text.grid(row=0, column=0, sticky='nsew', padx=2, pady=2)
+        self.log_text.grid(row=1, column=1, sticky='nsew', padx=2, pady=2)
 
         # Configure text tags for colored output
         self.log_text.tag_configure("normal", foreground="black")
@@ -285,7 +289,7 @@ class UIManager:
     def _setup_help_section(self, parent):
         """Creates Help button."""
         help_btn = ttk.Button(parent, text="Help", command=self.open_help)
-        help_btn.grid(row=0, column=3, padx=15, pady=15, sticky='ns')
+        help_btn.grid(row=1, column=4, padx=15, pady=15, sticky='ns')
 
     # ═══════════════════════════════════════════════════════════
     # COMPARISON PANEL SECTION
@@ -296,26 +300,26 @@ class UIManager:
         Creates the image comparison panel with grid layout.
 
         Grid layout (3 columns with weights):
-        - Column 0: Left image + controls (weight=1, expandable)
-        - Column 1: Center info (weight=0, fixed)
-        - Column 2: Right image + controls (weight=1, expandable)
+        - Column 1: Left image + controls (weight=1, expandable)
+        - Column 2: Center info (weight=0, fixed)
+        - Column 3: Right image + controls (weight=1, expandable)
 
         Rows:
-        - Row 0: Image displays (weight=1, expandable)
-        - Row 1: Image names
-        - Row 2: Archive/Skip buttons
-        - Row 3: Metadata buttons
-        - Row 4: Open images button
+        - Row 1: Image displays (weight=1, expandable)
+        - Row 2: Image names
+        - Row 3: Archive/Skip buttons
+        - Row 4: Metadata buttons
+        - Row 5: Open images button
         """
         # Main comparison container (needs self. - used in show_images)
         self.image_frame = ttk.Frame(parent, relief="flat")
-        self.image_frame.grid(row=1, column=0, sticky='nsew')
+        self.image_frame.grid(row=2, column=1, sticky='nsew')
 
         # Configure grid weights for responsive layout
-        self.image_frame.columnconfigure(0, weight=1)  # Left column: expandable
-        self.image_frame.columnconfigure(1, weight=0)  # Center column: fixed
-        self.image_frame.columnconfigure(2, weight=1)  # Right column: expandable
-        self.image_frame.rowconfigure(0, weight=1)     # Images row: expandable
+        self.image_frame.columnconfigure(1, weight=1)  # Left column: expandable
+        self.image_frame.columnconfigure(2, weight=0)  # Center column: fixed
+        self.image_frame.columnconfigure(3, weight=1)  # Right column: expandable
+        self.image_frame.rowconfigure(1, weight=1)     # Images row: expandable
 
         self._setup_image_displays()
         self._setup_image_labels()
@@ -325,28 +329,28 @@ class UIManager:
         self._setup_keyboard_shortcuts()
 
     def _setup_image_displays(self):
-        """Creates image display labels (row 0)."""
+        """Creates image display labels (row 1)."""
         # Left image (dynamic - needs self.)
         self.image_label1 = ttk.Label(self.image_frame)
-        self.image_label1.grid(row=0, column=0, padx=0, pady=5)
+        self.image_label1.grid(row=1, column=1, padx=0, pady=5)
 
         # Right image (dynamic - needs self.)
         self.image_label2 = ttk.Label(self.image_frame)
-        self.image_label2.grid(row=0, column=2, padx=0, pady=5)
+        self.image_label2.grid(row=1, column=3, padx=0, pady=5)
 
     def _setup_image_labels(self):
-        """Creates filename and similarity labels (row 1)."""
+        """Creates filename and similarity labels (row 2)."""
         # Left filename (dynamic - needs self.)
         self.image_name_label1 = ttk.Label(
             self.image_frame,
             font=("Helvetica", 10, "bold"),
             foreground="blue"
         )
-        self.image_name_label1.grid(row=1, column=0, padx=0, pady=5)
+        self.image_name_label1.grid(row=2, column=1, padx=0, pady=5)
 
         # Center similarity info (dynamic - needs self.)
         self.info_label = ttk.Label(self.image_frame, text="")
-        self.info_label.grid(row=1, column=0, columnspan=3, pady=5)
+        self.info_label.grid(row=2, column=1, columnspan=3, pady=5)
 
         # Right filename (dynamic - needs self.)
         self.image_name_label2 = ttk.Label(
@@ -354,17 +358,17 @@ class UIManager:
             font=("Helvetica", 10, "bold"),
             foreground="blue"
         )
-        self.image_name_label2.grid(row=1, column=2, padx=0, pady=5)
+        self.image_name_label2.grid(row=2, column=3, padx=0, pady=5)
 
     def _setup_archive_controls(self):
-        """Creates Archive and Skip buttons (row 2)."""
+        """Creates Archive and Skip buttons (row 3)."""
         # Archive left button (dynamic - needs self.)
         self.archive_button1 = ttk.Button(
             self.image_frame,
             text="Archive Image (◀)",
             command=lambda: self.set_archive_choice(self.current_image_path1)
         )
-        self.archive_button1.grid(row=2, column=0, pady=5)
+        self.archive_button1.grid(row=3, column=1, pady=5)
         self.archive_button1.grid_remove()  # Hidden by default
 
         # Skip button (dynamic - needs self.)
@@ -373,7 +377,7 @@ class UIManager:
             text="Skip (▼)",
             command=self.skip_operation
         )
-        self.skip_button.grid(row=2, column=1, pady=5)
+        self.skip_button.grid(row=3, column=2, pady=5)
         self.skip_button.grid_remove()  # Hidden by default
 
         # Archive right button (dynamic - needs self.)
@@ -382,18 +386,18 @@ class UIManager:
             text="Archive Image (▶)",
             command=lambda: self.set_archive_choice(self.current_image_path2)
         )
-        self.archive_button2.grid(row=2, column=2, pady=5)
+        self.archive_button2.grid(row=3, column=3, pady=5)
         self.archive_button2.grid_remove()  # Hidden by default
 
     def _setup_metadata_controls(self):
-        """Creates Show Metadata buttons (row 3)."""
+        """Creates Show Metadata buttons (row 4)."""
         # Left metadata button (dynamic - needs self.)
         self.metadata_button1 = ttk.Button(
             self.image_frame,
             text="Show Metadata",
             command=lambda: self.show_metadata(self.current_image_path1)
         )
-        self.metadata_button1.grid(row=3, column=0, pady=5)
+        self.metadata_button1.grid(row=4, column=1, pady=5)
         self.metadata_button1.grid_remove()  # Hidden by default
 
         # Right metadata button (dynamic - needs self.)
@@ -402,18 +406,18 @@ class UIManager:
             text="Show Metadata",
             command=lambda: self.show_metadata(self.current_image_path2)
         )
-        self.metadata_button2.grid(row=3, column=2, pady=5)
+        self.metadata_button2.grid(row=4, column=3, pady=5)
         self.metadata_button2.grid_remove()  # Hidden by default
 
     def _setup_open_button(self):
-        """Creates Open Images button (row 4)."""
+        """Creates Open Images button (row 5)."""
         # Open images button (dynamic - needs self.)
         self.open_button = ttk.Button(
             self.image_frame,
             text="Open Images",
             command=self.open_images
         )
-        self.open_button.grid(row=4, column=0, columnspan=3, padx=0, pady=5)
+        self.open_button.grid(row=5, column=1, columnspan=3, padx=0, pady=5)
         self.open_button.grid_remove()  # Hidden by default
 
     def _setup_keyboard_shortcuts(self):

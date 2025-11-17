@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(\"venv/Scripts/python.exe\" -m pytest tests/unit/ -v --tb=short -x)",
-      "Bash(\"venv/Scripts/python.exe\" scripts/bump_version.py:*)"
+      "Bash(\"venv/Scripts/python.exe\" scripts/bump_version.py:*)",
+      "Bash(venv/Scripts/python.exe:*)"
     ],
     "deny": [],
     "ask": []
