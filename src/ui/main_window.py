@@ -10,11 +10,13 @@ import os
 import sys
 import subprocess
 import markdown
+from PIL import Image, ImageTk
+
 from tkinter import END, BooleanVar, filedialog, font
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
-from PIL import Image, ImageTk
+from ttkbootstrap.tooltip import ToolTip
 
 from src.ui.rename_window import RenameWindow
 from src.utils.metadata_viewer import MetadataViewer
@@ -187,6 +189,7 @@ class UIManager:
         select_btn = ttk.Button(
             section,
             text="Select Image Folder",
+            bootstyle="primary",
             command=self.select_folder
         )
         select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
@@ -230,6 +233,11 @@ class UIManager:
         self.threshold_entry = ttk.Entry(parent)
         self.threshold_entry.insert(0, str(self.app.threshold))
         self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
+        ToolTip(
+            self.threshold_entry,
+            text="Similarity threshold (0-100%)\nHigher = stricter matching",
+            bootstyle="info"
+        )
 
         # Hash size
         ttk.Label(parent, text="Comparison Resolution:").grid(
@@ -245,6 +253,7 @@ class UIManager:
         self.start_button = ttk.Button(
             parent,
             text="Start Finding Similarity",
+            bootstyle="primary",
             command=self.app.start_finding_process,
             state='disabled'
         )
@@ -254,6 +263,7 @@ class UIManager:
         self.stop_button = ttk.Button(
             parent,
             text="Stop",
+            bootstyle="danger-outline",
             command=self.app.stop_finding_process,
             state='disabled'
         )
@@ -351,6 +361,7 @@ class UIManager:
         self.rename_button = ttk.Button(
             rename_section,
             text="Open Rename Window",
+            bootstyle="primary",
             command=self.open_rename_window,
             state='disabled'
         )
@@ -494,6 +505,7 @@ class UIManager:
         self.archive_button1 = ttk.Button(
             self.image_frame,
             text="Archive Image (◀)",
+            bootstyle="warning",
             command=lambda: self.set_archive_choice(self.current_image_path1)
         )
         self.archive_button1.grid(row=3, column=1, pady=5)
@@ -503,6 +515,7 @@ class UIManager:
         self.skip_button = ttk.Button(
             self.image_frame,
             text="Skip (▼)",
+            bootstyle="primary",
             command=self.skip_operation
         )
         self.skip_button.grid(row=3, column=2, pady=5)
@@ -512,6 +525,7 @@ class UIManager:
         self.archive_button2 = ttk.Button(
             self.image_frame,
             text="Archive Image (▶)",
+            bootstyle="warning",
             command=lambda: self.set_archive_choice(self.current_image_path2)
         )
         self.archive_button2.grid(row=3, column=3, pady=5)
@@ -523,6 +537,7 @@ class UIManager:
         self.metadata_button1 = ttk.Button(
             self.image_frame,
             text="Show Metadata",
+            bootstyle="info-outline",
             command=lambda: self.show_metadata(self.current_image_path1)
         )
         self.metadata_button1.grid(row=4, column=1, pady=5)
@@ -532,6 +547,7 @@ class UIManager:
         self.metadata_button2 = ttk.Button(
             self.image_frame,
             text="Show Metadata",
+            bootstyle="info-outline",
             command=lambda: self.show_metadata(self.current_image_path2)
         )
         self.metadata_button2.grid(row=4, column=3, pady=5)
@@ -543,9 +559,10 @@ class UIManager:
         self.open_button = ttk.Button(
             self.image_frame,
             text="Open Images",
+            bootstyle="info",
             command=self.open_images
         )
-        self.open_button.grid(row=5, column=1, columnspan=3, padx=0, pady=5)
+        self.open_button.grid(row=4, column=2, pady=5)
         self.open_button.grid_remove()  # Hidden by default
 
     def _setup_keyboard_shortcuts(self):
