@@ -4,7 +4,8 @@
       "Bash(\"venv/Scripts/python.exe\" -m pytest tests/unit/ -v --tb=short -x)",
       "Bash(\"venv/Scripts/python.exe\" scripts/bump_version.py:*)",
       "Bash(venv/Scripts/python.exe:*)",
-      "Bash(timeout /t 3)"
+      "Bash(timeout /t 3)",
+      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile ui/main_window.py)"
     ],
     "deny": [],
     "ask": []

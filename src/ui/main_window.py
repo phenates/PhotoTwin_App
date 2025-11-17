@@ -11,6 +11,7 @@ import sys
 import subprocess
 import markdown
 from PIL import Image, ImageTk
+from datetime import datetime, timedelta
 
 from tkinter import END, BooleanVar, filedialog, font, Menu
 import ttkbootstrap as ttk
@@ -18,8 +19,8 @@ from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
 from ttkbootstrap.tooltip import ToolTip
 
-from src.ui.rename_window import RenameWindow
 from src.utils.metadata_viewer import MetadataViewer
+from src.core.image_renamer import ImageRenamer
 
 
 class UIManager:
@@ -45,16 +46,6 @@ class UIManager:
         self._resize_after_id = None  # Track scheduled resize callback
         self._is_closing = False  # Flag to prevent callbacks during shutdown
         self.current_theme = "darkly"  # Track current theme
-
-    def open_rename_window(self):
-        """
-        Opens the image renaming window
-        """
-        try:
-            rename_window = RenameWindow(self.root, self.app)
-            rename_window.grab_set()  # Make the window modal
-        except Exception as e:
-            Messagebox.show_error(f"Unable to open the renaming window: {e}", "Error")
 
     def setup_main_window(self):
         """
@@ -225,16 +216,24 @@ class UIManager:
         # Column 2: Parameters and actions
         self._setup_actions_section(controls_frame)
 
-    def _setup_folder_section(self, parent):
+    def _create_folder_section(self, parent, row, column):
         """
-        Folder selection section.
+        Common folder selection section used in multiple tabs.
+
+        Args:
+            parent: Parent widget
+            row: Grid row position
+            column: Grid column position
 
         Contains:
         - Row 1: Select Folder button
         - Row 2: Current folder path label
+
+        Returns:
+            The folder section labelframe
         """
         section = ttk.Labelframe(parent, text=" Folder: ")
-        section.grid(row=1, column=1, padx=5, pady=5, sticky='nsew')
+        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid
         section.columnconfigure(1, weight=1)
@@ -248,13 +247,29 @@ class UIManager:
         )
         select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
 
-        # Path label (dynamic - needs self.)
-        self.folder_path_label = ttk.Label(
+        # Path label - create for each tab and store in list
+        if not hasattr(self, 'folder_path_labels'):
+            self.folder_path_labels = []
+
+        path_label = ttk.Label(
             section,
             text="No folder selected",
             wraplength=350
         )
-        self.folder_path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
+        path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
+        self.folder_path_labels.append(path_label)
+
+        return section
+
+    def _setup_folder_section(self, parent):
+        """
+        Folder selection section for similarity tab.
+
+        Contains:
+        - Row 1: Select Folder button
+        - Row 2: Current folder path label
+        """
+        self._create_folder_section(parent, row=1, column=1)
 
     def _setup_actions_section(self, parent):
         """
@@ -363,7 +378,7 @@ class UIManager:
             def _update_gauge_text(self):
                 # Combine status and percentage
                 combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
-                self.gauge.configure(text=combined_text)
+                self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
 
         # Create a wrapper object for progress_label compatibility
         class ProgressLabelWrapper:
@@ -384,7 +399,7 @@ class UIManager:
             def _update_gauge_text(self):
                 # Combine status and percentage
                 combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
-                self.gauge.configure(text=combined_text)
+                self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
 
         self.status_label = StatusLabelWrapper(self.progress_gauge, self)
         self.progress_label = ProgressLabelWrapper(self.progress_gauge, self)
@@ -418,63 +433,180 @@ class UIManager:
 
     def _setup_rename_controls(self, parent):
         """
-        Creates top controls for rename tab.
+        Creates top controls for rename tab (just folder selection).
 
-        Grid layout (1 row, 2 columns):
-        - Column 1: Folder selection (weight=1)
-        - Column 2: Rename button (weight=3)
+        Grid layout (1 row, 1 column):
+        - Column 1: Folder selection
         """
         controls_frame = ttk.Frame(parent)
         controls_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
 
         # Configure grid weights
-        controls_frame.columnconfigure(1, weight=1)  # Folder section
-        controls_frame.columnconfigure(2, weight=3)  # Rename button section
+        controls_frame.columnconfigure(1, weight=1)
 
-        # Column 1: Folder selection (reuse existing method)
-        folder_section = ttk.Labelframe(controls_frame, text=" Folder: ")
-        folder_section.grid(row=1, column=1, padx=5, pady=5, sticky='nsew')
-        folder_section.columnconfigure(1, weight=1)
-
-        select_btn = ttk.Button(
-            folder_section,
-            text="Select Image Folder",
-            command=self.select_folder
-        )
-        select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
-
-        # Column 2: Rename button
-        rename_section = ttk.Labelframe(controls_frame, text=" Rename Actions ")
-        rename_section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
-        rename_section.columnconfigure(1, weight=1)
-
-        self.rename_button = ttk.Button(
-            rename_section,
-            text="Open Rename Window",
-            bootstyle="primary",
-            command=self.open_rename_window,
-            state='disabled'
-        )
-        self.rename_button.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
+        # Folder selection
+        self._create_folder_section(controls_frame, row=1, column=1)
 
     def _setup_rename_interface(self, parent):
         """
-        Creates the rename interface panel (placeholder).
+        Creates the rename interface panel with full functionality.
 
-        This could be expanded to show rename preview, patterns, etc.
+        Grid layout (rows):
+        - Row 1: Explanation
+        - Row 2: Example
+        - Row 3: Options (suffix)
+        - Row 4: Rename button
+        - Row 5: Results (expandable)
         """
-        interface_frame = ttk.Labelframe(parent, text=" Rename Interface ")
+        # Main container
+        interface_frame = ttk.Frame(parent)
         interface_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
 
-        # Placeholder label
-        placeholder = ttk.Label(
+        # Configure grid
+        interface_frame.columnconfigure(1, weight=1)
+        interface_frame.rowconfigure(5, weight=1)  # Results area expandable
+
+        # Row 1: Explanation
+        explanation_frame = ttk.Labelframe(
             interface_frame,
-            text="Use the 'Open Rename Window' button above to access the rename functionality.\n"
-                 "Future versions may include inline renaming features here.",
-            justify='center',
-            foreground='gray'
+            text=" Functionality ",
+            padding=10
         )
-        placeholder.grid(row=1, column=1, padx=20, pady=50)
+        explanation_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
+
+        explanation_text = """This feature automatically renames your images using their shooting date.
+
+• The new name will be in the format: YYYY-MM-DD_HH-MM
+• If a suffix is specified, it will be added after the date
+• If multiple images have the same date, a number will be appended
+• The date is extracted from EXIF metadata or, if not available, from the file's modification date"""
+
+        ttk.Label(
+            explanation_frame,
+            text=explanation_text,
+            wraplength=700,
+            justify="left"
+        ).pack(fill="x", pady=5)
+
+        # Row 2: Dynamic example
+        example_frame = ttk.Labelframe(
+            interface_frame,
+            text=" Example ",
+            padding=10
+        )
+        example_frame.grid(row=2, column=1, sticky='ew', padx=5, pady=5)
+
+        # Example date (one week before today)
+        example_date = datetime.now() - timedelta(days=7)
+        example_time = example_date.strftime('%Y-%m-%d_%H-%M')
+
+        self.rename_example_label = ttk.Label(
+            example_frame,
+            text=(
+                f"For a photo taken on {example_date.strftime('%d/%m/%Y at %H:%M')}\n"
+                f"Original name: IMG_1234.jpg\n"
+                f"→ New name: {example_time}.jpg"
+            ),
+            justify="left"
+        )
+        self.rename_example_label.pack(fill="x", pady=5)
+
+        # Row 3: Options (suffix)
+        options_frame = ttk.Labelframe(
+            interface_frame,
+            text=" Options ",
+            padding=5
+        )
+        options_frame.grid(row=3, column=1, sticky='ew', padx=5, pady=5)
+
+        ttk.Label(options_frame, text="Suffix (optional):").pack(side="left", padx=5)
+        self.rename_suffix_entry = ttk.Entry(options_frame)
+        self.rename_suffix_entry.pack(side="left", fill="x", expand=True, padx=5)
+        self.rename_suffix_entry.bind('<KeyRelease>', self._update_rename_example)
+
+        # Row 4: Rename button
+        self.execute_rename_button = ttk.Button(
+            interface_frame,
+            text="Rename Images",
+            bootstyle="success",
+            command=self._execute_rename
+        )
+        self.execute_rename_button.grid(row=4, column=1, pady=10)
+
+        # Row 5: Results area (expandable)
+        results_frame = ttk.Labelframe(
+            interface_frame,
+            text=" Results ",
+            padding=5
+        )
+        results_frame.grid(row=5, column=1, sticky='nsew', padx=5, pady=5)
+        results_frame.columnconfigure(1, weight=1)
+        results_frame.rowconfigure(1, weight=1)
+
+        self.rename_results_text = ttk.Text(
+            results_frame,
+            wrap="word",
+            height=10,
+            font=("Consolas", 9)
+        )
+        self.rename_results_text.grid(row=1, column=1, sticky='nsew')
+
+        # Add scrollbar
+        results_scrollbar = ttk.Scrollbar(
+            results_frame,
+            command=self.rename_results_text.yview
+        )
+        results_scrollbar.grid(row=1, column=2, sticky='ns')
+        self.rename_results_text.config(yscrollcommand=results_scrollbar.set)
+
+    def _update_rename_example(self, event=None):
+        """Updates the rename example with the current suffix."""
+        example_date = datetime.now() - timedelta(days=7)
+        example_time = example_date.strftime('%Y-%m-%d_%H-%M')
+        suffix = self.rename_suffix_entry.get().strip()
+
+        if suffix:
+            new_name = f"{example_time}_{suffix}.jpg"
+        else:
+            new_name = f"{example_time}.jpg"
+
+        self.rename_example_label.config(
+            text=(
+                f"For a photo taken on {example_date.strftime('%d/%m/%Y at %H:%M')}\n"
+                f"Original name: IMG_1234.jpg\n"
+                f"→ New name: {new_name}"
+            )
+        )
+
+    def _execute_rename(self):
+        """Executes the rename operation on images in the selected folder."""
+        folder = self.app.image_folder
+        suffix = self.rename_suffix_entry.get().strip()
+
+        if not folder:
+            Messagebox.show_error("Please select a source folder", "Error")
+            return
+
+        if not os.path.exists(folder):
+            Messagebox.show_error("The selected folder does not exist", "Error")
+            return
+
+        # Rename images
+        results = ImageRenamer.rename_folder(folder, suffix)
+
+        # Display results
+        self.rename_results_text.delete(1.0, END)
+        success_count = sum(1 for _, success, _ in results if success)
+        self.rename_results_text.insert(
+            END,
+            f"Renaming completed. {success_count}/{len(results)} images renamed successfully.\n\n"
+        )
+
+        for old_name, success, message in results:
+            status = "✓" if success else "✗"
+            self.rename_results_text.insert(END, f"{status} {old_name} -> {message}\n")
+
+        self.rename_results_text.see(END)
 
     # ═══════════════════════════════════════════════════════════
     # LOG SECTION (BOTTOM OF MAIN WINDOW)
@@ -482,20 +614,36 @@ class UIManager:
 
     def _setup_log_section(self, parent):
         """
-        Log section with scrollable text output (bottom of window).
+        Log section with collapsible frame to save space.
 
         Redirects stdout/stderr to this widget.
         """
-        section = ttk.Labelframe(parent, text=" Log ")
-        section.grid(row=2, column=1, padx=5, pady=(0, 5), sticky='nsew')
+        # Create container for collapsible frame
+        log_container = ttk.Frame(parent)
+        log_container.grid(row=2, column=1, padx=5, pady=(0, 5), sticky='ew')
+        log_container.columnconfigure(1, weight=1)
 
-        # Configure internal grid
-        section.columnconfigure(1, weight=1)
-        section.rowconfigure(1, weight=1)
+        # Create collapsible button
+        self.log_collapsed = BooleanVar(value=False)
+        log_toggle_btn = ttk.Checkbutton(
+            log_container,
+            text="▼ Show Logs",
+            variable=self.log_collapsed,
+            command=self._toggle_log_section,
+            bootstyle="toolbutton"
+        )
+        log_toggle_btn.grid(row=1, column=1, sticky='w', padx=5)
+
+        # Collapsible content frame
+        self.log_content_frame = ttk.Frame(log_container)
+        self.log_content_frame.grid(row=2, column=1, sticky='nsew', padx=5, pady=(5, 0))
+        self.log_content_frame.columnconfigure(1, weight=1)
+        self.log_content_frame.rowconfigure(1, weight=1)
+        self.log_content_frame.grid_remove()  # Initially collapsed
 
         # Log text widget (dynamic - needs self.)
         self.log_text = ttk.Text(
-            section,
+            self.log_content_frame,
             height=6,
             state='disabled',
             wrap='word',
@@ -504,7 +652,7 @@ class UIManager:
         self.log_text.grid(row=1, column=1, sticky='nsew', padx=0, pady=0)
 
         # Add scrollbar
-        scrollbar = ttk.Scrollbar(section, command=self.log_text.yview)
+        scrollbar = ttk.Scrollbar(self.log_content_frame, command=self.log_text.yview)
         scrollbar.grid(row=1, column=2, sticky='ns', pady=2)
         self.log_text.config(yscrollcommand=scrollbar.set)
 
@@ -519,6 +667,13 @@ class UIManager:
         # Redirect stdout/stderr
         sys.stdout = self.TextRedirector(self.log_text, "stdout")
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
+
+    def _toggle_log_section(self):
+        """Toggles the visibility of the log section."""
+        if self.log_collapsed.get():
+            self.log_content_frame.grid()
+        else:
+            self.log_content_frame.grid_remove()
 
     # ═══════════════════════════════════════════════════════════
     # COMPARISON PANEL SECTION (Similarity Tab)
@@ -680,11 +835,11 @@ class UIManager:
         """Restores last folder from preferences if available."""
         if self.preferences and self.preferences.last_folder:
             if os.path.exists(self.preferences.last_folder):
-                self.folder_path_label.config(
-                    text=f"Folder selected: {self.preferences.last_folder}"
-                )
+                # Update all folder path labels
+                if hasattr(self, 'folder_path_labels'):
+                    for label in self.folder_path_labels:
+                        label.config(text=f"Folder selected: {self.preferences.last_folder}")
                 self.start_button.config(state='normal')
-                self.rename_button.config(state='normal')
 
     # ═══════════════════════════════════════════════════════════
     # WINDOW RESIZE HANDLING
@@ -798,11 +953,11 @@ class UIManager:
 
             self.app.image_folder = filedialog.askdirectory(initialdir=initial_dir)
             if self.app.image_folder:
-                self.folder_path_label.config(
-                    text=f"Folder selected: {self.app.image_folder}"
-                )
+                # Update all folder path labels
+                if hasattr(self, 'folder_path_labels'):
+                    for label in self.folder_path_labels:
+                        label.config(text=f"Folder selected: {self.app.image_folder}")
                 self.start_button.config(state='normal')
-                self.rename_button.config(state='normal')
         except Exception as e:
             Messagebox.show_error(f"Failed to select folder: {e}", "Error")
 
