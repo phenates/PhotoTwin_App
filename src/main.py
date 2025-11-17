@@ -20,7 +20,7 @@ License: [License type, if applicable]
 import importlib
 import os
 import sys
-# from tkinter import PhotoImage, messagebox
+from tkinter import PhotoImage, messagebox
 # from ttkthemes import ThemedTk
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
@@ -553,7 +553,7 @@ def main():
     try:
         root = ttk.Window(
             title=f"{APP_NAME} {VERSION}",
-            themename="flatly",  # ou "darkly" pour dark mode
+            themename="darkly",  # ou "darkly" pour dark mode
             size=(1200, 800),
             resizable=(True, True),
             position=(100, 100)  # Position initiale

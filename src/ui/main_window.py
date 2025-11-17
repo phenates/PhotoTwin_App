@@ -52,91 +52,152 @@ class UIManager:
     def setup_ui(self):
         """
         Sets up the user interface of the application.
+
+        Layout structure:
+        ┌─────────────────────────────────────────────────┐
+        │  Control Panel (folder + actions + log + help)  │
+        ├─────────────────────────────────────────────────┤
+        │           Image Comparison Panel                │
+        │  [Image 1]         [Info]         [Image 2]     │
+        │  [Buttons Row 1: Archive/Skip]                  │
+        │  [Buttons Row 2: Metadata]                      │
+        │  [Buttons Row 3: Open Images]                   │
+        └─────────────────────────────────────────────────┘
         """
-        # Main frame: contain all widgets
-        self.main_frame = Frame(self.root)
-        self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
+        # Main container
+        main_container = Frame(self.root)
+        main_container.pack(padx=10, pady=10, fill='both', expand=True)
 
-        # Top Frame: contain four side-by-side areas
-        self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
-        self.top_frame.pack(side='top', fill='x', pady=5)
+        # Top section: controls
+        self._setup_control_panel(main_container)
 
-        # Top frame area 1: Folder buttons and path label
-        self.top_area1 = ttk.LabelFrame(self.top_frame, text=" Folder: ")
-        self.top_area1.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        # Bottom section: image comparison
+        self._setup_comparison_panel(main_container)
 
-        # Folder Button & Path label
-        self.select_button = ttk.Button(
-            self.top_area1,
+        # Restore preferences if available
+        self._restore_preferences()
+
+    # ═══════════════════════════════════════════════════════════
+    # CONTROL PANEL SECTION
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_control_panel(self, parent):
+        """Creates the top control panel with 4 sections."""
+        control_panel = Frame(parent, bd=1, relief="flat")
+        control_panel.pack(side='top', fill='x', pady=5)
+
+        self._setup_folder_section(control_panel)
+        self._setup_actions_section(control_panel)
+        self._setup_log_section(control_panel)
+        self._setup_help_section(control_panel)
+
+    def _setup_folder_section(self, parent):
+        """
+        Folder selection section.
+
+        Contains:
+        - Select Folder button
+        - Current folder path label
+        """
+        section = ttk.LabelFrame(parent, text=" Folder: ")
+        section.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+
+        # Button
+        select_btn = ttk.Button(
+            section,
             text="Select Image Folder",
             command=self.select_folder
         )
-        self.select_button.pack(pady=5)
+        select_btn.pack(pady=5)
+
+        # Path label (dynamic - needs self.)
         self.folder_path_label = ttk.Label(
-            self.top_area1,
+            section,
             text="No folder selected",
             wraplength=250
         )
         self.folder_path_label.pack(padx=5, pady=5)
 
-        # Top area 2: Settings
-        self.top_area2 = ttk.LabelFrame(self.top_frame, text=" Actions: ")
-        self.top_area2.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+    def _setup_actions_section(self, parent):
+        """
+        Actions section with parameters and buttons.
 
-        # Threshold label & Entry
-        self.threshold_label = ttk.Label(self.top_area2, text="Similarity Threshold (%):")
-        self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
-        self.threshold_entry = ttk.Entry(self.top_area2)
+        Contains:
+        - Parameters (threshold, hash size)
+        - Action buttons (Start, Stop, Rename)
+        - Progress tracking (status, progress bar)
+        """
+        section = ttk.LabelFrame(parent, text=" Actions: ")
+        section.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+
+        self._setup_parameters_widgets(section)
+        self._setup_action_buttons(section)
+        self._setup_progress_tracking(section)
+
+    def _setup_parameters_widgets(self, parent):
+        """Creates threshold and hash size inputs."""
+        # Threshold
+        ttk.Label(parent, text="Similarity Threshold (%):").grid(
+            row=0, column=0, padx=5, pady=5, sticky='e'
+        )
+        self.threshold_entry = ttk.Entry(parent)
         self.threshold_entry.insert(0, str(self.app.threshold))
         self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
 
-        # Hash size label & Entry
-        self.hash_size_label = ttk.Label(self.top_area2, text="Comparison Resolution:")
-        self.hash_size_label.grid(row=0, column=2, padx=5, pady=5, sticky='e')
-        self.hash_size_entry = ttk.Entry(self.top_area2)
+        # Hash size
+        ttk.Label(parent, text="Comparison Resolution:").grid(
+            row=0, column=2, padx=5, pady=5, sticky='e'
+        )
+        self.hash_size_entry = ttk.Entry(parent)
         self.hash_size_entry.insert(0, str(self.app.hash_size))
         self.hash_size_entry.grid(row=0, column=3, padx=5, pady=5, sticky='w')
 
-        # Start Finding Similarity Button
+    def _setup_action_buttons(self, parent):
+        """Creates Start, Stop, and Rename buttons."""
+        # Start button (dynamic state - needs self.)
         self.start_button = ttk.Button(
-            self.top_area2,
+            parent,
             text="Start Finding Similarity",
             command=self.app.start_finding_process,
             state='disabled'
         )
         self.start_button.grid(row=1, column=0, padx=5, pady=5)
 
-        # Stop Button
+        # Stop button (dynamic state - needs self.)
         self.stop_button = ttk.Button(
-            self.top_area2,
+            parent,
             text="Stop",
             command=self.app.stop_finding_process,
             state='disabled'
         )
         self.stop_button.grid(row=1, column=1, padx=5, pady=5)
 
-        # Rename Button
+        # Rename button (dynamic state - needs self.)
         self.rename_button = ttk.Button(
-            self.top_area2,
+            parent,
             text="Rename",
             command=self.open_rename_window,
             state='disabled'
         )
         self.rename_button.grid(row=1, column=2, columnspan=2, padx=5, pady=5)
 
-        # Status frame
-        self.status_frame = Frame(self.top_area2, bd=1, relief="flat")
-        self.status_frame.grid(row=2, column=0, columnspan=3, padx=5, pady=5, sticky='ew')
-        self.status_frame.grid_columnconfigure(0, weight=1)
-        self.status_frame.grid_columnconfigure(1, weight=3)
+    def _setup_progress_tracking(self, parent):
+        """Creates status label and progress bar."""
+        # Container for status widgets
+        status_container = Frame(parent, bd=1, relief="flat")
+        status_container.grid(row=2, column=0, columnspan=4, padx=5, pady=5, sticky='ew')
+        status_container.grid_columnconfigure(0, weight=1)
+        status_container.grid_columnconfigure(1, weight=3)
 
-        # Status Label
-        self.status_label = ttk.Label(self.status_frame, text="Status: Idle")
+        # Status label (dynamic - needs self.)
+        self.status_label = ttk.Label(status_container, text="Status: Idle")
         self.status_label.grid(row=0, column=0, sticky='w')
 
-        # Progress Bar
-        self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
+        # Progress bar (dynamic - needs self.)
+        self.progress_bar = ttk.Progressbar(status_container, maximum=100)
         self.progress_bar.grid(row=0, column=1, sticky='ew')
+
+        # Style configuration
         style = ttk.Style()
         style.configure(
             "TProgressbar",
@@ -146,15 +207,22 @@ class UIManager:
         )
         self.progress_bar.config(style="TProgressbar")
 
-        # Progress percentage label
-        self.progress_label = ttk.Label(self.status_frame, text="0%")
+        # Progress percentage (dynamic - needs self.)
+        self.progress_label = ttk.Label(status_container, text="0%")
         self.progress_label.grid(row=0, column=2, sticky='e')
 
-        # Top area 3: Log
-        self.top_right_frame = ttk.LabelFrame(self.top_frame, text=" Log: ")
-        self.top_right_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+    def _setup_log_section(self, parent):
+        """
+        Log section with scrollable text output.
+
+        Redirects stdout/stderr to this widget.
+        """
+        section = ttk.LabelFrame(parent, text=" Log: ")
+        section.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+
+        # Log text widget (dynamic - needs self.)
         self.log_text = Text(
-            self.top_right_frame,
+            section,
             height=5,
             state='disabled',
             wrap='word',
@@ -163,7 +231,7 @@ class UIManager:
         )
         self.log_text.pack(fill='both', expand=True)
 
-        # Configure tags for color and style
+        # Configure text tags for colored output
         self.log_text.tag_configure("normal", foreground="black")
         self.log_text.tag_configure(
             "image_name",
@@ -171,33 +239,64 @@ class UIManager:
             font=font.Font(weight="bold")
         )
 
-        # Redirect standard output to the Text widget
+        # Redirect stdout/stderr
         sys.stdout = self.TextRedirector(self.log_text, "stdout")
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
-        # Top area 4: Help button
-        self.help_button = ttk.Button(self.top_frame, text="Help", command=self.open_help)
-        self.help_button.pack(side='left', padx=15, pady=15)
+    def _setup_help_section(self, parent):
+        """Creates Help button."""
+        help_btn = ttk.Button(parent, text="Help", command=self.open_help)
+        help_btn.pack(side='left', padx=15, pady=15)
 
-        # Images Frame
-        self.image_frame = ttk.Frame(self.main_frame, relief="flat")
+    # ═══════════════════════════════════════════════════════════
+    # COMPARISON PANEL SECTION
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_comparison_panel(self, parent):
+        """
+        Creates the image comparison panel.
+
+        Layout (3 columns):
+        - Column 0: Left image + controls
+        - Column 1: Center info
+        - Column 2: Right image + controls
+        """
+        # Main comparison container (needs self. - used in show_images)
+        self.image_frame = ttk.Frame(parent, relief="flat")
         self.image_frame.pack(side='bottom', fill='both', expand=True)
 
-        # Row 0: Images
+        self._setup_image_displays()
+        self._setup_image_labels()
+        self._setup_archive_controls()
+        self._setup_metadata_controls()
+        self._setup_open_button()
+        self._setup_keyboard_shortcuts()
+
+    def _setup_image_displays(self):
+        """Creates image display labels (row 0)."""
+        # Left image (dynamic - needs self.)
         self.image_label1 = ttk.Label(self.image_frame)
         self.image_label1.grid(row=0, column=0, padx=0, pady=5)
+
+        # Right image (dynamic - needs self.)
         self.image_label2 = ttk.Label(self.image_frame)
         self.image_label2.grid(row=0, column=2, padx=0, pady=5)
 
-        # Row 1: Images Names
+    def _setup_image_labels(self):
+        """Creates filename and similarity labels (row 1)."""
+        # Left filename (dynamic - needs self.)
         self.image_name_label1 = ttk.Label(
             self.image_frame,
             font=("Helvetica", 10, "bold"),
             foreground="blue"
         )
         self.image_name_label1.grid(row=1, column=0, padx=0, pady=5)
+
+        # Center similarity info (dynamic - needs self.)
         self.info_label = ttk.Label(self.image_frame, text="")
         self.info_label.grid(row=1, column=0, columnspan=3, pady=5)
+
+        # Right filename (dynamic - needs self.)
         self.image_name_label2 = ttk.Label(
             self.image_frame,
             font=("Helvetica", 10, "bold"),
@@ -205,73 +304,96 @@ class UIManager:
         )
         self.image_name_label2.grid(row=1, column=2, padx=0, pady=5)
 
-        # Row 2: Buttons Archive & Skip with shortcut
+    def _setup_archive_controls(self):
+        """Creates Archive and Skip buttons (row 2)."""
+        # Archive left button (dynamic - needs self.)
         self.archive_button1 = ttk.Button(
             self.image_frame,
             text="Archive Image (◀)",
             command=lambda: self.set_archive_choice(self.current_image_path1)
         )
         self.archive_button1.grid(row=2, column=0, pady=5)
-        self.archive_button1.grid_remove()
-        self.root.bind(
-            '<Left>',
-            lambda event: self.set_archive_choice(self.current_image_path1)
-        )
+        self.archive_button1.grid_remove()  # Hidden by default
 
+        # Skip button (dynamic - needs self.)
         self.skip_button = ttk.Button(
             self.image_frame,
             text="Skip (▼)",
             command=self.skip_operation
         )
         self.skip_button.grid(row=2, column=1, pady=5)
-        self.skip_button.grid_remove()
-        self.root.bind('<Down>', lambda event: self.skip_operation())
+        self.skip_button.grid_remove()  # Hidden by default
 
+        # Archive right button (dynamic - needs self.)
         self.archive_button2 = ttk.Button(
             self.image_frame,
             text="Archive Image (▶)",
             command=lambda: self.set_archive_choice(self.current_image_path2)
         )
         self.archive_button2.grid(row=2, column=2, pady=5)
-        self.archive_button2.grid_remove()
-        self.root.bind(
-            '<Right>',
-            lambda event: self.set_archive_choice(self.current_image_path2)
-        )
+        self.archive_button2.grid_remove()  # Hidden by default
 
-        # Row 3: Metadata buttons
+    def _setup_metadata_controls(self):
+        """Creates Show Metadata buttons (row 3)."""
+        # Left metadata button (dynamic - needs self.)
         self.metadata_button1 = ttk.Button(
             self.image_frame,
             text="Show Metadata",
             command=lambda: self.show_metadata(self.current_image_path1)
         )
         self.metadata_button1.grid(row=3, column=0, pady=5)
-        self.metadata_button1.grid_remove()
+        self.metadata_button1.grid_remove()  # Hidden by default
 
+        # Right metadata button (dynamic - needs self.)
         self.metadata_button2 = ttk.Button(
             self.image_frame,
             text="Show Metadata",
             command=lambda: self.show_metadata(self.current_image_path2)
         )
         self.metadata_button2.grid(row=3, column=2, pady=5)
-        self.metadata_button2.grid_remove()
+        self.metadata_button2.grid_remove()  # Hidden by default
 
-        # Row 4: Button Open Images
+    def _setup_open_button(self):
+        """Creates Open Images button (row 4)."""
+        # Open images button (dynamic - needs self.)
         self.open_button = ttk.Button(
             self.image_frame,
             text="Open Images",
             command=self.open_images
         )
         self.open_button.grid(row=4, column=0, columnspan=3, padx=0, pady=5)
-        self.open_button.grid_remove()
+        self.open_button.grid_remove()  # Hidden by default
 
-        # Restore last folder if available
-        if self.preferences and self.preferences.last_folder and os.path.exists(self.preferences.last_folder):
-            self.folder_path_label.config(
-                text=f"Folder selected: {self.preferences.last_folder}"
-            )
-            self.start_button.config(state='normal')
-            self.rename_button.config(state='normal')
+    def _setup_keyboard_shortcuts(self):
+        """Binds keyboard shortcuts for quick actions."""
+        # Left arrow: archive left image
+        self.root.bind(
+            '<Left>',
+            lambda _: self.set_archive_choice(self.current_image_path1)
+        )
+
+        # Right arrow: archive right image
+        self.root.bind(
+            '<Right>',
+            lambda _: self.set_archive_choice(self.current_image_path2)
+        )
+
+        # Down arrow: skip
+        self.root.bind('<Down>', lambda _: self.skip_operation())
+
+    # ═══════════════════════════════════════════════════════════
+    # PREFERENCES RESTORATION
+    # ═══════════════════════════════════════════════════════════
+
+    def _restore_preferences(self):
+        """Restores last folder from preferences if available."""
+        if self.preferences and self.preferences.last_folder:
+            if os.path.exists(self.preferences.last_folder):
+                self.folder_path_label.config(
+                    text=f"Folder selected: {self.preferences.last_folder}"
+                )
+                self.start_button.config(state='normal')
+                self.rename_button.config(state='normal')
 
     def select_folder(self):
         """
