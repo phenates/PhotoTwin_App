@@ -12,7 +12,7 @@ import subprocess
 import markdown
 from PIL import Image, ImageTk
 
-from tkinter import END, BooleanVar, filedialog, font
+from tkinter import END, BooleanVar, filedialog, font, Menu
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
@@ -44,6 +44,7 @@ class UIManager:
         self.choice = None
         self._resize_after_id = None  # Track scheduled resize callback
         self._is_closing = False  # Flag to prevent callbacks during shutdown
+        self.current_theme = "darkly"  # Track current theme
 
     def open_rename_window(self):
         """
@@ -74,12 +75,15 @@ class UIManager:
         """
         # Configure root window grid weights
         self.root.columnconfigure(1, weight=1)
-        self.root.rowconfigure(1, weight=1)
-        self.root.rowconfigure(2, weight=0)
+        self.root.rowconfigure(1, weight=1)  # Content: expandable
+        self.root.rowconfigure(2, weight=0)  # Logs: fixed height
+
+        # Setup menubar
+        self._setup_menubar()
 
         # Main container with grid layout
         main_container = ttk.Frame(self.root)
-        main_container.grid(row=1, column=1, rowspan=2, padx=10, pady=10, sticky='nsew')
+        main_container.grid(row=1, column=1, padx=10, pady=10, sticky='nsew')
 
         # Configure main container grid weights
         main_container.columnconfigure(1, weight=1)
@@ -100,6 +104,56 @@ class UIManager:
 
         # Bind cleanup on window close
         self.root.protocol("WM_DELETE_WINDOW", self._on_closing)
+
+    # ═══════════════════════════════════════════════════════════
+    # MENUBAR SECTION
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_menubar(self):
+        """
+        Creates the application menubar with File and Theme menus.
+        """
+        menubar = Menu(self.root)
+        self.root.config(menu=menubar)
+
+        # File menu
+        file_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="File", menu=file_menu)
+        file_menu.add_command(label="Select Folder", command=self.select_folder)
+        file_menu.add_separator()
+        file_menu.add_command(label="Exit", command=self._on_closing)
+
+        # Theme menu
+        theme_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Theme", menu=theme_menu)
+
+        # Dark themes submenu
+        dark_themes_menu = Menu(theme_menu, tearoff=0)
+        theme_menu.add_cascade(label="Dark Themes", menu=dark_themes_menu)
+        dark_themes_menu.add_command(label="Darkly", command=lambda: self._apply_theme("darkly"))
+        dark_themes_menu.add_command(label="Cyborg", command=lambda: self._apply_theme("cyborg"))
+        dark_themes_menu.add_command(label="Superhero", command=lambda: self._apply_theme("superhero"))
+        dark_themes_menu.add_command(label="Solar", command=lambda: self._apply_theme("solar"))
+
+        # Light themes submenu
+        light_themes_menu = Menu(theme_menu, tearoff=0)
+        theme_menu.add_cascade(label="Light Themes", menu=light_themes_menu)
+        light_themes_menu.add_command(label="Flatly", command=lambda: self._apply_theme("flatly"))
+        light_themes_menu.add_command(label="Litera", command=lambda: self._apply_theme("litera"))
+        light_themes_menu.add_command(label="Minty", command=lambda: self._apply_theme("minty"))
+        light_themes_menu.add_command(label="Pulse", command=lambda: self._apply_theme("pulse"))
+        light_themes_menu.add_command(label="Sandstone", command=lambda: self._apply_theme("sandstone"))
+        light_themes_menu.add_command(label="Yeti", command=lambda: self._apply_theme("yeti"))
+
+    def _apply_theme(self, theme_name):
+        """
+        Applies the selected theme.
+
+        Args:
+            theme_name (str): Name of the theme to apply
+        """
+        self.current_theme = theme_name
+        self.root.style.theme_use(theme_name)
 
     # ═══════════════════════════════════════════════════════════
     # NOTEBOOK SECTION (TABBED INTERFACE)
