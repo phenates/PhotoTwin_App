@@ -99,13 +99,26 @@ class PhotoTwinApp:
         self.check_libraries()
         self.ui_manager.setup_main_window()
 
-        # Restore window geometry if saved
+        # Restore window size if saved (let Windows position it)
         if self.preferences.window_geometry:
             try:
-                self.root.geometry(self.preferences.window_geometry)
-                logger.info(f"Restored window geometry: {self.preferences.window_geometry}")
+                # Parse geometry string and extract only width and height
+                import re
+                # Extract width and height, ignore position
+                match = re.match(r'(\d+)x(\d+)', self.preferences.window_geometry)
+
+                if match:
+                    width, height = match.groups()
+                    # Apply only size, Windows will center it
+                    size_geometry = f"{width}x{height}"
+                    self.root.geometry(size_geometry)
+                    logger.info(f"Restored window size: {size_geometry} (from: {self.preferences.window_geometry})")
+                else:
+                    logger.warning(f"Invalid geometry format: {self.preferences.window_geometry}")
+                    self.ui_manager.set_fullscreen()
+
             except Exception as e:
-                logger.warning(f"Could not restore window geometry: {e}")
+                logger.warning(f"Could not restore window size: {e}")
                 self.ui_manager.set_fullscreen()
         else:
             self.ui_manager.set_fullscreen()
