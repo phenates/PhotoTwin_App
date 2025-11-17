@@ -20,10 +20,10 @@ License: [License type, if applicable]
 import importlib
 import os
 import sys
-from tkinter import PhotoImage, messagebox
-# from ttkthemes import ThemedTk
+from tkinter import PhotoImage
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
+from ttkbootstrap.dialogs import Messagebox
 
 from src.config.constants import (
     VERSION,
@@ -164,11 +164,11 @@ class PhotoTwinApp:
                     missing_libraries.append(package)
 
         if missing_libraries:
-            messagebox.showerror(
-                "Missing Libraries",
+            Messagebox.show_error(
                 f"The following libraries are missing: {', '.join(missing_libraries)}\n"
                 f"To install them, run the following command:\n"
-                f"pip install {' '.join(missing_libraries)}"
+                f"pip install {' '.join(missing_libraries)}",
+                "Missing Libraries"
             )
             sys.exit(1)
 
@@ -178,9 +178,9 @@ class PhotoTwinApp:
         """
         # Prevent starting if already processing
         if self.is_processing:
-            messagebox.showwarning(
-                "Already Processing",
-                "Image comparison is already in progress."
+            Messagebox.show_warning(
+                "Image comparison is already in progress.",
+                "Already Processing"
             )
             return
 
@@ -206,9 +206,9 @@ class PhotoTwinApp:
             self.ui_manager.start_button.config(state='normal')
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='disabled')
-            messagebox.showerror(
-                "Error",
-                f"An error occurred while starting the finding process: {e}"
+            Messagebox.show_error(
+                f"An error occurred while starting the finding process: {e}",
+                "Error"
             )
 
     def find_and_move_process(self):
@@ -244,9 +244,9 @@ class PhotoTwinApp:
             self.hash_size = int(self.ui_manager.hash_size_entry.get())
             return True
         except ValueError:
-            messagebox.showerror(
-                "Invalid Input",
-                "Please enter valid numbers for the threshold and hash size."
+            Messagebox.show_error(
+                "Please enter valid numbers for the threshold and hash size.",
+                "Invalid Input"
             )
             return False
 
@@ -264,7 +264,7 @@ class PhotoTwinApp:
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to retrieve image paths: {e}")
+            Messagebox.show_error(f"Failed to retrieve image paths: {e}", "Error")
             return None
 
     def _initialize_progress(self, total_images):
@@ -520,9 +520,9 @@ class PhotoTwinApp:
 
             # Check for errors
             if self.comparison_worker and self.comparison_worker.error:
-                messagebox.showerror(
-                    "Error",
-                    f"An error occurred during comparison: {self.comparison_worker.error}"
+                Messagebox.show_error(
+                    f"An error occurred during comparison: {self.comparison_worker.error}",
+                    "Error"
                 )
 
         # Schedule UI update on main thread
@@ -537,7 +537,7 @@ class PhotoTwinApp:
             self.comparison_worker.stop()
             self.ui_manager.status_label.config(text="Stopping comparison...")
         else:
-            messagebox.showinfo("Info", "No comparison is currently running.")
+            Messagebox.show_info("No comparison is currently running.", "Info")
 
     def _finalize_process(self):
         """
@@ -561,7 +561,7 @@ def main():
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
-        messagebox.showerror("Error", f"An unexpected error occurred: {e}")
+        Messagebox.show_error(f"An unexpected error occurred: {e}", "Error")
 
 
 if __name__ == "__main__":

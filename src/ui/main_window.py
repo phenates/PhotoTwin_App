@@ -10,9 +10,10 @@ import os
 import sys
 import subprocess
 import markdown
-from tkinter import END, BooleanVar, filedialog, messagebox, font
+from tkinter import END, BooleanVar, filedialog, font
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
+from ttkbootstrap.dialogs import Messagebox
 from PIL import Image, ImageTk
 
 from src.ui.rename_window import RenameWindow
@@ -50,7 +51,7 @@ class UIManager:
             rename_window = RenameWindow(self.root, self.app)
             rename_window.grab_set()  # Make the window modal
         except Exception as e:
-            messagebox.showerror("Error", f"Unable to open the renaming window: {e}")
+            Messagebox.show_error(f"Unable to open the renaming window: {e}", "Error")
 
     def setup_main_window(self):
         """
@@ -399,7 +400,7 @@ class UIManager:
             wrap='word',
             font=("Consolas", 9)
         )
-        self.log_text.grid(row=1, column=1, sticky='nsew', padx=2, pady=2)
+        self.log_text.grid(row=1, column=1, sticky='nsew', padx=0, pady=0)
 
         # Add scrollbar
         scrollbar = ttk.Scrollbar(section, command=self.log_text.yview)
@@ -696,7 +697,7 @@ class UIManager:
                 self.start_button.config(state='normal')
                 self.rename_button.config(state='normal')
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to select folder: {e}")
+            Messagebox.show_error(f"Failed to select folder: {e}", "Error")
 
     def show_images(self, image_path1, image_path2, similarity_score):
         """
@@ -718,7 +719,7 @@ class UIManager:
             img2 = Image.open(image_path2)
         except Exception as e:
             print(f"Error opening images: {e}")
-            messagebox.showerror("Error", f"Failed to open images: {e}")
+            Messagebox.show_error(f"Failed to open images: {e}", "Error")
             return None
 
         # Get the dimensions of the image frame
@@ -780,9 +781,9 @@ class UIManager:
         """
         try:
             if not image_path or not os.path.exists(image_path):
-                messagebox.showerror(
-                    "Error",
-                    "Image file not found or not selected."
+                Messagebox.show_error(
+                    "Image file not found or not selected.",
+                    "Error"
                 )
                 return
 
@@ -791,9 +792,9 @@ class UIManager:
             viewer.show()
 
         except Exception as e:
-            messagebox.showerror(
-                "Metadata Error",
-                f"Failed to display metadata:\n{e}"
+            Messagebox.show_error(
+                f"Failed to display metadata:\n{e}",
+                "Metadata Error"
             )
 
     def open_images(self):
@@ -809,7 +810,7 @@ class UIManager:
                 subprocess.run([opener, self.current_image_path1])
                 subprocess.run([opener, self.current_image_path2])
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to open images: {e}")
+            Messagebox.show_error(f"Failed to open images: {e}", "Error")
 
     def open_help(self):
         """
@@ -830,7 +831,7 @@ class UIManager:
             self._open_in_browser(temp_html_path)
 
         except Exception as e:
-            messagebox.showerror("Error", f"Unable to open help: {e}")
+            Messagebox.show_error(f"Unable to open help: {e}", "Error")
 
     def _find_readme_path(self):
         """
@@ -851,7 +852,7 @@ class UIManager:
         readme_path = os.path.join(base_path, 'docs/README.md')
 
         if not os.path.exists(readme_path):
-            messagebox.showerror("Error", "README.md file not found.")
+            Messagebox.show_error("README.md file not found.", "Error")
             return None
 
         return readme_path
@@ -972,7 +973,7 @@ class UIManager:
             self.root.state('zoomed')
             self.root.bind("<Escape>", self.exit_fullscreen)
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to set fullscreen: {e}")
+            Messagebox.show_error(f"Failed to set fullscreen: {e}", "Error")
 
     def exit_fullscreen(self, event=None):
         """
@@ -984,7 +985,7 @@ class UIManager:
         try:
             self.root.attributes('-fullscreen', False)
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to exit fullscreen: {e}")
+            Messagebox.show_error(f"Failed to exit fullscreen: {e}", "Error")
 
     class TextRedirector:
         """
