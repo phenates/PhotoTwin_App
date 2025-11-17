@@ -38,6 +38,8 @@ class UIManager:
         self.current_image_path1 = ""
         self.current_image_path2 = ""
         self.choice = None
+        self._resize_after_id = None  # Track scheduled resize callback
+        self._is_closing = False  # Flag to prevent callbacks during shutdown
 
     def open_rename_window(self):
         """
@@ -91,6 +93,9 @@ class UIManager:
 
         # Bind resize event for responsive image display
         self.root.bind('<Configure>', self._on_window_resize)
+
+        # Bind cleanup on window close
+        self.root.protocol("WM_DELETE_WINDOW", self._on_closing)
 
     # ═══════════════════════════════════════════════════════════
     # NOTEBOOK SECTION (TABBED INTERFACE)
@@ -587,6 +592,10 @@ class UIManager:
         Args:
             event: The Configure event containing window dimensions
         """
+        # Don't process events during shutdown
+        if self._is_closing:
+            return
+
         # Only handle resize events for the root window (not child widgets)
         if event.widget != self.root:
             return
@@ -597,7 +606,7 @@ class UIManager:
 
         # Debounce: only update after resize is complete
         # Cancel previous scheduled update if any
-        if hasattr(self, '_resize_after_id'):
+        if self._resize_after_id:
             self.root.after_cancel(self._resize_after_id)
 
         # Schedule image update after 200ms of no resize activity
@@ -610,6 +619,10 @@ class UIManager:
         This method is called after window resize to refresh the image
         thumbnails with appropriate dimensions.
         """
+        # Don't update during shutdown
+        if self._is_closing:
+            return
+
         if not hasattr(self, 'current_image_path1') or not self.current_image_path1:
             return
 
@@ -641,6 +654,30 @@ class UIManager:
         except Exception:
             # Silently ignore errors during resize (e.g., file deleted, corrupted)
             pass
+
+    def _on_closing(self):
+        """
+        Handles application closing cleanup.
+
+        Cancels any pending callbacks and performs cleanup before closing.
+        """
+        # Set closing flag to prevent new callbacks
+        self._is_closing = True
+
+        # Cancel pending resize callback if any
+        if self._resize_after_id:
+            try:
+                self.root.after_cancel(self._resize_after_id)
+                self._resize_after_id = None
+            except Exception:
+                pass
+
+        # Call the app's close handler (which saves preferences and exits)
+        if hasattr(self.app, 'close_app'):
+            self.app.close_app()
+        else:
+            # Fallback: just destroy the window
+            self.root.destroy()
 
     def select_folder(self):
         """
