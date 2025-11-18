@@ -7,21 +7,21 @@ Manages the main window UI components and user interactions.
 """
 
 import os
-import sys
 import subprocess
-import markdown
-from PIL import Image, ImageTk
-from datetime import datetime, timedelta
+import sys
+from datetime import datetime
+from tkinter import END, BooleanVar, Menu, filedialog, font
 
-from tkinter import END, BooleanVar, filedialog, font, Menu
+import markdown
 import ttkbootstrap as ttk
+from PIL import Image, ImageTk
 from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
 from ttkbootstrap.tooltip import ToolTip
 from ttkbootstrap.validation import *
 
-from src.utils.metadata_viewer import MetadataViewer
 from src.core.image_renamer import ImageRenamer
+from src.utils.metadata_viewer import MetadataViewer
 
 
 class UIManager:
@@ -163,8 +163,6 @@ class UIManager:
         self.notebook = ttk.Notebook(parent)
         self.notebook.grid(row=1, column=1, sticky='nsew', pady=(0, 5))
 
-        
-
         # Tab 1: Welcome
         self._setup_welcome_tab()
 
@@ -178,7 +176,7 @@ class UIManager:
         style = ttk.Style()
         style.configure('TNotebook', tabposition='n')
         style.configure("TNotebook.Tab", width=100, anchor="center")
-        
+       
     # ═══════════════════════════════════════════════════════════
     # Tab: WELCOME
     # ═══════════════════════════════════════════════════════════
@@ -202,8 +200,6 @@ class UIManager:
         welcome_section = ttk.Label(welcome_frame, text='Some text')
         welcome_section.grid(row=1, column=1, sticky='nsew', padx=5, pady=5)
 
-        
-    
     # ═══════════════════════════════════════════════════════════
     # Tab: SIMILARITY
     # ═══════════════════════════════════════════════════════════
@@ -231,7 +227,7 @@ class UIManager:
         # Row 2: Image comparison panel
         self._setup_similarity_panel(similarity_frame)
 
-    ## CONTROLS SECTION (Similarity Tab)
+    # CONTROLS SECTION (Similarity Tab)
     # ═══════════════════════════════════════════════════════════
     
     def _setup_similarity_controls(self, parent):
@@ -943,8 +939,6 @@ class UIManager:
             self.log_content_frame.grid()
         else:
             self.log_content_frame.grid_remove()
-
-    
 
     # ═══════════════════════════════════════════════════════════
     # PREFERENCES RESTORATION
