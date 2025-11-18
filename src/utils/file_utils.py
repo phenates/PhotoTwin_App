@@ -9,7 +9,6 @@ Handles file operations like moving, copying, etc.
 import shutil
 import os
 from .exceptions import FileOperationError
-from .logger import logger
 from src.utils.app_notifier import notifier
 
 

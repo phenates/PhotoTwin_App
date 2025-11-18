@@ -11,7 +11,6 @@ from PIL import Image
 import imagehash
 
 from src.utils.exceptions import ImageHashError, ImageProcessingError
-from src.utils.logger import logger
 from src.utils.app_notifier import notifier
 
 

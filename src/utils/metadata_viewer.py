@@ -16,7 +16,6 @@ from typing import Dict, Any, Optional
 from PIL import Image
 import exifread
 
-from .logger import logger
 from .exceptions import ExifReadError
 from src.utils.app_notifier import notifier
 

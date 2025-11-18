@@ -39,7 +39,6 @@ from src.config.user_preferences import UserPreferences
 from src.core.image_processor import ImageProcessor
 from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
-from src.utils.logger import logger
 from src.utils.app_notifier import notifier
 from src.ui.main_window import UIManager
 

@@ -14,7 +14,6 @@ from PIL.ExifTags import TAGS
 
 from src.config.constants import EXIF_DATE_TAGS, PIL_EXIF_DATE_KEYS
 from .exceptions import ExifReadError
-from .logger import logger
 from src.utils.app_notifier import notifier
 
 
@@ -53,7 +52,7 @@ class ExifReader:
             # Last resort: file modification time
             return cls._fallback_to_mtime(image_path)
 
-        except FileNotFoundError:
+        except FileNotFoundError as e:
             notifier.error(f"Image file not found: {image_path}", exception=e)
             raise
         except Exception as e:

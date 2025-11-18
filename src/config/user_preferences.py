@@ -11,7 +11,6 @@ import json
 from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import Optional
-from src.utils.logger import logger
 from src.utils.exceptions import ConfigurationError
 from src.utils.app_notifier import notifier
 
