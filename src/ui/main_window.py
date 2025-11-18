@@ -18,6 +18,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
 from ttkbootstrap.tooltip import ToolTip
+from ttkbootstrap.validation import *
 
 from src.utils.metadata_viewer import MetadataViewer
 from src.core.image_renamer import ImageRenamer
@@ -345,9 +346,10 @@ class UIManager:
         self.threshold_entry = ttk.Entry(parent)
         self.threshold_entry.insert(0, str(self.app.threshold))
         self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
+        add_range_validation(self.threshold_entry, 50, 100, when='focus') 
         ToolTip(
             self.threshold_entry,
-            text="Similarity threshold (0-100%)\nHigher = stricter matching",
+            text="Similarity threshold (50-100%)\nHigher = stricter matching",
             bootstyle="info"
         )
 
@@ -358,6 +360,7 @@ class UIManager:
         self.hash_size_entry = ttk.Entry(parent)
         self.hash_size_entry.insert(0, str(self.app.hash_size))
         self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
+        add_range_validation(self.hash_size_entry, 8, 16, when='focus')
         ToolTip(
             self.hash_size_entry,
             text="Comparison Resolution (8-16)\nHigher = stricter matching",
