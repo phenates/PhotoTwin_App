@@ -13,6 +13,7 @@ from dataclasses import dataclass, asdict
 from typing import Optional
 from src.utils.logger import logger
 from src.utils.exceptions import ConfigurationError
+from src.utils.app_notifier import notifier
 
 
 @dataclass
@@ -62,45 +63,33 @@ class UserPreferences:
         prefs_file = cls.get_preferences_path()
 
         if not prefs_file.exists():
-            logger.info("No preferences file found, using defaults")
+            notifier.info("No preferences file found, using defaults")
             return cls()
 
         try:
             with open(prefs_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
-
-            # Migrate old window_geometry format to new window_size/window_position
-            if 'window_geometry' in data and 'window_size' not in data:
-                import re
-                geometry = data.pop('window_geometry')
-                # Parse geometry: widthxheight+x+y
-                match = re.match(r'(\d+)x(\d+)([\+\-]\d+)([\+\-]\d+)', geometry)
-                if match:
-                    width, height, x_str, y_str = match.groups()
-                    data['window_size'] = (int(width), int(height))
-                    data['window_position'] = (int(x_str), int(y_str))
-                    logger.info("Migrated old window_geometry to window_size/window_position")
-
+            
             # Validate theme - ensure it's a valid ttkbootstrap theme
             valid_themes = [
                 'darkly', 'cyborg', 'superhero', 'solar',  # Dark themes
                 'flatly', 'litera', 'minty', 'pulse', 'sandstone', 'yeti'  # Light themes
             ]
             if 'theme' in data and data['theme'] not in valid_themes:
-                logger.warning(f"Invalid theme '{data['theme']}', using default 'darkly'")
+                notifier.warning(f"Invalid theme '{data['theme']}', using default 'darkly'")
                 data['theme'] = 'darkly'
 
-            logger.info(f"Loaded preferences from {prefs_file}")
+            # notifier.info(f"Loaded preferences from {prefs_file}")
             return cls(**data)
 
         except json.JSONDecodeError as e:
-            logger.warning(f"Invalid preferences file format: {e}, using defaults")
+            notifier.warning("Invalid preferences file format, using defaults")
             return cls()
         except TypeError as e:
-            logger.warning(f"Incompatible preferences format: {e}, using defaults")
+            notifier.warning("Incompatible preferences format, using defaults")
             return cls()
         except Exception as e:
-            logger.error(f"Error loading preferences: {e}", exc_info=True)
+            notifier.error("Error loading preferences", exception=e)
             return cls()
 
     def save(self) -> bool:
@@ -122,14 +111,14 @@ class UserPreferences:
             with open(prefs_file, 'w', encoding='utf-8') as f:
                 json.dump(asdict(self), f, indent=2)
 
-            logger.info(f"Saved preferences to {prefs_file}")
+            notifier.info(f"Saved preferences to {prefs_file}")
             return True
 
         except PermissionError as e:
-            logger.error(f"Permission denied saving preferences: {e}")
+            notifier.error(f"Permission denied saving preferences", exception=e)
             return False
         except Exception as e:
-            logger.error(f"Error saving preferences: {e}", exc_info=True)
+            notifier.error(f"Error saving preferences", exception=e)
             return False
 
     def validate(self) -> bool:
@@ -156,7 +145,7 @@ class UserPreferences:
 
         # Validate last_folder exists (if specified)
         if self.last_folder and not Path(self.last_folder).exists():
-            logger.warning(f"Last folder no longer exists: {self.last_folder}")
+            notifier.warning(f"Last folder no longer exists: {self.last_folder}")
             self.last_folder = ""  # Reset to empty
 
         return True
@@ -170,4 +159,4 @@ class UserPreferences:
         self.window_size = defaults.window_size
         self.window_position = defaults.window_position
         self.theme = defaults.theme
-        logger.info("Reset preferences to defaults")
+        notifier.info("Reset preferences to defaults")

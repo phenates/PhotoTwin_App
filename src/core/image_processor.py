@@ -12,6 +12,7 @@ import imagehash
 
 from src.utils.exceptions import ImageHashError, ImageProcessingError
 from src.utils.logger import logger
+from src.utils.app_notifier import notifier
 
 
 class ImageProcessor:
@@ -32,16 +33,16 @@ class ImageProcessor:
             tuple: (image_path, imagehash.ImageHash) or (image_path, None) if error.
         """
         try:
-            logger.debug(f"Calculating hash for: {image_path}")
+            notifier.debug(f"Calculating hash for: {image_path}")
             image = Image.open(image_path)
             image = image.resize((hash_size, hash_size), Image.LANCZOS)
             image_hash = imagehash.phash(image)
             return image_path, image_hash
         except FileNotFoundError as e:
-            logger.error(f"Image file not found: {image_path}")
+            notifier.error(f"Image file not found: {image_path}", exception=e)
             return image_path, None
         except Exception as e:
-            logger.error(f"Error calculating hash for {image_path}: {e}", exc_info=True)
+            notifier.error(f"Error calculating hash for {image_path}", exception=e)
             return image_path, None
 
     @staticmethod
@@ -57,10 +58,10 @@ class ImageProcessor:
             float: The normalized similarity score between 0 and 100 (percentage).
         """
         try:
-            logger.debug("Calculating similarity score...")
+            notifier.debug("Calculating similarity score...")
             return 100 - ((hash1 - hash2) / len(hash1.hash) ** 2) * 100
         except Exception as e:
-            print(f"Error calculating similarity score: {e}")
+            notifier.error("Error calculating similarity score", exception=e)
             return 0.0
 
     def process_images_in_parallel(self, image_paths, hash_size, max_workers=None):
@@ -83,7 +84,7 @@ class ImageProcessor:
             dict: A dictionary of image paths and their hashes.
         """
         try:
-            logger.debug(f"Processes in parallel images: {image_paths}")
+            notifier.debug(f"Processes in parallel images: {image_paths}")
             hashes = {}
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 results = executor.map(
@@ -94,5 +95,5 @@ class ImageProcessor:
                     hashes[path] = hash_val
             return hashes
         except Exception as e:
-            print(f"Error processing images in parallel: {e}")
+            notifier.error("Error processing images in parallel", exception=e)
             return {}

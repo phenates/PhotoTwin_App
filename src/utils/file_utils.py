@@ -10,6 +10,7 @@ import shutil
 import os
 from .exceptions import FileOperationError
 from .logger import logger
+from src.utils.app_notifier import notifier
 
 
 class FileUtils:
@@ -34,18 +35,18 @@ class FileUtils:
         # Validate source exists
         if not os.path.exists(src):
             error_msg = f"Source file not found: {src}"
-            logger.error(error_msg)
+            notifier.error(error_msg, exception=e)
             raise FileNotFoundError(error_msg)
 
         try:
-            logger.debug(f"Moving file: {src} -> {dest}")
+            notifier.debug(f"Moving file: {src} -> {dest}")
             shutil.move(src, dest)
-            logger.info(f"Successfully moved: {os.path.basename(src)}")
+            notifier.info(f"Successfully moved: {os.path.basename(src)}")
         except PermissionError as e:
             error_msg = f"Permission denied moving file from {src} to {dest}"
-            logger.error(error_msg, exc_info=True)
+            notifier.error(error_msg, exception=e)
             raise PermissionError(error_msg) from e
         except Exception as e:
             error_msg = f"Failed to move file from {src} to {dest}: {e}"
-            logger.error(error_msg, exc_info=True)
+            notifier.error(error_msg, exception=e)
             raise FileOperationError(error_msg) from e

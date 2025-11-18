@@ -71,7 +71,7 @@ class PhotoTwinApp:
 
         # Load user preferences
         self.preferences = UserPreferences.load()
-        logger.info(f"Loaded user preferences: threshold={self.preferences.threshold}, hash_size={self.preferences.hash_size}")
+        notifier.info(f"Loaded user preferences: threshold={self.preferences.threshold}, hash_size={self.preferences.hash_size}")
 
         # Icon App
         try:
@@ -114,11 +114,11 @@ class PhotoTwinApp:
         Perform cleanup operations and save preferences when the window is closed.
         """
         try:
-            logger.info("Cleaning up resources and saving preferences...")
+            notifier.info("Cleaning up resources and saving preferences...")
 
             # Stop worker thread if running
             if self.comparison_worker and self.comparison_worker.is_alive():
-                logger.info("Stopping comparison worker...")
+                notifier.info("Stopping comparison worker...")
                 self.comparison_worker.stop()
                 self.comparison_worker.join(timeout=2.0)
 
@@ -136,21 +136,23 @@ class PhotoTwinApp:
                 # Save current theme
                 self.preferences.theme = self.ui_manager.current_theme
 
-                logger.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
+                notifier.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
 
                 # Validate and save
                 self.preferences.validate()
                 if self.preferences.save():
-                    logger.info("User preferences saved successfully")
+                    notifier.info("User preferences saved successfully")
                 else:
-                    logger.warning("Failed to save user preferences")
+                    notifier.warning("Failed to save user preferences")
             except Exception as e:
-                logger.error(f"Error saving preferences: {e}", exc_info=True)
+                notifier.error("Error saving preferences", exception=e)
 
             self.image_hashes.clear()
         except Exception as e:
-            logger.error(f"Error during cleanup: {e}", exc_info=True)
+            notifier.error("Error during cleanup", exception=e)
         finally:
+            notifier.info("App closed...")
+            notifier.info("-------------------------------------------------\n")
             self.root.destroy()
 
     def check_libraries(self):
@@ -166,11 +168,11 @@ class PhotoTwinApp:
                     missing_libraries.append(package)
 
         if missing_libraries:
-            Messagebox.show_error(
+            notifier.error(
                 f"The following libraries are missing: {', '.join(missing_libraries)}\n"
                 f"To install them, run the following command:\n"
                 f"pip install {' '.join(missing_libraries)}",
-                "Missing Libraries"
+                "Missing Libraries", show_dialog=True
             )
             sys.exit(1)
 
@@ -180,9 +182,9 @@ class PhotoTwinApp:
         """
         # Prevent starting if already processing
         if self.is_processing:
-            Messagebox.show_warning(
+            notifier.warning(
                 "Image comparison is already in progress.",
-                "Already Processing"
+                show_dialog=True
             )
             return
 
@@ -191,6 +193,7 @@ class PhotoTwinApp:
             if not self._validate_inputs():
                 return
 
+            notifier.info("Starting image comparison...")
             self.ui_manager.status_label.config(text="Starting image comparison...")
             self.image_hashes = {}
             self.is_processing = True
@@ -208,9 +211,8 @@ class PhotoTwinApp:
             self.ui_manager.start_button.config(state='normal')
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='disabled')
-            Messagebox.show_error(
-                f"An error occurred while starting the finding process: {e}",
-                "Error"
+            notifier.error("An error occurred while starting the finding process",
+                exception=e
             )
 
     def find_and_move_process(self):
@@ -232,7 +234,7 @@ class PhotoTwinApp:
 
         # Start the worker thread
         self.comparison_worker.start()
-        print("Background comparison worker started")
+        notifier.debug("Background comparison worker started")
 
     def _validate_inputs(self):
         """
@@ -246,9 +248,9 @@ class PhotoTwinApp:
             self.hash_size = int(self.ui_manager.hash_size_entry.get())
             return True
         except ValueError:
-            Messagebox.show_error(
-                "Please enter valid numbers for the threshold and hash size.",
-                "Invalid Input"
+            notifier.error(
+                "Invalid Input: Please enter valid numbers for the threshold and hash size.",
+                show_dialog=True
             )
             return False
 
@@ -266,7 +268,7 @@ class PhotoTwinApp:
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            Messagebox.show_error(f"Failed to retrieve image paths: {e}", "Error")
+            notifier.error("Error: Failed to retrieve image paths", exception=e)
             return None
 
     def _initialize_progress(self, total_images):
@@ -361,7 +363,7 @@ class PhotoTwinApp:
                 existing_hash
             )
 
-            print(
+            notifier.info(
                 f"Comparing {filename} with {existing_filename}: "
                 f"Similarity Score = {similarity_score:.2f}%"
             )
@@ -412,13 +414,13 @@ class PhotoTwinApp:
                 archive_folder,
                 os.path.basename(file_path)
             )
-            print(
+            notifier.success(
                 f"Moving similar image to {ARCHIVE_FOLDER_NAME}: "
                 f"{os.path.basename(file_path)}"
             )
             self.file_utils.move_file(file_path, archive_path)
         except Exception as e:
-            print(
+            notifier.info(
                 f"Error moving file {os.path.basename(file_path)} "
                 f"to {ARCHIVE_FOLDER_NAME}: {e}"
             )
@@ -483,6 +485,7 @@ class PhotoTwinApp:
                 self.ui_manager.status_label.config(
                     text="Operation skipped. Continuing to next pair..."
                 )
+                notifier.info("Operation skipped. Continuing to next pair...")
                 result[0] = True  # Continue processing (skip to next)
             else:
                 self._archive_image(choice)
@@ -498,7 +501,7 @@ class PhotoTwinApp:
         while result[0] is None and (time.time() - start_time) < timeout:
             # Check if worker was stopped
             if self.comparison_worker and self.comparison_worker.is_stopped():
-                print("Worker stopped during duplicate handling")
+                notifier.warning("Worker stopped during duplicate handling")
                 return False  # Stop processing
             time.sleep(0.1)
 
@@ -522,9 +525,9 @@ class PhotoTwinApp:
 
             # Check for errors
             if self.comparison_worker and self.comparison_worker.error:
-                Messagebox.show_error(
+                notifier.error(
                     f"An error occurred during comparison: {self.comparison_worker.error}",
-                    "Error"
+                    show_dialog=True
                 )
 
         # Schedule UI update on main thread
@@ -535,17 +538,18 @@ class PhotoTwinApp:
         Stops the background comparison process.
         """
         if self.comparison_worker and self.comparison_worker.is_alive():
-            print("Stopping comparison worker...")
+            notifier.info("Stopping comparison worker...")
             self.comparison_worker.stop()
             self.ui_manager.status_label.config(text="Stopping comparison...")
         else:
-            Messagebox.show_info("No comparison is currently running.", "Info")
+            notifier.info("No comparison is currently running.", show_dialog=True)
 
     def _finalize_process(self):
         """
         Finalizes the duplicate detection process.
         """
         self.ui_manager.status_label.config(text="Similarity search completed.")
+        notifier.success("Similarity search completed")
 
 
 def main():
@@ -553,14 +557,17 @@ def main():
     Main entry point of the application.
     """
     try:
+        notifier.info(f"{APP_NAME}-{VERSION} started...")
+        
         # Load preferences to get saved geometry
+        notifier.info(f"Loaded preferences")
         preferences = UserPreferences.load()
 
         # Get window size and position from preferences
         window_size = preferences.window_size if preferences.window_size else (1200, 800)
         window_position = preferences.window_position  # None = system default
 
-        logger.info(f"Window configuration: size={window_size}, position={window_position}")
+        notifier.info(f"Load window configuration: size={window_size}, position={window_position}")
 
         # Create window with saved geometry
         root = ttk.Window(
@@ -574,7 +581,7 @@ def main():
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
-        Messagebox.show_error(f"An unexpected error occurred: {e}", "Error")
+        notifier.error("An unexpected error occurred", exception=e)
 
 
 if __name__ == "__main__":

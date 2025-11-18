@@ -22,6 +22,7 @@ from ttkbootstrap.validation import *
 
 from src.core.image_renamer import ImageRenamer
 from src.utils.metadata_viewer import MetadataViewer
+from src.utils.app_notifier import notifier
 
 
 class UIManager:
@@ -850,11 +851,11 @@ class UIManager:
         suffix = self.rename_suffix.get().strip()
 
         if not folder:
-            Messagebox.show_error("Please select a source folder", "Error")
+            notifier.error("Please select a source folder", show_dialog=True)
             return
 
         if not os.path.exists(folder):
-            Messagebox.show_error("The selected folder does not exist", "Error")
+            notifier.error("The selected folder does not exist", show_dialog=True)
             return
 
         # Rename images
@@ -1073,7 +1074,7 @@ class UIManager:
                         label.config(text=f"Folder selected: {self.app.image_folder}")
                 self.start_button.config(state='normal')
         except Exception as e:
-            Messagebox.show_error(f"Failed to select folder: {e}", "Error")
+            notifier.error("Failed to select folder", exception=e)
 
     def show_images(self, image_path1, image_path2, similarity_score):
         """
@@ -1094,8 +1095,7 @@ class UIManager:
             img1 = Image.open(image_path1)
             img2 = Image.open(image_path2)
         except Exception as e:
-            print(f"Error opening images: {e}")
-            Messagebox.show_error(f"Failed to open images: {e}", "Error")
+            notifier.error("Error opening images", exeption=e)
             return None
 
         # Get the dimensions of the image frame
@@ -1157,9 +1157,9 @@ class UIManager:
         """
         try:
             if not image_path or not os.path.exists(image_path):
-                Messagebox.show_error(
+                notifier.error(
                     "Image file not found or not selected.",
-                    "Error"
+                    show_dialog=True
                 )
                 return
 
@@ -1168,10 +1168,7 @@ class UIManager:
             viewer.show()
 
         except Exception as e:
-            Messagebox.show_error(
-                f"Failed to display metadata:\n{e}",
-                "Metadata Error"
-            )
+            notifier.error("Failed to display metadata", exception=e)
 
     def open_images(self):
         """
@@ -1186,7 +1183,7 @@ class UIManager:
                 subprocess.run([opener, self.current_image_path1])
                 subprocess.run([opener, self.current_image_path2])
         except Exception as e:
-            Messagebox.show_error(f"Failed to open images: {e}", "Error")
+            notifier.error("Failed to open images", exception=e)
 
     def open_help(self):
         """
@@ -1207,7 +1204,7 @@ class UIManager:
             self._open_in_browser(temp_html_path)
 
         except Exception as e:
-            Messagebox.show_error(f"Unable to open help: {e}", "Error")
+            notifier.error(f"Unable to open help", exception=e)
 
     def _find_readme_path(self):
         """
@@ -1228,7 +1225,7 @@ class UIManager:
         readme_path = os.path.join(base_path, 'docs/README.md')
 
         if not os.path.exists(readme_path):
-            Messagebox.show_error("README.md file not found.", "Error")
+            notifier.error("README.md file not found.", show_dialog=True)
             return None
 
         return readme_path
@@ -1349,7 +1346,7 @@ class UIManager:
             self.root.state('zoomed')
             self.root.bind("<Escape>", self.exit_fullscreen)
         except Exception as e:
-            Messagebox.show_error(f"Failed to set fullscreen: {e}", "Error")
+            notifier.error("Failed to set fullscreen", exception=e)
 
     def exit_fullscreen(self, event=None):
         """
@@ -1361,7 +1358,7 @@ class UIManager:
         try:
             self.root.attributes('-fullscreen', False)
         except Exception as e:
-            Messagebox.show_error(f"Failed to exit fullscreen: {e}", "Error")
+            notifier.error("Failed to exit fullscreen", exception=e)
 
     class TextRedirector:
         """
@@ -1418,7 +1415,7 @@ class UIManager:
                 self.widget.see(END)
                 self.widget.config(state='disabled')
             except Exception as e:
-                print(f"Error redirecting text: {e}")
+                notifier.error("Error redirecting text", exception=e)
 
         def flush(self):
             """
