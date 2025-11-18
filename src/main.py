@@ -40,6 +40,7 @@ from src.core.image_processor import ImageProcessor
 from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
 from src.utils.logger import logger
+from src.utils.app_notifier import notifier
 from src.ui.main_window import UIManager
 
 
@@ -99,10 +100,14 @@ class PhotoTwinApp:
         self.check_libraries()
         self.ui_manager.setup_main_window()
 
+        # Connect notifier to UI log widget
+        notifier.set_ui_widget(self.ui_manager.log_text, self.root)
+
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
-        print(WELCOME_TEXT)
+        # Welcome message using unified notifier
+        notifier.info(WELCOME_TEXT.strip())
 
     def on_closing(self):
         """
