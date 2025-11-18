@@ -162,6 +162,8 @@ class UIManager:
         self.notebook = ttk.Notebook(parent)
         self.notebook.grid(row=1, column=1, sticky='nsew', pady=(0, 5))
 
+        
+
         # Tab 1: Welcome
         self._setup_welcome_tab()
 
@@ -171,6 +173,11 @@ class UIManager:
         # Tab 2: Rename Images
         self._setup_rename_tab()
 
+        # Notebook tabs configuration
+        style = ttk.Style()
+        style.configure('TNotebook', tabposition='n')
+        style.configure("TNotebook.Tab", width=100, anchor="center")
+        
     # ═══════════════════════════════════════════════════════════
     # TAB 1: WELCOME
     # ═══════════════════════════════════════════════════════════
@@ -663,6 +670,8 @@ class UIManager:
         # Create tab frame
         rename_frame = ttk.Frame(self.notebook)
         self.notebook.add(rename_frame, text="Rename Images")
+
+      
 
         # Configure grid weights
         rename_frame.columnconfigure(1, weight=1)
