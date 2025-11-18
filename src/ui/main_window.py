@@ -286,10 +286,10 @@ class UIManager:
         )
         ToolTip(
             select_btn,
-            text="Select the folder containing images",
+            text="Select the folder containing images to analyze",
             bootstyle="info"
         )
-        select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='ew')
+        select_btn.grid(row=1, column=1, pady=5, padx=5)
 
         # Path label - create for each tab and store in list
         if not hasattr(self, 'folder_path_labels'):
@@ -346,10 +346,10 @@ class UIManager:
         self.threshold_entry = ttk.Entry(parent)
         self.threshold_entry.insert(0, str(self.app.threshold))
         self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
-        add_range_validation(self.threshold_entry, 50, 100, when='focus') 
+        add_range_validation(self.threshold_entry, 50, 100, when='focus')
         ToolTip(
             self.threshold_entry,
-            text="Similarity threshold (50-100%)\nHigher = stricter matching",
+            text="Similarity threshold (50-100%)\n• Higher values = stricter matching (fewer results)\n• Lower values = more permissive (more duplicates found)\n• Recommended: 90-95% for photos",
             bootstyle="info"
         )
 
@@ -363,7 +363,7 @@ class UIManager:
         add_range_validation(self.hash_size_entry, 8, 16, when='focus')
         ToolTip(
             self.hash_size_entry,
-            text="Comparison Resolution (8-16)\nHigher = stricter matching",
+            text="Hash size for image comparison (8-16)\n• Higher = more precise but slower\n• Lower = faster but less accurate\n• Recommended: 8 for standard use, 12-16 for high precision",
             bootstyle="info"
         )
 
@@ -373,13 +373,13 @@ class UIManager:
         self.start_button = ttk.Button(
             parent,
             text="Start Finding Similarity",
-            bootstyle="primary",
+            bootstyle="success",
             command=self.app.start_finding_process,
             state='disabled'
         )
         ToolTip(
             self.start_button,
-            text="Start the process of finding similar images",
+            text="Start analyzing images to find duplicates\n• Compares all images in the selected folder\n• Uses perceptual hashing algorithm\n• Can be stopped at any time",
             bootstyle="info"
         )
         self.start_button.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
@@ -394,7 +394,7 @@ class UIManager:
         )
         ToolTip(
             self.stop_button,
-            text="Stop the process of finding similar images",
+            text="Stop the current similarity search\n• Safely interrupts the analysis\n• Progress is saved up to the current pair",
             bootstyle="info"
         )
         self.stop_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
@@ -409,7 +409,7 @@ class UIManager:
         # Floodgauge: Modern progress indicator with text inside
         self.progress_gauge = ttk.Floodgauge(
             progress_container,
-            bootstyle="info",
+            bootstyle="secondary",
             font=("Helvetica", 10, "bold"),
             thickness=16,
             mode='determinate',
@@ -555,7 +555,7 @@ class UIManager:
         )
         ToolTip(
             self.archive_button1,
-            text="Archive the left image",
+            text="Archive the LEFT image (move to 'archived' subfolder)\n• Keyboard shortcut: ← (Left Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
             bootstyle="info"
         )
         self.archive_button1.grid(row=3, column=1, pady=5)
@@ -570,7 +570,7 @@ class UIManager:
         )
         ToolTip(
             self.skip_button,
-            text="Skip to the next image",
+            text="Skip this pair and move to the next comparison\n• Keyboard shortcut: ↓ (Down Arrow)\n• No action will be taken on these images\n• You can review them later if needed",
             bootstyle="info"
         )
         self.skip_button.grid(row=3, column=2, pady=5)
@@ -585,7 +585,7 @@ class UIManager:
         )
         ToolTip(
             self.archive_button2,
-            text="Archive the right image",
+            text="Archive the RIGHT image (move to 'archived' subfolder)\n• Keyboard shortcut: → (Right Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
             bootstyle="info"
         )
         self.archive_button2.grid(row=3, column=3, pady=5)
@@ -602,7 +602,7 @@ class UIManager:
         )
         ToolTip(
             self.metadata_button1,
-            text="Show metadata for the left image",
+            text="Display detailed EXIF metadata for the LEFT image\n• Camera settings, GPS location, date/time\n• File properties and dimensions\n• Helps decide which image to keep",
             bootstyle="info"
         )
         self.metadata_button1.grid(row=4, column=1, pady=5)
@@ -617,7 +617,7 @@ class UIManager:
         )
         ToolTip(
             self.metadata_button2,
-            text="Show metadata for the right image",
+            text="Display detailed EXIF metadata for the RIGHT image\n• Camera settings, GPS location, date/time\n• File properties and dimensions\n• Helps decide which image to keep",
             bootstyle="info"
         )
         self.metadata_button2.grid(row=4, column=3, pady=5)
@@ -634,7 +634,7 @@ class UIManager:
         )
         ToolTip(
             self.open_button,
-            text="Open the compared images",
+            text="Open both images in your default image viewer\n• Allows closer inspection at full resolution\n• Opens in separate windows for side-by-side comparison",
             bootstyle="info"
         )
         self.open_button.grid(row=4, column=2, pady=5)
@@ -730,9 +730,14 @@ class UIManager:
         ttk.Label(section, text="Suffix (optional):").grid(
             row=1, column=1, padx=5, pady=5, sticky='e'
         )
-        self.rename_suffix = ttk.Entry(section, )
+        self.rename_suffix = ttk.Entry(section)
         self.rename_suffix.grid(row=1, column=2, padx=5, pady=5, sticky='we')
         self.rename_suffix.bind('<KeyRelease>', self._update_example)
+        ToolTip(
+            self.rename_suffix,
+            text="Optional text to append after the date\n• Example: \"vacation\" → 2025-01-15_14-30_vacation.jpg\n• Leave empty for date-only naming\n• Special characters will be replaced by underscores",
+            bootstyle="info"
+        )
 
         # Example (Row 1, Col 3)        
         example_time = datetime.now().strftime('%Y-%m-%d_%H-%M')
@@ -750,8 +755,12 @@ class UIManager:
             section,
             text="Rename Images",
             bootstyle="success",
-            # width=50,
             command=self._execute_rename
+        )
+        ToolTip(
+            self.execute_rename_button,
+            text="Rename all images in the selected folder by date\n• Format: YYYY-MM-DD_HH-MM[_suffix].extension\n• Uses EXIF shooting date (or file modification date)\n• Original files will be renamed (not copied)\n• Operation cannot be undone automatically",
+            bootstyle="warning"
         )
         self.execute_rename_button.grid(row=2, column=2, padx=5, pady=5)
     

@@ -14,7 +14,8 @@ from pathlib import Path
 
 def setup_logger(
     name='phototwin',
-    level=logging.INFO,
+    # level=logging.INFO,
+    level=logging.DEBUG,
     log_file='phototwin.log',
     max_bytes=10*1024*1024,  # 10MB
     backup_count=3
