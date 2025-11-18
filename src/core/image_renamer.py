@@ -67,7 +67,7 @@ class ImageRenamer:
 
         try:
             os.rename(image_path, new_path)
-            return True, new_path
+            return True, new_name
         except Exception as e:
             return False, f"Error renaming: {str(e)}"
 

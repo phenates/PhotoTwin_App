@@ -179,7 +179,7 @@ class UIManager:
         style.configure("TNotebook.Tab", width=100, anchor="center")
         
     # ═══════════════════════════════════════════════════════════
-    # TAB 1: WELCOME
+    # Tab: WELCOME
     # ═══════════════════════════════════════════════════════════
 
     def _setup_welcome_tab(self):
@@ -204,7 +204,7 @@ class UIManager:
         
     
     # ═══════════════════════════════════════════════════════════
-    # TAB 2: SIMILARITY SEARCH
+    # Tab: SIMILARITY
     # ═══════════════════════════════════════════════════════════
 
     def _setup_similarity_tab(self):
@@ -228,10 +228,9 @@ class UIManager:
         self._setup_similarity_controls(similarity_frame)
 
         # Row 2: Image comparison panel
-        self._setup_comparison_panel(similarity_frame)
+        self._setup_similarity_panel(similarity_frame)
 
-    # ═══════════════════════════════════════════════════════════
-    # SIMILARITY CONTROLS SECTION (Similarity Tab)
+    ## CONTROLS SECTION (Similarity Tab)
     # ═══════════════════════════════════════════════════════════
     
     def _setup_similarity_controls(self, parent):
@@ -250,12 +249,12 @@ class UIManager:
         controls_frame.columnconfigure(2, weight=3)  # Parameters section
 
         # Column 1: Folder selection
-        self._setup_folder_section(controls_frame)
+        self._setup_folder_section(controls_frame, row=1, column=1)
 
         # Column 2: Parameters and actions
-        self._setup_actions_section(controls_frame)
+        self._setup_similarity_actions_section(controls_frame, row=1, column=2)
 
-    def _create_folder_section(self, parent, row, column):
+    def _setup_folder_section(self, parent, row, column):
         """
         Common folder selection section used in multiple tabs.
 
@@ -305,17 +304,17 @@ class UIManager:
 
         return section
 
-    def _setup_folder_section(self, parent):
-        """
-        Folder selection section for similarity tab.
+    # def _setup_folder_section(self, parent):
+    #     """
+    #     Folder selection section for similarity tab.
 
-        Contains:
-        - Row 1: Select Folder button
-        - Row 2: Current folder path label
-        """
-        self._create_folder_section(parent, row=1, column=1)
+    #     Contains:
+    #     - Row 1: Select Folder button
+    #     - Row 2: Current folder path label
+    #     """
+    #     self._setup_folder_section(parent, row=1, column=1)
 
-    def _setup_actions_section(self, parent):
+    def _setup_similarity_actions_section(self, parent, row, column):
         """
         Actions section with parameters and buttons.
 
@@ -325,7 +324,7 @@ class UIManager:
         - Row 3: Progress tracking (status, progress bar)
         """
         section = ttk.Labelframe(parent, text=" Parameters & Actions ")
-        section.grid(row=1, column=2, padx=5, pady=5, sticky='nsew')
+        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
 
         # Configure internal grid for responsive columns
         section.columnconfigure(1, weight=1)
@@ -477,7 +476,7 @@ class UIManager:
     # COMPARISON PANEL SECTION (Similarity Tab)
     # ═══════════════════════════════════════════════════════════
 
-    def _setup_comparison_panel(self, parent):
+    def _setup_similarity_panel(self, parent):
         """
         Creates the image comparison panel with grid layout.
 
@@ -671,8 +670,6 @@ class UIManager:
         rename_frame = ttk.Frame(self.notebook)
         self.notebook.add(rename_frame, text="Rename Images")
 
-      
-
         # Configure grid weights
         rename_frame.columnconfigure(1, weight=1)
         rename_frame.rowconfigure(1, weight=0)  # Top controls: fixed height
@@ -683,23 +680,78 @@ class UIManager:
 
         # Row 2: Rename interface placeholder
         self._setup_rename_interface(rename_frame)
+    
+    ## CONTROLS SECTION (Rename Tab)
+    # ═══════════════════════════════════════════════════════════
 
     def _setup_rename_controls(self, parent):
         """
         Creates top controls for rename tab (just folder selection).
 
-        Grid layout (1 row, 1 column):
-        - Column 1: Folder selection
+         Grid layout (1 row, 2 columns):
+        - Column 1: Folder selection (weight=1)
+        - Column 2: Parameters section (weight=3)
         """
         controls_frame = ttk.Frame(parent)
         controls_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
 
         # Configure grid weights
-        controls_frame.columnconfigure(1, weight=1)
+        controls_frame.columnconfigure(1, weight=1)  # Folder section
+        controls_frame.columnconfigure(2, weight=3)  # Parameters section
 
-        # Folder selection
-        self._create_folder_section(controls_frame, row=1, column=1)
+        # Column 1: Folder selection
+        self._setup_folder_section(controls_frame, row=1, column=1)
 
+        # Column 2: Parameters and actions
+        self._setup_rename_actions_section(controls_frame, row=1, column=2)
+
+    def _setup_rename_actions_section(self, parent, row, column):
+        """
+        Actions section with parameters and buttons.
+
+        Contains:
+        - Row 1: Parameters (name sufixe)
+        - Row 2: Rename example
+        - Row 3: Action buttons (Start)
+        """
+        section = ttk.Labelframe(parent, text=" Parameters & Actions ")
+        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid for responsive columns
+        section.columnconfigure(1, weight=1)
+        section.columnconfigure(2, weight=1)
+        section.columnconfigure(3, weight=1)
+        section.columnconfigure(4, weight=1)
+
+        # Suffix (Row 1, Col 1&2)
+        ttk.Label(section, text="Suffix (optional):").grid(
+            row=1, column=1, padx=5, pady=5, sticky='e'
+        )
+        self.rename_suffix = ttk.Entry(section, )
+        self.rename_suffix.grid(row=1, column=2, padx=5, pady=5, sticky='we')
+        self.rename_suffix.bind('<KeyRelease>', self._update_example)
+
+        # Example (Row 1, Col 3)        
+        example_time = datetime.now().strftime('%Y-%m-%d_%H-%M')
+        self.example_label = ttk.Label(
+            section,
+            text=(
+                f"Exemple: IMG_1234.jpg -> {example_time}.jpg"
+            ),
+            justify="center"
+        )
+        self.example_label.grid(row=1, column=3, sticky='e')
+        
+        # Button (Row 2, Col 2-3)
+        self.execute_rename_button = ttk.Button(
+            section,
+            text="Rename Images",
+            bootstyle="success",
+            # width=50,
+            command=self._execute_rename
+        )
+        self.execute_rename_button.grid(row=2, column=2, padx=5, pady=5)
+    
     def _setup_rename_interface(self, parent):
         """
         Creates the rename interface panel with full functionality.
@@ -741,51 +793,6 @@ class UIManager:
             justify="left"
         ).pack(fill="x", pady=5)
 
-        # Row 2: Dynamic example
-        example_frame = ttk.Labelframe(
-            interface_frame,
-            text=" Example ",
-            padding=10
-        )
-        example_frame.grid(row=2, column=1, sticky='ew', padx=5, pady=5)
-
-        # Example date (one week before today)
-        example_date = datetime.now() - timedelta(days=7)
-        example_time = example_date.strftime('%Y-%m-%d_%H-%M')
-
-        self.rename_example_label = ttk.Label(
-            example_frame,
-            text=(
-                f"For a photo taken on {example_date.strftime('%d/%m/%Y at %H:%M')}\n"
-                f"Original name: IMG_1234.jpg\n"
-                f"→ New name: {example_time}.jpg"
-            ),
-            justify="left"
-        )
-        self.rename_example_label.pack(fill="x", pady=5)
-
-        # Row 3: Options (suffix)
-        options_frame = ttk.Labelframe(
-            interface_frame,
-            text=" Options ",
-            padding=5
-        )
-        options_frame.grid(row=3, column=1, sticky='ew', padx=5, pady=5)
-
-        ttk.Label(options_frame, text="Suffix (optional):").pack(side="left", padx=5)
-        self.rename_suffix_entry = ttk.Entry(options_frame)
-        self.rename_suffix_entry.pack(side="left", fill="x", expand=True, padx=5)
-        self.rename_suffix_entry.bind('<KeyRelease>', self._update_rename_example)
-
-        # Row 4: Rename button
-        self.execute_rename_button = ttk.Button(
-            interface_frame,
-            text="Rename Images",
-            bootstyle="success",
-            command=self._execute_rename
-        )
-        self.execute_rename_button.grid(row=4, column=1, pady=10)
-
         # Row 5: Results area (expandable)
         results_frame = ttk.Labelframe(
             interface_frame,
@@ -799,8 +806,8 @@ class UIManager:
         self.rename_results_text = ttk.Text(
             results_frame,
             wrap="word",
-            height=10,
-            font=("Consolas", 9)
+            height=12,
+            font=("Consolas", 12)
         )
         self.rename_results_text.grid(row=1, column=1, sticky='nsew')
 
@@ -812,29 +819,26 @@ class UIManager:
         results_scrollbar.grid(row=1, column=2, sticky='ns')
         self.rename_results_text.config(yscrollcommand=results_scrollbar.set)
 
-    def _update_rename_example(self, event=None):
+    def _update_example(self, event=None):
         """Updates the rename example with the current suffix."""
-        example_date = datetime.now() - timedelta(days=7)
-        example_time = example_date.strftime('%Y-%m-%d_%H-%M')
-        suffix = self.rename_suffix_entry.get().strip()
+        example_time = datetime.now().strftime('%Y-%m-%d_%H-%M')
+        suffix = self.rename_suffix.get().strip()
 
         if suffix:
-            new_name = f"{example_time}_{suffix}.jpg"
+            new_name = f"{example_time}_{suffix}"
         else:
-            new_name = f"{example_time}.jpg"
+            new_name = f"{example_time}"
 
-        self.rename_example_label.config(
+        self.example_label.config(
             text=(
-                f"For a photo taken on {example_date.strftime('%d/%m/%Y at %H:%M')}\n"
-                f"Original name: IMG_1234.jpg\n"
-                f"→ New name: {new_name}"
+                f"Exemple: IMG_1234.jpg -> {new_name}.jpg"
             )
         )
 
     def _execute_rename(self):
         """Executes the rename operation on images in the selected folder."""
         folder = self.app.image_folder
-        suffix = self.rename_suffix_entry.get().strip()
+        suffix = self.rename_suffix.get().strip()
 
         if not folder:
             Messagebox.show_error("Please select a source folder", "Error")
@@ -856,8 +860,8 @@ class UIManager:
         )
 
         for old_name, success, message in results:
-            status = "✓" if success else "✗"
-            self.rename_results_text.insert(END, f"{status} {old_name} -> {message}\n")
+            status = "✅" if success else "❌"
+            self.rename_results_text.insert(END, f"{status} {old_name}\t -> {message}\n")
 
         self.rename_results_text.see(END)
 
