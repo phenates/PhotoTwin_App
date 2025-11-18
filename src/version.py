@@ -11,8 +11,8 @@ Format: MAJOR.MINOR.PATCH
 - PATCH: Bug fixes, small improvements
 """
 
-__version__ = "1.5.2"
-__version_info__ = (1, 5, 2)
+__version__ = "1.6.0"
+__version_info__ = (1, 6, 0)
 
 # Version history
 VERSION_HISTORY = {
@@ -27,6 +27,7 @@ VERSION_HISTORY = {
     "1.5.0": "feat: Add user preferences persistence with automatic save/restore",
     "1.5.1": "test: bump script test",
     "1.5.2": "feat: Add image metadata viewer with EXIF display",
+    "1.6.0": "feat: UI ttkBootstrap migration",
 }
 
 
