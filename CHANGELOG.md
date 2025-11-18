@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.0] - 2025-11-18
+
+### feat
+- feat: UI ttkBootstrap migration
+
 ## [1.5.2] - 2025-11-15
 
 ### Added

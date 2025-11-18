@@ -20,8 +20,10 @@ License: [License type, if applicable]
 import importlib
 import os
 import sys
-from tkinter import PhotoImage, messagebox
-from ttkthemes import ThemedTk
+from tkinter import PhotoImage
+import ttkbootstrap as ttk
+from ttkbootstrap.constants import *
+from ttkbootstrap.dialogs import Messagebox
 
 from src.config.constants import (
     VERSION,
@@ -95,18 +97,7 @@ class PhotoTwinApp:
         self.is_processing = False
 
         self.check_libraries()
-        self.ui_manager.setup_ui()
-
-        # Restore window geometry if saved
-        if self.preferences.window_geometry:
-            try:
-                self.root.geometry(self.preferences.window_geometry)
-                logger.info(f"Restored window geometry: {self.preferences.window_geometry}")
-            except Exception as e:
-                logger.warning(f"Could not restore window geometry: {e}")
-                self.ui_manager.set_fullscreen()
-        else:
-            self.ui_manager.set_fullscreen()
+        self.ui_manager.setup_main_window()
 
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
@@ -132,7 +123,15 @@ class PhotoTwinApp:
                 self.preferences.threshold = float(self.ui_manager.threshold_entry.get())
                 self.preferences.hash_size = int(self.ui_manager.hash_size_entry.get())
                 self.preferences.last_folder = self.image_folder if self.image_folder else ""
-                self.preferences.window_geometry = self.root.geometry()
+
+                # Save window size and position
+                self.preferences.window_size = (self.root.winfo_width(), self.root.winfo_height())
+                self.preferences.window_position = (self.root.winfo_x(), self.root.winfo_y())
+
+                # Save current theme
+                self.preferences.theme = self.ui_manager.current_theme
+
+                logger.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
 
                 # Validate and save
                 self.preferences.validate()
@@ -162,11 +161,11 @@ class PhotoTwinApp:
                     missing_libraries.append(package)
 
         if missing_libraries:
-            messagebox.showerror(
-                "Missing Libraries",
+            Messagebox.show_error(
                 f"The following libraries are missing: {', '.join(missing_libraries)}\n"
                 f"To install them, run the following command:\n"
-                f"pip install {' '.join(missing_libraries)}"
+                f"pip install {' '.join(missing_libraries)}",
+                "Missing Libraries"
             )
             sys.exit(1)
 
@@ -176,9 +175,9 @@ class PhotoTwinApp:
         """
         # Prevent starting if already processing
         if self.is_processing:
-            messagebox.showwarning(
-                "Already Processing",
-                "Image comparison is already in progress."
+            Messagebox.show_warning(
+                "Image comparison is already in progress.",
+                "Already Processing"
             )
             return
 
@@ -204,9 +203,9 @@ class PhotoTwinApp:
             self.ui_manager.start_button.config(state='normal')
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='disabled')
-            messagebox.showerror(
-                "Error",
-                f"An error occurred while starting the finding process: {e}"
+            Messagebox.show_error(
+                f"An error occurred while starting the finding process: {e}",
+                "Error"
             )
 
     def find_and_move_process(self):
@@ -242,9 +241,9 @@ class PhotoTwinApp:
             self.hash_size = int(self.ui_manager.hash_size_entry.get())
             return True
         except ValueError:
-            messagebox.showerror(
-                "Invalid Input",
-                "Please enter valid numbers for the threshold and hash size."
+            Messagebox.show_error(
+                "Please enter valid numbers for the threshold and hash size.",
+                "Invalid Input"
             )
             return False
 
@@ -262,7 +261,7 @@ class PhotoTwinApp:
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to retrieve image paths: {e}")
+            Messagebox.show_error(f"Failed to retrieve image paths: {e}", "Error")
             return None
 
     def _initialize_progress(self, total_images):
@@ -518,9 +517,9 @@ class PhotoTwinApp:
 
             # Check for errors
             if self.comparison_worker and self.comparison_worker.error:
-                messagebox.showerror(
-                    "Error",
-                    f"An error occurred during comparison: {self.comparison_worker.error}"
+                Messagebox.show_error(
+                    f"An error occurred during comparison: {self.comparison_worker.error}",
+                    "Error"
                 )
 
         # Schedule UI update on main thread
@@ -535,7 +534,7 @@ class PhotoTwinApp:
             self.comparison_worker.stop()
             self.ui_manager.status_label.config(text="Stopping comparison...")
         else:
-            messagebox.showinfo("Info", "No comparison is currently running.")
+            Messagebox.show_info("No comparison is currently running.", "Info")
 
     def _finalize_process(self):
         """
@@ -549,11 +548,28 @@ def main():
     Main entry point of the application.
     """
     try:
-        root = ThemedTk(theme="radiance")
+        # Load preferences to get saved geometry
+        preferences = UserPreferences.load()
+
+        # Get window size and position from preferences
+        window_size = preferences.window_size if preferences.window_size else (1200, 800)
+        window_position = preferences.window_position  # None = system default
+
+        logger.info(f"Window configuration: size={window_size}, position={window_position}")
+
+        # Create window with saved geometry
+        root = ttk.Window(
+            title=f"{APP_NAME} {VERSION}",
+            themename=preferences.theme,
+            resizable=(True, True),
+            size=window_size,
+            position=window_position
+        )
+
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
-        messagebox.showerror("Error", f"An unexpected error occurred: {e}")
+        Messagebox.show_error(f"An unexpected error occurred: {e}", "Error")
 
 
 if __name__ == "__main__":

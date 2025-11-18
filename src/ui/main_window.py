@@ -7,14 +7,20 @@ Manages the main window UI components and user interactions.
 """
 
 import os
-import sys
 import subprocess
-import markdown
-from tkinter import Frame, Text, END, BooleanVar, filedialog, messagebox, font
-from tkinter import ttk
-from PIL import Image, ImageTk
+import sys
+from datetime import datetime
+from tkinter import END, BooleanVar, Menu, filedialog, font
 
-from src.ui.rename_window import RenameWindow
+import markdown
+import ttkbootstrap as ttk
+from PIL import Image, ImageTk
+from ttkbootstrap.constants import *
+from ttkbootstrap.dialogs import Messagebox
+from ttkbootstrap.tooltip import ToolTip
+from ttkbootstrap.validation import *
+
+from src.core.image_renamer import ImageRenamer
 from src.utils.metadata_viewer import MetadataViewer
 
 
@@ -38,132 +44,884 @@ class UIManager:
         self.current_image_path1 = ""
         self.current_image_path2 = ""
         self.choice = None
+        self._resize_after_id = None  # Track scheduled resize callback
+        self._is_closing = False  # Flag to prevent callbacks during shutdown
+        self.current_theme = "darkly"  # Track current theme
 
-    def open_rename_window(self):
-        """
-        Opens the image renaming window
-        """
-        try:
-            rename_window = RenameWindow(self.root, self.app)
-            rename_window.grab_set()  # Make the window modal
-        except Exception as e:
-            messagebox.showerror("Error", f"Unable to open the renaming window: {e}")
-
-    def setup_ui(self):
+    def setup_main_window(self):
         """
         Sets up the user interface of the application.
+
+        Layout structure (Grid-based with weights, 1-indexed):
+        ┌─────────────────────────────────────────────────────────┐
+        │ Row 1: Notebook with Tabs (weight=1, expandable)        │
+        │   ├─ Tab 1: Similarity Search                           │
+        │   └─ Tab 2: Rename Images                               │
+        ├─────────────────────────────────────────────────────────┤
+        │ Row 2: Log Section (weight=0, fixed height)             │
+        └─────────────────────────────────────────────────────────┘
+
+        Grid numbering starts at 1 (not 0) for better readability:
+        - Rows: 1, 2, 3, 4, 5, ...
+        - Columns: 1, 2, 3, 4, ...
         """
-        # Main frame: contain all widgets
-        self.main_frame = Frame(self.root)
-        self.main_frame.pack(padx=10, pady=10, fill='both', expand=True)
+        # Configure root window grid weights
+        self.root.columnconfigure(1, weight=1)
+        self.root.rowconfigure(1, weight=1)  # Content: expandable
+        self.root.rowconfigure(2, weight=0)  # Logs: fixed height
 
-        # Top Frame: contain four side-by-side areas
-        self.top_frame = Frame(self.main_frame, bd=1, relief="flat")
-        self.top_frame.pack(side='top', fill='x', pady=5)
+        # Setup menubar
+        self._setup_menubar()
 
-        # Top frame area 1: Folder buttons and path label
-        self.top_area1 = ttk.LabelFrame(self.top_frame, text=" Folder: ")
-        self.top_area1.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        # Main container with grid layout
+        main_container = ttk.Frame(self.root)
+        main_container.grid(row=1, column=1, padx=10, pady=10, sticky='nsew')
 
-        # Folder Button & Path label
-        self.select_button = ttk.Button(
-            self.top_area1,
+        # Configure main container grid weights
+        main_container.columnconfigure(1, weight=1)
+        main_container.rowconfigure(1, weight=1)  # Notebook: expandable
+        main_container.rowconfigure(2, weight=0)  # Log section: fixed height
+
+        # Row 1: Notebook with tabs (expandable)
+        self._setup_notebook(main_container)
+
+        # Row 2: Log section (fixed height)
+        self._setup_log_section(main_container)
+
+        # Restore preferences if available
+        self._restore_preferences()
+
+        # Bind resize event for responsive image display
+        self.root.bind('<Configure>', self._on_window_resize)
+
+        # Bind cleanup on window close
+        self.root.protocol("WM_DELETE_WINDOW", self._on_closing)
+
+    # ═══════════════════════════════════════════════════════════
+    # MENUBAR SECTION
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_menubar(self):
+        """
+        Creates the application menubar with File and Theme menus.
+        """
+        menubar = Menu(self.root)
+        self.root.config(menu=menubar)
+
+        # File menu
+        file_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="File", menu=file_menu)
+        file_menu.add_command(label="Select Folder", command=self.select_folder)
+        file_menu.add_separator()
+        file_menu.add_command(label="Exit", command=self._on_closing)
+
+        # Theme menu
+        theme_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Theme", menu=theme_menu)
+
+        # Dark themes submenu
+        dark_themes_menu = Menu(theme_menu, tearoff=0)
+        theme_menu.add_cascade(label="Dark Themes", menu=dark_themes_menu)
+        dark_themes_menu.add_command(label="Darkly", command=lambda: self._apply_theme("darkly"))
+        dark_themes_menu.add_command(label="Cyborg", command=lambda: self._apply_theme("cyborg"))
+        dark_themes_menu.add_command(label="Superhero", command=lambda: self._apply_theme("superhero"))
+        dark_themes_menu.add_command(label="Solar", command=lambda: self._apply_theme("solar"))
+
+        # Light themes submenu
+        light_themes_menu = Menu(theme_menu, tearoff=0)
+        theme_menu.add_cascade(label="Light Themes", menu=light_themes_menu)
+        light_themes_menu.add_command(label="Flatly", command=lambda: self._apply_theme("flatly"))
+        light_themes_menu.add_command(label="Litera", command=lambda: self._apply_theme("litera"))
+        light_themes_menu.add_command(label="Minty", command=lambda: self._apply_theme("minty"))
+        light_themes_menu.add_command(label="Pulse", command=lambda: self._apply_theme("pulse"))
+        light_themes_menu.add_command(label="Sandstone", command=lambda: self._apply_theme("sandstone"))
+        light_themes_menu.add_command(label="Yeti", command=lambda: self._apply_theme("yeti"))
+
+    def _apply_theme(self, theme_name):
+        """
+        Applies the selected theme.
+
+        Args:
+            theme_name (str): Name of the theme to apply
+        """
+        self.current_theme = theme_name
+        self.root.style.theme_use(theme_name)
+
+    # ═══════════════════════════════════════════════════════════
+    # NOTEBOOK SECTION (TABBED INTERFACE)
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_notebook(self, parent):
+        """
+        Creates the main notebook with tabs for different functionalities.
+
+        Tabs:
+        - Tab 1: Similarity Search (find duplicate images)
+        - Tab 2: Rename Images (batch renaming)
+        """
+        # Create notebook widget
+        self.notebook = ttk.Notebook(parent)
+        self.notebook.grid(row=1, column=1, sticky='nsew', pady=(0, 5))
+
+        # Tab 1: Welcome
+        self._setup_welcome_tab()
+
+        # Tab 1: Similarity Search
+        self._setup_similarity_tab()
+
+        # Tab 2: Rename Images
+        self._setup_rename_tab()
+
+        # Notebook tabs configuration
+        style = ttk.Style()
+        style.configure('TNotebook', tabposition='n')
+        style.configure("TNotebook.Tab", width=100, anchor="center")
+       
+    # ═══════════════════════════════════════════════════════════
+    # Tab: WELCOME
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_welcome_tab(self):
+        """
+        Creates the Welcome tab.
+
+        Layout (Grid-based, 1-indexed):
+        - Row 1: Text zone 
+        """
+        # Create tab frame
+        welcome_frame = ttk.Frame(self.notebook)
+        self.notebook.add(welcome_frame, text="Welcome")
+
+        # Configure grid weights
+        welcome_frame.columnconfigure(1, weight=1)
+        welcome_frame.rowconfigure(1, weight=1)  # expandable
+
+        # Row 1: Welcome text
+        welcome_section = ttk.Label(welcome_frame, text='Some text')
+        welcome_section.grid(row=1, column=1, sticky='nsew', padx=5, pady=5)
+
+    # ═══════════════════════════════════════════════════════════
+    # Tab: SIMILARITY
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_similarity_tab(self):
+        """
+        Creates the Similarity Search tab.
+
+        Layout (Grid-based, 1-indexed):
+        - Row 1: Top controls (folder selection + parameters)
+        - Row 2: Image comparison panel (expandable)
+        """
+        # Create tab frame
+        similarity_frame = ttk.Frame(self.notebook)
+        self.notebook.add(similarity_frame, text="Similarity Search")
+
+        # Configure grid weights
+        similarity_frame.columnconfigure(1, weight=1)
+        similarity_frame.rowconfigure(1, weight=0)  # Top controls: fixed height
+        similarity_frame.rowconfigure(2, weight=1)  # Comparison panel: expandable
+
+        # Row 1: Top controls (folder + parameters)
+        self._setup_similarity_controls(similarity_frame)
+
+        # Row 2: Image comparison panel
+        self._setup_similarity_panel(similarity_frame)
+
+    # CONTROLS SECTION (Similarity Tab)
+    # ═══════════════════════════════════════════════════════════
+    
+    def _setup_similarity_controls(self, parent):
+        """
+        Creates top controls for similarity search tab.
+
+        Grid layout (1 row, 2 columns):
+        - Column 1: Folder selection (weight=1)
+        - Column 2: Parameters section (weight=3)
+        """
+        controls_frame = ttk.Frame(parent)
+        controls_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
+
+        # Configure grid weights
+        controls_frame.columnconfigure(1, weight=1)  # Folder section
+        controls_frame.columnconfigure(2, weight=3)  # Parameters section
+
+        # Column 1: Folder selection
+        self._setup_folder_section(controls_frame, row=1, column=1)
+
+        # Column 2: Parameters and actions
+        self._setup_similarity_actions_section(controls_frame, row=1, column=2)
+
+    def _setup_folder_section(self, parent, row, column):
+        """
+        Common folder selection section used in multiple tabs.
+
+        Args:
+            parent: Parent widget
+            row: Grid row position
+            column: Grid column position
+
+        Contains:
+        - Row 1: Select Folder button
+        - Row 2: Current folder path label
+
+        Returns:
+            The folder section labelframe
+        """
+        section = ttk.Labelframe(parent, text=" Folder: ")
+        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid
+        section.columnconfigure(1, weight=1)
+
+        # Button
+        select_btn = ttk.Button(
+            section,
             text="Select Image Folder",
+            bootstyle="primary",
             command=self.select_folder
         )
-        self.select_button.pack(pady=5)
-        self.folder_path_label = ttk.Label(
-            self.top_area1,
-            text="No folder selected",
-            wraplength=250
+        ToolTip(
+            select_btn,
+            text="Select the folder containing images to analyze",
+            bootstyle="info"
         )
-        self.folder_path_label.pack(padx=5, pady=5)
+        select_btn.grid(row=1, column=1, pady=5, padx=5)
 
-        # Top area 2: Settings
-        self.top_area2 = ttk.LabelFrame(self.top_frame, text=" Actions: ")
-        self.top_area2.pack(side='left', padx=5, pady=5, fill='both', expand=True)
+        # Path label - create for each tab and store in list
+        if not hasattr(self, 'folder_path_labels'):
+            self.folder_path_labels = []
 
-        # Threshold label & Entry
-        self.threshold_label = ttk.Label(self.top_area2, text="Similarity Threshold (%):")
-        self.threshold_label.grid(row=0, column=0, padx=5, pady=5, sticky='e')
-        self.threshold_entry = ttk.Entry(self.top_area2)
+        path_label = ttk.Label(
+            section,
+            text="No folder selected",
+            wraplength=350
+        )
+        path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
+        self.folder_path_labels.append(path_label)
+
+        return section
+
+    # def _setup_folder_section(self, parent):
+    #     """
+    #     Folder selection section for similarity tab.
+
+    #     Contains:
+    #     - Row 1: Select Folder button
+    #     - Row 2: Current folder path label
+    #     """
+    #     self._setup_folder_section(parent, row=1, column=1)
+
+    def _setup_similarity_actions_section(self, parent, row, column):
+        """
+        Actions section with parameters and buttons.
+
+        Contains:
+        - Row 1: Parameters (threshold, hash size)
+        - Row 2: Action buttons (Start, Stop)
+        - Row 3: Progress tracking (status, progress bar)
+        """
+        section = ttk.Labelframe(parent, text=" Parameters & Actions ")
+        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid for responsive columns
+        section.columnconfigure(1, weight=1)
+        section.columnconfigure(2, weight=1)
+        section.columnconfigure(3, weight=1)
+        section.columnconfigure(4, weight=1)
+
+        self._setup_parameters_widgets(section)
+        self._setup_action_buttons(section)
+        self._setup_progress_tracking(section)
+
+    def _setup_parameters_widgets(self, parent):
+        """Creates threshold and hash size inputs."""
+        # Threshold
+        ttk.Label(parent, text="Similarity Threshold (%):").grid(
+            row=1, column=1, padx=5, pady=5, sticky='e'
+        )
+        self.threshold_entry = ttk.Entry(parent)
         self.threshold_entry.insert(0, str(self.app.threshold))
-        self.threshold_entry.grid(row=0, column=1, padx=5, pady=5, sticky='w')
+        self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
+        add_range_validation(self.threshold_entry, 50, 100, when='focus')
+        ToolTip(
+            self.threshold_entry,
+            text="Similarity threshold (50-100%)\n• Higher values = stricter matching (fewer results)\n• Lower values = more permissive (more duplicates found)\n• Recommended: 90-95% for photos",
+            bootstyle="info"
+        )
 
-        # Hash size label & Entry
-        self.hash_size_label = ttk.Label(self.top_area2, text="Comparison Resolution:")
-        self.hash_size_label.grid(row=0, column=2, padx=5, pady=5, sticky='e')
-        self.hash_size_entry = ttk.Entry(self.top_area2)
+        # Hash size
+        ttk.Label(parent, text="Comparison Resolution:").grid(
+            row=1, column=3, padx=5, pady=5, sticky='e'
+        )
+        self.hash_size_entry = ttk.Entry(parent)
         self.hash_size_entry.insert(0, str(self.app.hash_size))
-        self.hash_size_entry.grid(row=0, column=3, padx=5, pady=5, sticky='w')
+        self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
+        add_range_validation(self.hash_size_entry, 8, 16, when='focus')
+        ToolTip(
+            self.hash_size_entry,
+            text="Hash size for image comparison (8-16)\n• Higher = more precise but slower\n• Lower = faster but less accurate\n• Recommended: 8 for standard use, 12-16 for high precision",
+            bootstyle="info"
+        )
 
-        # Start Finding Similarity Button
+    def _setup_action_buttons(self, parent):
+        """Creates Start and Stop buttons."""
+        # Start button (dynamic state - needs self.)
         self.start_button = ttk.Button(
-            self.top_area2,
+            parent,
             text="Start Finding Similarity",
+            bootstyle="success",
             command=self.app.start_finding_process,
             state='disabled'
         )
-        self.start_button.grid(row=1, column=0, padx=5, pady=5)
+        ToolTip(
+            self.start_button,
+            text="Start analyzing images to find duplicates\n• Compares all images in the selected folder\n• Uses perceptual hashing algorithm\n• Can be stopped at any time",
+            bootstyle="info"
+        )
+        self.start_button.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
 
-        # Stop Button
+        # Stop button (dynamic state - needs self.)
         self.stop_button = ttk.Button(
-            self.top_area2,
+            parent,
             text="Stop",
+            bootstyle="danger-outline",
             command=self.app.stop_finding_process,
             state='disabled'
         )
-        self.stop_button.grid(row=1, column=1, padx=5, pady=5)
-
-        # Rename Button
-        self.rename_button = ttk.Button(
-            self.top_area2,
-            text="Rename",
-            command=self.open_rename_window,
-            state='disabled'
+        ToolTip(
+            self.stop_button,
+            text="Stop the current similarity search\n• Safely interrupts the analysis\n• Progress is saved up to the current pair",
+            bootstyle="info"
         )
-        self.rename_button.grid(row=1, column=2, columnspan=2, padx=5, pady=5)
+        self.stop_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
 
-        # Status frame
-        self.status_frame = Frame(self.top_area2, bd=1, relief="flat")
-        self.status_frame.grid(row=2, column=0, columnspan=3, padx=5, pady=5, sticky='ew')
-        self.status_frame.grid_columnconfigure(0, weight=1)
-        self.status_frame.grid_columnconfigure(1, weight=3)
+    def _setup_progress_tracking(self, parent):
+        """Creates modern progress tracking with Floodgauge."""
+        # Container for progress widget
+        progress_container = ttk.Frame(parent)
+        progress_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
+        progress_container.grid_columnconfigure(1, weight=1)
 
-        # Status Label
-        self.status_label = ttk.Label(self.status_frame, text="Status: Idle")
-        self.status_label.grid(row=0, column=0, sticky='w')
-
-        # Progress Bar
-        self.progress_bar = ttk.Progressbar(self.status_frame, maximum=100)
-        self.progress_bar.grid(row=0, column=1, sticky='ew')
-        style = ttk.Style()
-        style.configure(
-            "TProgressbar",
-            thickness=20,
-            troughcolor='lightgray',
-            background='blue'
+        # Floodgauge: Modern progress indicator with text inside
+        self.progress_gauge = ttk.Floodgauge(
+            progress_container,
+            bootstyle="secondary",
+            font=("Helvetica", 10, "bold"),
+            thickness=16,
+            mode='determinate',
+            maximum=100,
+            value=0,
+            text="Status: Idle"  # Initial text
         )
-        self.progress_bar.config(style="TProgressbar")
+        self.progress_gauge.grid(row=1, column=1, sticky='ew', pady=2)
 
-        # Progress percentage label
-        self.progress_label = ttk.Label(self.status_frame, text="0%")
-        self.progress_label.grid(row=0, column=2, sticky='e')
+        # Store references for compatibility with existing code
+        self.progress_bar = self.progress_gauge  # For compatibility
+        self.status_text = "Status: Idle"
+        self.progress_value = 0
 
-        # Top area 3: Log
-        self.top_right_frame = ttk.LabelFrame(self.top_frame, text=" Log: ")
-        self.top_right_frame.pack(side='left', padx=5, pady=5, fill='both', expand=True)
-        self.log_text = Text(
-            self.top_right_frame,
-            height=5,
+        # Create a wrapper object for status_label compatibility
+        class StatusLabelWrapper:
+            """Wrapper to make Floodgauge compatible with status_label.config()"""
+            def __init__(self, gauge_widget, ui_manager):
+                self.gauge = gauge_widget
+                self.ui_manager = ui_manager
+
+            def config(self, text=None, **kwargs):
+                if text is not None:
+                    self.ui_manager.status_text = text
+                    self._update_gauge_text()
+
+            def _update_gauge_text(self):
+                # Combine status and percentage
+                combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
+
+                # Change color to green (success) when reaching 100%
+                if self.ui_manager.progress_value >= 100:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value, bootstyle="success")
+                else:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
+
+        # Create a wrapper object for progress_label compatibility
+        class ProgressLabelWrapper:
+            """Wrapper to make Floodgauge compatible with progress_label.config()"""
+            def __init__(self, gauge_widget, ui_manager):
+                self.gauge = gauge_widget
+                self.ui_manager = ui_manager
+
+            def config(self, text=None, **kwargs):
+                if text is not None:
+                    # Extract percentage from text (e.g., "45.67%")
+                    try:
+                        self.ui_manager.progress_value = float(text.rstrip('%'))
+                        self._update_gauge_text()
+                    except (ValueError, AttributeError):
+                        pass
+
+            def _update_gauge_text(self):
+                # Combine status and percentage
+                combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
+
+                # Change color to green (success) when reaching 100%
+                if self.ui_manager.progress_value >= 100:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value, bootstyle="success")
+                else:
+                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
+
+        self.status_label = StatusLabelWrapper(self.progress_gauge, self)
+        self.progress_label = ProgressLabelWrapper(self.progress_gauge, self)
+
+    # ═══════════════════════════════════════════════════════════
+    # COMPARISON PANEL SECTION (Similarity Tab)
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_similarity_panel(self, parent):
+        """
+        Creates the image comparison panel with grid layout.
+
+        Grid layout (3 columns with weights):
+        - Column 1: Left image + controls (weight=1, expandable)
+        - Column 2: Center info (weight=0, fixed)
+        - Column 3: Right image + controls (weight=1, expandable)
+
+        Rows:
+        - Row 1: Image displays (weight=1, expandable)
+        - Row 2: Image names
+        - Row 3: Archive/Skip buttons
+        - Row 4: Metadata buttons
+        - Row 5: Open images button
+        """
+        # Main comparison container (needs self. - used in show_images)
+        self.image_frame = ttk.Labelframe(parent, text=" Image Comparison ")
+        self.image_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
+
+        # Configure grid weights for responsive layout
+        self.image_frame.columnconfigure(1, weight=1)  # Left column: expandable
+        self.image_frame.columnconfigure(2, weight=0)  # Center column: fixed
+        self.image_frame.columnconfigure(3, weight=1)  # Right column: expandable
+        self.image_frame.rowconfigure(1, weight=1)     # Images row: expandable
+
+        self._setup_image_displays()
+        self._setup_image_labels()
+        self._setup_archive_controls()
+        self._setup_metadata_controls()
+        self._setup_open_button()
+        self._setup_keyboard_shortcuts()
+
+    def _setup_image_displays(self):
+        """Creates image display labels (row 1)."""
+        # Left image (dynamic - needs self.)
+        self.image_label1 = ttk.Label(self.image_frame)
+        self.image_label1.grid(row=1, column=1, padx=0, pady=5)
+
+        # Right image (dynamic - needs self.)
+        self.image_label2 = ttk.Label(self.image_frame)
+        self.image_label2.grid(row=1, column=3, padx=0, pady=5)
+
+    def _setup_image_labels(self):
+        """Creates filename and similarity labels (row 2)."""
+        # Left filename (dynamic - needs self.)
+        self.image_name_label1 = ttk.Label(
+            self.image_frame,
+            font=("Helvetica", 10, "bold"),
+            foreground="blue"
+        )
+        self.image_name_label1.grid(row=2, column=1, padx=0, pady=5)
+
+        # Center similarity info (dynamic - needs self.)
+        self.info_label = ttk.Label(self.image_frame, text="")
+        self.info_label.grid(row=2, column=1, columnspan=3, pady=5)
+
+        # Right filename (dynamic - needs self.)
+        self.image_name_label2 = ttk.Label(
+            self.image_frame,
+            font=("Helvetica", 10, "bold"),
+            foreground="blue"
+        )
+        self.image_name_label2.grid(row=2, column=3, padx=0, pady=5)
+
+    def _setup_archive_controls(self):
+        """Creates Archive and Skip buttons (row 3)."""
+        # Archive left button (dynamic - needs self.)
+        self.archive_button1 = ttk.Button(
+            self.image_frame,
+            text="Archive Image (◀)",
+            bootstyle="warning",
+            command=lambda: self.set_archive_choice(self.current_image_path1)
+        )
+        ToolTip(
+            self.archive_button1,
+            text="Archive the LEFT image (move to 'archived' subfolder)\n• Keyboard shortcut: ← (Left Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
+            bootstyle="info"
+        )
+        self.archive_button1.grid(row=3, column=1, pady=5)
+        self.archive_button1.grid_remove()  # Hidden by default
+
+        # Skip button (dynamic - needs self.)
+        self.skip_button = ttk.Button(
+            self.image_frame,
+            text="Skip (▼)",
+            bootstyle="primary",
+            command=self.skip_operation
+        )
+        ToolTip(
+            self.skip_button,
+            text="Skip this pair and move to the next comparison\n• Keyboard shortcut: ↓ (Down Arrow)\n• No action will be taken on these images\n• You can review them later if needed",
+            bootstyle="info"
+        )
+        self.skip_button.grid(row=3, column=2, pady=5)
+        self.skip_button.grid_remove()  # Hidden by default
+
+        # Archive right button (dynamic - needs self.)
+        self.archive_button2 = ttk.Button(
+            self.image_frame,
+            text="Archive Image (▶)",
+            bootstyle="warning",
+            command=lambda: self.set_archive_choice(self.current_image_path2)
+        )
+        ToolTip(
+            self.archive_button2,
+            text="Archive the RIGHT image (move to 'archived' subfolder)\n• Keyboard shortcut: → (Right Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
+            bootstyle="info"
+        )
+        self.archive_button2.grid(row=3, column=3, pady=5)
+        self.archive_button2.grid_remove()  # Hidden by default
+
+    def _setup_metadata_controls(self):
+        """Creates Show Metadata buttons (row 4)."""
+        # Left metadata button (dynamic - needs self.)
+        self.metadata_button1 = ttk.Button(
+            self.image_frame,
+            text="Show Metadata",
+            bootstyle="info-outline",
+            command=lambda: self.show_metadata(self.current_image_path1)
+        )
+        ToolTip(
+            self.metadata_button1,
+            text="Display detailed EXIF metadata for the LEFT image\n• Camera settings, GPS location, date/time\n• File properties and dimensions\n• Helps decide which image to keep",
+            bootstyle="info"
+        )
+        self.metadata_button1.grid(row=4, column=1, pady=5)
+        self.metadata_button1.grid_remove()  # Hidden by default
+
+        # Right metadata button (dynamic - needs self.)
+        self.metadata_button2 = ttk.Button(
+            self.image_frame,
+            text="Show Metadata",
+            bootstyle="info-outline",
+            command=lambda: self.show_metadata(self.current_image_path2)
+        )
+        ToolTip(
+            self.metadata_button2,
+            text="Display detailed EXIF metadata for the RIGHT image\n• Camera settings, GPS location, date/time\n• File properties and dimensions\n• Helps decide which image to keep",
+            bootstyle="info"
+        )
+        self.metadata_button2.grid(row=4, column=3, pady=5)
+        self.metadata_button2.grid_remove()  # Hidden by default
+
+    def _setup_open_button(self):
+        """Creates Open Images button (row 5)."""
+        # Open images button (dynamic - needs self.)
+        self.open_button = ttk.Button(
+            self.image_frame,
+            text="Open Images",
+            bootstyle="info",
+            command=self.open_images
+        )
+        ToolTip(
+            self.open_button,
+            text="Open both images in your default image viewer\n• Allows closer inspection at full resolution\n• Opens in separate windows for side-by-side comparison",
+            bootstyle="info"
+        )
+        self.open_button.grid(row=4, column=2, pady=5)
+        self.open_button.grid_remove()  # Hidden by default
+
+    def _setup_keyboard_shortcuts(self):
+        """Binds keyboard shortcuts for quick actions."""
+        # Left arrow: archive left image
+        self.root.bind(
+            '<Left>',
+            lambda _: self.set_archive_choice(self.current_image_path1)
+        )
+
+        # Right arrow: archive right image
+        self.root.bind(
+            '<Right>',
+            lambda _: self.set_archive_choice(self.current_image_path2)
+        )
+
+        # Down arrow: skip
+        self.root.bind('<Down>', lambda _: self.skip_operation())
+
+    # ═══════════════════════════════════════════════════════════
+    # TAB 3: RENAME IMAGES
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_rename_tab(self):
+        """
+        Creates the Rename Images tab.
+
+        Layout (Grid-based, 1-indexed):
+        - Row 1: Top controls (folder selection + rename button)
+        - Row 2: Rename interface (placeholder for now)
+        """
+        # Create tab frame
+        rename_frame = ttk.Frame(self.notebook)
+        self.notebook.add(rename_frame, text="Rename Images")
+
+        # Configure grid weights
+        rename_frame.columnconfigure(1, weight=1)
+        rename_frame.rowconfigure(1, weight=0)  # Top controls: fixed height
+        rename_frame.rowconfigure(2, weight=1)  # Rename panel: expandable
+
+        # Row 1: Top controls
+        self._setup_rename_controls(rename_frame)
+
+        # Row 2: Rename interface placeholder
+        self._setup_rename_interface(rename_frame)
+    
+    ## CONTROLS SECTION (Rename Tab)
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_rename_controls(self, parent):
+        """
+        Creates top controls for rename tab (just folder selection).
+
+         Grid layout (1 row, 2 columns):
+        - Column 1: Folder selection (weight=1)
+        - Column 2: Parameters section (weight=3)
+        """
+        controls_frame = ttk.Frame(parent)
+        controls_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
+
+        # Configure grid weights
+        controls_frame.columnconfigure(1, weight=1)  # Folder section
+        controls_frame.columnconfigure(2, weight=3)  # Parameters section
+
+        # Column 1: Folder selection
+        self._setup_folder_section(controls_frame, row=1, column=1)
+
+        # Column 2: Parameters and actions
+        self._setup_rename_actions_section(controls_frame, row=1, column=2)
+
+    def _setup_rename_actions_section(self, parent, row, column):
+        """
+        Actions section with parameters and buttons.
+
+        Contains:
+        - Row 1: Parameters (name sufixe)
+        - Row 2: Rename example
+        - Row 3: Action buttons (Start)
+        """
+        section = ttk.Labelframe(parent, text=" Parameters & Actions ")
+        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
+
+        # Configure internal grid for responsive columns
+        section.columnconfigure(1, weight=1)
+        section.columnconfigure(2, weight=1)
+        section.columnconfigure(3, weight=1)
+        section.columnconfigure(4, weight=1)
+
+        # Suffix (Row 1, Col 1&2)
+        ttk.Label(section, text="Suffix (optional):").grid(
+            row=1, column=1, padx=5, pady=5, sticky='e'
+        )
+        self.rename_suffix = ttk.Entry(section)
+        self.rename_suffix.grid(row=1, column=2, padx=5, pady=5, sticky='we')
+        self.rename_suffix.bind('<KeyRelease>', self._update_example)
+        ToolTip(
+            self.rename_suffix,
+            text="Optional text to append after the date\n• Example: \"vacation\" → 2025-01-15_14-30_vacation.jpg\n• Leave empty for date-only naming\n• Special characters will be replaced by underscores",
+            bootstyle="info"
+        )
+
+        # Example (Row 1, Col 3)        
+        example_time = datetime.now().strftime('%Y-%m-%d_%H-%M')
+        self.example_label = ttk.Label(
+            section,
+            text=(
+                f"Exemple: IMG_1234.jpg -> {example_time}.jpg"
+            ),
+            justify="center"
+        )
+        self.example_label.grid(row=1, column=3, sticky='e')
+        
+        # Button (Row 2, Col 2-3)
+        self.execute_rename_button = ttk.Button(
+            section,
+            text="Rename Images",
+            bootstyle="success",
+            command=self._execute_rename
+        )
+        ToolTip(
+            self.execute_rename_button,
+            text="Rename all images in the selected folder by date\n• Format: YYYY-MM-DD_HH-MM[_suffix].extension\n• Uses EXIF shooting date (or file modification date)\n• Original files will be renamed (not copied)\n• Operation cannot be undone automatically",
+            bootstyle="warning"
+        )
+        self.execute_rename_button.grid(row=2, column=2, padx=5, pady=5)
+    
+    def _setup_rename_interface(self, parent):
+        """
+        Creates the rename interface panel with full functionality.
+
+        Grid layout (rows):
+        - Row 1: Explanation
+        - Row 2: Example
+        - Row 3: Options (suffix)
+        - Row 4: Rename button
+        - Row 5: Results (expandable)
+        """
+        # Main container
+        interface_frame = ttk.Frame(parent)
+        interface_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
+
+        # Configure grid
+        interface_frame.columnconfigure(1, weight=1)
+        interface_frame.rowconfigure(5, weight=1)  # Results area expandable
+
+        # Row 1: Explanation
+        explanation_frame = ttk.Labelframe(
+            interface_frame,
+            text=" Functionality ",
+            padding=10
+        )
+        explanation_frame.grid(row=1, column=1, sticky='ew', padx=5, pady=5)
+
+        explanation_text = """This feature automatically renames your images using their shooting date.
+
+• The new name will be in the format: YYYY-MM-DD_HH-MM
+• If a suffix is specified, it will be added after the date
+• If multiple images have the same date, a number will be appended
+• The date is extracted from EXIF metadata or, if not available, from the file's modification date"""
+
+        ttk.Label(
+            explanation_frame,
+            text=explanation_text,
+            wraplength=700,
+            justify="left"
+        ).pack(fill="x", pady=5)
+
+        # Row 5: Results area (expandable)
+        results_frame = ttk.Labelframe(
+            interface_frame,
+            text=" Results ",
+            padding=5
+        )
+        results_frame.grid(row=5, column=1, sticky='nsew', padx=5, pady=5)
+        results_frame.columnconfigure(1, weight=1)
+        results_frame.rowconfigure(1, weight=1)
+
+        self.rename_results_text = ttk.Text(
+            results_frame,
+            wrap="word",
+            height=12,
+            font=("Consolas", 12)
+        )
+        self.rename_results_text.grid(row=1, column=1, sticky='nsew')
+
+        # Add scrollbar
+        results_scrollbar = ttk.Scrollbar(
+            results_frame,
+            command=self.rename_results_text.yview
+        )
+        results_scrollbar.grid(row=1, column=2, sticky='ns')
+        self.rename_results_text.config(yscrollcommand=results_scrollbar.set)
+
+    def _update_example(self, event=None):
+        """Updates the rename example with the current suffix."""
+        example_time = datetime.now().strftime('%Y-%m-%d_%H-%M')
+        suffix = self.rename_suffix.get().strip()
+
+        if suffix:
+            new_name = f"{example_time}_{suffix}"
+        else:
+            new_name = f"{example_time}"
+
+        self.example_label.config(
+            text=(
+                f"Exemple: IMG_1234.jpg -> {new_name}.jpg"
+            )
+        )
+
+    def _execute_rename(self):
+        """Executes the rename operation on images in the selected folder."""
+        folder = self.app.image_folder
+        suffix = self.rename_suffix.get().strip()
+
+        if not folder:
+            Messagebox.show_error("Please select a source folder", "Error")
+            return
+
+        if not os.path.exists(folder):
+            Messagebox.show_error("The selected folder does not exist", "Error")
+            return
+
+        # Rename images
+        results = ImageRenamer.rename_folder(folder, suffix)
+
+        # Display results
+        self.rename_results_text.delete(1.0, END)
+        success_count = sum(1 for _, success, _ in results if success)
+        self.rename_results_text.insert(
+            END,
+            f"Renaming completed. {success_count}/{len(results)} images renamed successfully.\n\n"
+        )
+
+        for old_name, success, message in results:
+            status = "✅" if success else "❌"
+            self.rename_results_text.insert(END, f"{status} {old_name}\t -> {message}\n")
+
+        self.rename_results_text.see(END)
+
+    # ═══════════════════════════════════════════════════════════
+    # LOG SECTION (BOTTOM OF MAIN WINDOW)
+    # ═══════════════════════════════════════════════════════════
+
+    def _setup_log_section(self, parent):
+        """
+        Log section with collapsible frame to save space.
+
+        Redirects stdout/stderr to this widget.
+        """
+        # Create container for collapsible frame
+        log_container = ttk.Frame(parent)
+        log_container.grid(row=2, column=1, padx=5, pady=(0, 5), sticky='ew')
+        log_container.columnconfigure(1, weight=1)
+
+        # Create collapsible button
+        self.log_collapsed = BooleanVar(value=False)
+        log_toggle_btn = ttk.Checkbutton(
+            log_container,
+            text="▼ Show Logs",
+            variable=self.log_collapsed,
+            command=self._toggle_log_section,
+            bootstyle="toolbutton"
+        )
+        log_toggle_btn.grid(row=1, column=1, sticky='w', padx=5)
+
+        # Collapsible content frame
+        self.log_content_frame = ttk.Frame(log_container)
+        self.log_content_frame.grid(row=2, column=1, sticky='nsew', padx=5, pady=(5, 0))
+        self.log_content_frame.columnconfigure(1, weight=1)
+        self.log_content_frame.rowconfigure(1, weight=1)
+        self.log_content_frame.grid_remove()  # Initially collapsed
+
+        # Log text widget (dynamic - needs self.)
+        self.log_text = ttk.Text(
+            self.log_content_frame,
+            height=6,
             state='disabled',
             wrap='word',
-            bg='lightgrey',
-            font=("Helvetica", 9)
+            font=("Consolas", 9)
         )
-        self.log_text.pack(fill='both', expand=True)
+        self.log_text.grid(row=1, column=1, sticky='nsew', padx=0, pady=0)
 
-        # Configure tags for color and style
+        # Add scrollbar
+        scrollbar = ttk.Scrollbar(self.log_content_frame, command=self.log_text.yview)
+        scrollbar.grid(row=1, column=2, sticky='ns', pady=2)
+        self.log_text.config(yscrollcommand=scrollbar.set)
+
+        # Configure text tags for colored output
         self.log_text.tag_configure("normal", foreground="black")
         self.log_text.tag_configure(
             "image_name",
@@ -171,107 +929,131 @@ class UIManager:
             font=font.Font(weight="bold")
         )
 
-        # Redirect standard output to the Text widget
+        # Redirect stdout/stderr
         sys.stdout = self.TextRedirector(self.log_text, "stdout")
         sys.stderr = self.TextRedirector(self.log_text, "stderr")
 
-        # Top area 4: Help button
-        self.help_button = ttk.Button(self.top_frame, text="Help", command=self.open_help)
-        self.help_button.pack(side='left', padx=15, pady=15)
+    def _toggle_log_section(self):
+        """Toggles the visibility of the log section."""
+        if self.log_collapsed.get():
+            self.log_content_frame.grid()
+        else:
+            self.log_content_frame.grid_remove()
 
-        # Images Frame
-        self.image_frame = ttk.Frame(self.main_frame, relief="flat")
-        self.image_frame.pack(side='bottom', fill='both', expand=True)
+    # ═══════════════════════════════════════════════════════════
+    # PREFERENCES RESTORATION
+    # ═══════════════════════════════════════════════════════════
 
-        # Row 0: Images
-        self.image_label1 = ttk.Label(self.image_frame)
-        self.image_label1.grid(row=0, column=0, padx=0, pady=5)
-        self.image_label2 = ttk.Label(self.image_frame)
-        self.image_label2.grid(row=0, column=2, padx=0, pady=5)
+    def _restore_preferences(self):
+        """Restores last folder from preferences if available."""
+        if self.preferences and self.preferences.last_folder:
+            if os.path.exists(self.preferences.last_folder):
+                # Update all folder path labels
+                if hasattr(self, 'folder_path_labels'):
+                    for label in self.folder_path_labels:
+                        label.config(text=f"Folder selected: {self.preferences.last_folder}")
+                self.start_button.config(state='normal')
 
-        # Row 1: Images Names
-        self.image_name_label1 = ttk.Label(
-            self.image_frame,
-            font=("Helvetica", 10, "bold"),
-            foreground="blue"
-        )
-        self.image_name_label1.grid(row=1, column=0, padx=0, pady=5)
-        self.info_label = ttk.Label(self.image_frame, text="")
-        self.info_label.grid(row=1, column=0, columnspan=3, pady=5)
-        self.image_name_label2 = ttk.Label(
-            self.image_frame,
-            font=("Helvetica", 10, "bold"),
-            foreground="blue"
-        )
-        self.image_name_label2.grid(row=1, column=2, padx=0, pady=5)
+    # ═══════════════════════════════════════════════════════════
+    # WINDOW RESIZE HANDLING
+    # ═══════════════════════════════════════════════════════════
 
-        # Row 2: Buttons Archive & Skip with shortcut
-        self.archive_button1 = ttk.Button(
-            self.image_frame,
-            text="Archive Image (◀)",
-            command=lambda: self.set_archive_choice(self.current_image_path1)
-        )
-        self.archive_button1.grid(row=2, column=0, pady=5)
-        self.archive_button1.grid_remove()
-        self.root.bind(
-            '<Left>',
-            lambda event: self.set_archive_choice(self.current_image_path1)
-        )
+    def _on_window_resize(self, event):
+        """
+        Handles window resize events for responsive image display.
 
-        self.skip_button = ttk.Button(
-            self.image_frame,
-            text="Skip (▼)",
-            command=self.skip_operation
-        )
-        self.skip_button.grid(row=2, column=1, pady=5)
-        self.skip_button.grid_remove()
-        self.root.bind('<Down>', lambda event: self.skip_operation())
+        When the window is resized, this method updates the image display
+        to fit the new dimensions while maintaining aspect ratio.
 
-        self.archive_button2 = ttk.Button(
-            self.image_frame,
-            text="Archive Image (▶)",
-            command=lambda: self.set_archive_choice(self.current_image_path2)
-        )
-        self.archive_button2.grid(row=2, column=2, pady=5)
-        self.archive_button2.grid_remove()
-        self.root.bind(
-            '<Right>',
-            lambda event: self.set_archive_choice(self.current_image_path2)
-        )
+        Args:
+            event: The Configure event containing window dimensions
+        """
+        # Don't process events during shutdown
+        if self._is_closing:
+            return
 
-        # Row 3: Metadata buttons
-        self.metadata_button1 = ttk.Button(
-            self.image_frame,
-            text="Show Metadata",
-            command=lambda: self.show_metadata(self.current_image_path1)
-        )
-        self.metadata_button1.grid(row=3, column=0, pady=5)
-        self.metadata_button1.grid_remove()
+        # Only handle resize events for the root window (not child widgets)
+        if event.widget != self.root:
+            return
 
-        self.metadata_button2 = ttk.Button(
-            self.image_frame,
-            text="Show Metadata",
-            command=lambda: self.show_metadata(self.current_image_path2)
-        )
-        self.metadata_button2.grid(row=3, column=2, pady=5)
-        self.metadata_button2.grid_remove()
+        # Check if images are currently displayed
+        if not hasattr(self, 'current_image_path1') or not self.current_image_path1:
+            return
 
-        # Row 4: Button Open Images
-        self.open_button = ttk.Button(
-            self.image_frame,
-            text="Open Images",
-            command=self.open_images
-        )
-        self.open_button.grid(row=4, column=0, columnspan=3, padx=0, pady=5)
-        self.open_button.grid_remove()
+        # Debounce: only update after resize is complete
+        # Cancel previous scheduled update if any
+        if self._resize_after_id:
+            self.root.after_cancel(self._resize_after_id)
 
-        # Restore last folder if available
-        if self.preferences and self.preferences.last_folder and os.path.exists(self.preferences.last_folder):
-            self.folder_path_label.config(
-                text=f"Folder selected: {self.preferences.last_folder}"
-            )
-            self.start_button.config(state='normal')
-            self.rename_button.config(state='normal')
+        # Schedule image update after 200ms of no resize activity
+        self._resize_after_id = self.root.after(200, self._update_image_display)
+
+    def _update_image_display(self):
+        """
+        Updates the displayed images to fit current window size.
+
+        This method is called after window resize to refresh the image
+        thumbnails with appropriate dimensions.
+        """
+        # Don't update during shutdown
+        if self._is_closing:
+            return
+
+        if not hasattr(self, 'current_image_path1') or not self.current_image_path1:
+            return
+
+        try:
+            # Reload and redisplay images with new dimensions
+            img1 = Image.open(self.current_image_path1)
+            img2 = Image.open(self.current_image_path2)
+
+            # Get current frame dimensions
+            frame_width = self.image_frame.winfo_width() // 2 - 20
+            frame_height = self.image_frame.winfo_height() - 60
+
+            # Avoid division by zero or negative sizes
+            if frame_width <= 0 or frame_height <= 0:
+                return
+
+            # Resize images while maintaining aspect ratio
+            img1.thumbnail((frame_width, frame_height), Image.LANCZOS)
+            img2.thumbnail((frame_width, frame_height), Image.LANCZOS)
+
+            # Update PhotoImage references
+            self.img1_tk = ImageTk.PhotoImage(img1)
+            self.img2_tk = ImageTk.PhotoImage(img2)
+
+            # Update labels
+            self.image_label1.config(image=self.img1_tk)
+            self.image_label2.config(image=self.img2_tk)
+
+        except Exception:
+            # Silently ignore errors during resize (e.g., file deleted, corrupted)
+            pass
+
+    def _on_closing(self):
+        """
+        Handles application closing cleanup.
+
+        Cancels any pending callbacks and performs cleanup before closing.
+        """
+        # Set closing flag to prevent new callbacks
+        self._is_closing = True
+
+        # Cancel pending resize callback if any
+        if self._resize_after_id:
+            try:
+                self.root.after_cancel(self._resize_after_id)
+                self._resize_after_id = None
+            except Exception:
+                pass
+
+        # Call the app's close handler (which saves preferences and exits)
+        if hasattr(self.app, 'close_app'):
+            self.app.close_app()
+        else:
+            # Fallback: just destroy the window
+            self.root.destroy()
 
     def select_folder(self):
         """
@@ -284,13 +1066,13 @@ class UIManager:
 
             self.app.image_folder = filedialog.askdirectory(initialdir=initial_dir)
             if self.app.image_folder:
-                self.folder_path_label.config(
-                    text=f"Folder selected: {self.app.image_folder}"
-                )
+                # Update all folder path labels
+                if hasattr(self, 'folder_path_labels'):
+                    for label in self.folder_path_labels:
+                        label.config(text=f"Folder selected: {self.app.image_folder}")
                 self.start_button.config(state='normal')
-                self.rename_button.config(state='normal')
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to select folder: {e}")
+            Messagebox.show_error(f"Failed to select folder: {e}", "Error")
 
     def show_images(self, image_path1, image_path2, similarity_score):
         """
@@ -312,7 +1094,7 @@ class UIManager:
             img2 = Image.open(image_path2)
         except Exception as e:
             print(f"Error opening images: {e}")
-            messagebox.showerror("Error", f"Failed to open images: {e}")
+            Messagebox.show_error(f"Failed to open images: {e}", "Error")
             return None
 
         # Get the dimensions of the image frame
@@ -374,9 +1156,9 @@ class UIManager:
         """
         try:
             if not image_path or not os.path.exists(image_path):
-                messagebox.showerror(
-                    "Error",
-                    "Image file not found or not selected."
+                Messagebox.show_error(
+                    "Image file not found or not selected.",
+                    "Error"
                 )
                 return
 
@@ -385,9 +1167,9 @@ class UIManager:
             viewer.show()
 
         except Exception as e:
-            messagebox.showerror(
-                "Metadata Error",
-                f"Failed to display metadata:\n{e}"
+            Messagebox.show_error(
+                f"Failed to display metadata:\n{e}",
+                "Metadata Error"
             )
 
     def open_images(self):
@@ -403,7 +1185,7 @@ class UIManager:
                 subprocess.run([opener, self.current_image_path1])
                 subprocess.run([opener, self.current_image_path2])
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to open images: {e}")
+            Messagebox.show_error(f"Failed to open images: {e}", "Error")
 
     def open_help(self):
         """
@@ -424,7 +1206,7 @@ class UIManager:
             self._open_in_browser(temp_html_path)
 
         except Exception as e:
-            messagebox.showerror("Error", f"Unable to open help: {e}")
+            Messagebox.show_error(f"Unable to open help: {e}", "Error")
 
     def _find_readme_path(self):
         """
@@ -445,7 +1227,7 @@ class UIManager:
         readme_path = os.path.join(base_path, 'docs/README.md')
 
         if not os.path.exists(readme_path):
-            messagebox.showerror("Error", "README.md file not found.")
+            Messagebox.show_error("README.md file not found.", "Error")
             return None
 
         return readme_path
@@ -566,7 +1348,7 @@ class UIManager:
             self.root.state('zoomed')
             self.root.bind("<Escape>", self.exit_fullscreen)
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to set fullscreen: {e}")
+            Messagebox.show_error(f"Failed to set fullscreen: {e}", "Error")
 
     def exit_fullscreen(self, event=None):
         """
@@ -578,7 +1360,7 @@ class UIManager:
         try:
             self.root.attributes('-fullscreen', False)
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to exit fullscreen: {e}")
+            Messagebox.show_error(f"Failed to exit fullscreen: {e}", "Error")
 
     class TextRedirector:
         """

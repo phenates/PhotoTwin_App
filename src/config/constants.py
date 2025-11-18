@@ -62,7 +62,7 @@ PIL_EXIF_DATE_KEYS = [
 ]
 
 # UI Theme
-DEFAULT_THEME = "radiance"
+DEFAULT_THEME = "darkly"
 
 # Temp folder configuration
 TEMP_FOLDER_BASE = '.phototwin'
