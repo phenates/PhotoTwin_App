@@ -32,9 +32,7 @@ temp/
 phototwin.log
 
 # Test images (keep test fixtures ignored)
-tests/fixtures/images/*.jpg
-tests/fixtures/images/*.jpeg
-tests/fixtures/images/*.png
+tests/fixtures/images/
 !tests/fixtures/images/sample_*.jpg  # Allow sample images
 
 # Archive (obsolete code)

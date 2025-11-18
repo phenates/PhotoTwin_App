@@ -46,7 +46,8 @@ class UIManager:
         self.choice = None
         self._resize_after_id = None  # Track scheduled resize callback
         self._is_closing = False  # Flag to prevent callbacks during shutdown
-        self.current_theme = "darkly"  # Track current theme
+        # Initialize current_theme from preferences if available, otherwise use default
+        self.current_theme = preferences.theme if preferences else "darkly"
 
     def setup_main_window(self):
         """

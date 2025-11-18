@@ -57,6 +57,7 @@ class ImageProcessor:
             float: The normalized similarity score between 0 and 100 (percentage).
         """
         try:
+            logger.debug("Calculating similarity score...")
             return 100 - ((hash1 - hash2) / len(hash1.hash) ** 2) * 100
         except Exception as e:
             print(f"Error calculating similarity score: {e}")
@@ -82,6 +83,7 @@ class ImageProcessor:
             dict: A dictionary of image paths and their hashes.
         """
         try:
+            logger.debug(f"Processes in parallel images: {image_paths}")
             hashes = {}
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 results = executor.map(
