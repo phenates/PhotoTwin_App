@@ -26,6 +26,10 @@ dist/
 .DS_Store
 Thumbs.db
 
+# AI Agent
+.claude/
+.clinerules/
+
 # Temporary files & Logs
 temp/
 *.tmp

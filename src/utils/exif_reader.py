@@ -14,7 +14,7 @@ from PIL.ExifTags import TAGS
 
 from src.config.constants import EXIF_DATE_TAGS, PIL_EXIF_DATE_KEYS
 from .exceptions import ExifReadError
-from .logger import logger
+from src.utils.app_notifier import notifier
 
 
 class ExifReader:
@@ -52,11 +52,11 @@ class ExifReader:
             # Last resort: file modification time
             return cls._fallback_to_mtime(image_path)
 
-        except FileNotFoundError:
-            logger.error(f"Image file not found: {image_path}")
+        except FileNotFoundError as e:
+            notifier.error(f"Image file not found: {image_path}", exception=e)
             raise
         except Exception as e:
-            logger.warning(f"Error reading EXIF date for {os.path.basename(image_path)}: {e}")
+            notifier.warning(f"Error reading EXIF date for {os.path.basename(image_path)}")
             return cls._fallback_to_mtime(image_path)
 
     @classmethod
@@ -86,7 +86,7 @@ class ExifReader:
             return None
 
         except Exception as e:
-            logger.debug(f"EXIF reading with exifread failed for {os.path.basename(image_path)}: {e}")
+            notifier.debug(f"EXIF reading with exifread failed for {os.path.basename(image_path)}: {e}")
             return None
 
     @classmethod
@@ -120,7 +120,7 @@ class ExifReader:
             return None
 
         except Exception as e:
-            logger.debug(f"EXIF reading with PIL failed for {os.path.basename(image_path)}: {e}")
+            notifier.debug(f"EXIF reading with PIL failed for {os.path.basename(image_path)}: {e}")
             return None
 
     @staticmethod

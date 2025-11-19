@@ -13,6 +13,7 @@ from typing import Callable, Optional, List, Tuple
 
 from src.config.constants import SUPPORTED_IMAGE_FORMATS
 from src.core.image_processor import ImageProcessor
+from src.utils.app_notifier import notifier
 
 
 class ImageComparisonWorker(threading.Thread):
@@ -70,7 +71,7 @@ class ImageComparisonWorker(threading.Thread):
             self._compare_images()
         except Exception as e:
             self.error = e
-            print(f"Error in worker thread: {e}")
+            notifier.error("Error in worker thread", exception=e)
         finally:
             if self.completion_callback:
                 self.completion_callback()
@@ -99,7 +100,7 @@ class ImageComparisonWorker(threading.Thread):
         for i, filename in enumerate(image_paths):
             # Check if stopped
             if self._stop_event.is_set():
-                print("Worker thread stopped by user")
+                notifier.info("Worker thread stopped by user")
                 return
 
             # Check if paused
@@ -144,7 +145,7 @@ class ImageComparisonWorker(threading.Thread):
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            print(f"Error getting image paths: {e}")
+            notifier.error(f"Error getting image paths", exception=e)
             return []
 
     def _find_duplicates_for_image(
@@ -194,7 +195,7 @@ class ImageComparisonWorker(threading.Thread):
                 existing_hash
             )
 
-            print(
+            notifier.info(
                 f"Comparing {os.path.basename(filename)} with "
                 f"{os.path.basename(existing_filename)}: "
                 f"Similarity Score = {similarity_score:.2f}%"

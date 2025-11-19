@@ -30,7 +30,6 @@ from src.config.constants import (
     APP_NAME,
     DEFAULT_THRESHOLD,
     DEFAULT_HASH_SIZE,
-    WELCOME_TEXT,
     REQUIRED_LIBRARIES,
     SUPPORTED_IMAGE_FORMATS,
     ARCHIVE_FOLDER_NAME
@@ -39,7 +38,7 @@ from src.config.user_preferences import UserPreferences
 from src.core.image_processor import ImageProcessor
 from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
-from src.utils.logger import logger
+from src.utils.app_notifier import notifier
 from src.ui.main_window import UIManager
 
 
@@ -62,58 +61,138 @@ class PhotoTwinApp:
         """
         Initializes the application with default settings and sets up the user interface.
 
+        Initialization sequence:
+        1. Store root window reference
+        2. Load user preferences (single loading point)
+        3. Configure window (title, theme, geometry, icon)
+        4. Initialize application state (attributes from preferences and constants)
+        5. Check required libraries
+        6. Initialize core components (UI, image processor, file utils)
+        7. Setup worker thread placeholders
+        8. Build user interface
+        9. Connect notifier and event handlers
+
         Args:
             root (Tk): The main window of the application.
         """
+        
+        # WINDOW REFERENCE
         self.root = root
-        self.root.title(f"{APP_NAME} {VERSION}")
 
-        # Load user preferences
+        # LOAD USER PREFERENCES (single loading point)
         self.preferences = UserPreferences.load()
-        logger.info(f"Loaded user preferences: threshold={self.preferences.threshold}, hash_size={self.preferences.hash_size}")
+        notifier.info(
+            f"Loaded user preferences: threshold={self.preferences.threshold}, "
+            f"hash_size={self.preferences.hash_size}"
+        )
 
-        # Icon App
-        try:
-            icon = PhotoImage(file="assets/icons/icon-32.png")
-            self.root.iconphoto(True, icon)  # Icon use on Python execution
-        except Exception:
-            # For Windows .exe package, use icon from pyinstaller
-            self.root.iconbitmap(sys.executable)
-            pass
-
-        # Initialize with user preferences
+        # INITIALIZE APPLICATION STATE
+        # From preferences
         self.threshold = self.preferences.threshold
         self.hash_size = self.preferences.hash_size
-        self.required_libraries = REQUIRED_LIBRARIES
         self.image_folder = self.preferences.last_folder
+
+        # From constants
+        self.required_libraries = REQUIRED_LIBRARIES
+
+        # Runtime state
         self.image_hashes = {}
 
+        # CONFIGURE WINDOW (title, theme, size, position, icon)
+        self._configure_window()
+
+        # CHECK DEPENDENCIES
+        self.check_libraries()
+
+        # INITIALIZE CORE COMPONENTS
         self.ui_manager = UIManager(self.root, self, self.preferences)
         self.image_processor = ImageProcessor()
         self.file_utils = FileUtils()
 
-        # Worker thread for non-blocking comparison
+        # SETUP WORKER THREAD (placeholders)
         self.comparison_worker = None
         self.is_processing = False
 
-        self.check_libraries()
+        # BUILD USER INTERFACE
         self.ui_manager.setup_main_window()
 
-        # Add a cleanup function when the window is closed
+        # CONNECT NOTIFIER AND EVENT HANDLERS
+        # Connect notifier to UI log widget for live logging
+        notifier.set_ui_widget(self.ui_manager.log_text, self.root)
+
+        # Register cleanup handler for window close event
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
-        print(WELCOME_TEXT)
+    def _configure_window(self):
+        """
+        Configure the main window with user preferences.
+
+        Sets window title, theme, size, and position based on saved preferences.
+        """
+        # Set title
+        self.root.title(f"{APP_NAME} {VERSION}")
+
+        # Apply theme
+        try:
+            self.root.style.theme_use(self.preferences.theme)
+            notifier.debug(f"Applied theme: {self.preferences.theme}")
+        except Exception as e:
+            notifier.warning(f"Failed to apply theme '{self.preferences.theme}', using default", exception=e)
+
+        # Set window size
+        if self.preferences.window_size:
+            width, height = self.preferences.window_size
+            notifier.debug(f"Setting window size: {width}x{height}")
+        else:
+            width, height = 1200, 800  # Default size
+            notifier.debug("Using default window size: 1200x800")
+
+        # Set window position
+        if self.preferences.window_position:
+            x, y = self.preferences.window_position
+            geometry_str = f"{width}x{height}+{x}+{y}"
+            notifier.debug(f"Setting window geometry: {geometry_str}")
+        else:
+            geometry_str = f"{width}x{height}"
+            notifier.debug(f"Setting window size (centered by system): {geometry_str}")
+
+        self.root.geometry(geometry_str)
+
+        # Set application window icon.
+        """
+        For development: tries to load icon from assets folder.
+        For PyInstaller packages: uses the embedded icon from the executable.
+        """
+        try:
+            # For Windows .exe package, use icon embedded by PyInstaller
+            if getattr(sys, 'frozen', False):
+                self.root.iconbitmap(sys.executable)
+                notifier.debug("Loaded window icon from PyInstaller executable")
+            else:
+                # Development mode: load icon from assets
+                icon_path = "assets/icons/icon-32.png"
+                if os.path.exists(icon_path):
+                    icon = PhotoImage(file=icon_path)
+                    self.root.iconphoto(True, icon)
+                    notifier.debug(f"Loaded window icon from {icon_path}")
+                else:
+                    notifier.debug("No icon file found, using default")
+        except Exception as e:
+            notifier.warning("Failed to set window icon", exception=e)
+
+        # Make window resizable
+        self.root.resizable(True, True)
 
     def on_closing(self):
         """
         Perform cleanup operations and save preferences when the window is closed.
         """
         try:
-            logger.info("Cleaning up resources and saving preferences...")
+            notifier.info("Cleaning up resources and saving preferences...")
 
             # Stop worker thread if running
             if self.comparison_worker and self.comparison_worker.is_alive():
-                logger.info("Stopping comparison worker...")
+                notifier.info("Stopping comparison worker...")
                 self.comparison_worker.stop()
                 self.comparison_worker.join(timeout=2.0)
 
@@ -131,21 +210,22 @@ class PhotoTwinApp:
                 # Save current theme
                 self.preferences.theme = self.ui_manager.current_theme
 
-                logger.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
+                notifier.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
 
                 # Validate and save
                 self.preferences.validate()
                 if self.preferences.save():
-                    logger.info("User preferences saved successfully")
+                    notifier.info("User preferences saved successfully")
                 else:
-                    logger.warning("Failed to save user preferences")
+                    notifier.warning("Failed to save user preferences")
             except Exception as e:
-                logger.error(f"Error saving preferences: {e}", exc_info=True)
+                notifier.error("Error saving preferences", exception=e)
 
             self.image_hashes.clear()
         except Exception as e:
-            logger.error(f"Error during cleanup: {e}", exc_info=True)
+            notifier.error("Error during cleanup", exception=e)
         finally:
+            notifier.info(f"{APP_NAME}-{VERSION} closed...\n")
             self.root.destroy()
 
     def check_libraries(self):
@@ -161,11 +241,11 @@ class PhotoTwinApp:
                     missing_libraries.append(package)
 
         if missing_libraries:
-            Messagebox.show_error(
+            notifier.error(
                 f"The following libraries are missing: {', '.join(missing_libraries)}\n"
                 f"To install them, run the following command:\n"
                 f"pip install {' '.join(missing_libraries)}",
-                "Missing Libraries"
+                "Missing Libraries", show_dialog=True
             )
             sys.exit(1)
 
@@ -175,9 +255,9 @@ class PhotoTwinApp:
         """
         # Prevent starting if already processing
         if self.is_processing:
-            Messagebox.show_warning(
+            notifier.warning(
                 "Image comparison is already in progress.",
-                "Already Processing"
+                show_dialog=True
             )
             return
 
@@ -186,6 +266,7 @@ class PhotoTwinApp:
             if not self._validate_inputs():
                 return
 
+            notifier.info("Starting image comparison...")
             self.ui_manager.status_label.config(text="Starting image comparison...")
             self.image_hashes = {}
             self.is_processing = True
@@ -203,9 +284,8 @@ class PhotoTwinApp:
             self.ui_manager.start_button.config(state='normal')
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='disabled')
-            Messagebox.show_error(
-                f"An error occurred while starting the finding process: {e}",
-                "Error"
+            notifier.error("An error occurred while starting the finding process",
+                exception=e
             )
 
     def find_and_move_process(self):
@@ -227,7 +307,7 @@ class PhotoTwinApp:
 
         # Start the worker thread
         self.comparison_worker.start()
-        print("Background comparison worker started")
+        notifier.debug("Background comparison worker started")
 
     def _validate_inputs(self):
         """
@@ -241,9 +321,9 @@ class PhotoTwinApp:
             self.hash_size = int(self.ui_manager.hash_size_entry.get())
             return True
         except ValueError:
-            Messagebox.show_error(
-                "Please enter valid numbers for the threshold and hash size.",
-                "Invalid Input"
+            notifier.error(
+                "Invalid Input: Please enter valid numbers for the threshold and hash size.",
+                show_dialog=True
             )
             return False
 
@@ -261,7 +341,7 @@ class PhotoTwinApp:
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            Messagebox.show_error(f"Failed to retrieve image paths: {e}", "Error")
+            notifier.error("Error: Failed to retrieve image paths", exception=e)
             return None
 
     def _initialize_progress(self, total_images):
@@ -356,7 +436,7 @@ class PhotoTwinApp:
                 existing_hash
             )
 
-            print(
+            notifier.info(
                 f"Comparing {filename} with {existing_filename}: "
                 f"Similarity Score = {similarity_score:.2f}%"
             )
@@ -407,13 +487,13 @@ class PhotoTwinApp:
                 archive_folder,
                 os.path.basename(file_path)
             )
-            print(
+            notifier.success(
                 f"Moving similar image to {ARCHIVE_FOLDER_NAME}: "
                 f"{os.path.basename(file_path)}"
             )
             self.file_utils.move_file(file_path, archive_path)
         except Exception as e:
-            print(
+            notifier.info(
                 f"Error moving file {os.path.basename(file_path)} "
                 f"to {ARCHIVE_FOLDER_NAME}: {e}"
             )
@@ -478,6 +558,7 @@ class PhotoTwinApp:
                 self.ui_manager.status_label.config(
                     text="Operation skipped. Continuing to next pair..."
                 )
+                notifier.info("Operation skipped. Continuing to next pair...")
                 result[0] = True  # Continue processing (skip to next)
             else:
                 self._archive_image(choice)
@@ -493,7 +574,7 @@ class PhotoTwinApp:
         while result[0] is None and (time.time() - start_time) < timeout:
             # Check if worker was stopped
             if self.comparison_worker and self.comparison_worker.is_stopped():
-                print("Worker stopped during duplicate handling")
+                notifier.warning("Worker stopped during duplicate handling")
                 return False  # Stop processing
             time.sleep(0.1)
 
@@ -517,9 +598,9 @@ class PhotoTwinApp:
 
             # Check for errors
             if self.comparison_worker and self.comparison_worker.error:
-                Messagebox.show_error(
+                notifier.error(
                     f"An error occurred during comparison: {self.comparison_worker.error}",
-                    "Error"
+                    show_dialog=True
                 )
 
         # Schedule UI update on main thread
@@ -530,46 +611,38 @@ class PhotoTwinApp:
         Stops the background comparison process.
         """
         if self.comparison_worker and self.comparison_worker.is_alive():
-            print("Stopping comparison worker...")
+            notifier.info("Stopping comparison worker...")
             self.comparison_worker.stop()
             self.ui_manager.status_label.config(text="Stopping comparison...")
         else:
-            Messagebox.show_info("No comparison is currently running.", "Info")
+            notifier.info("No comparison is currently running.", show_dialog=True)
 
     def _finalize_process(self):
         """
         Finalizes the duplicate detection process.
         """
         self.ui_manager.status_label.config(text="Similarity search completed.")
+        notifier.success("Similarity search completed")
 
 
 def main():
     """
     Main entry point of the application.
+
+    Creates a basic window and lets PhotoTwinApp configure it with user preferences.
     """
     try:
-        # Load preferences to get saved geometry
-        preferences = UserPreferences.load()
+        notifier.info(f"{APP_NAME}-{VERSION} started...")
 
-        # Get window size and position from preferences
-        window_size = preferences.window_size if preferences.window_size else (1200, 800)
-        window_position = preferences.window_position  # None = system default
+        # Create window with minimal configuration
+        # PhotoTwinApp will load preferences and configure the window
+        root = ttk.Window(title=f"{APP_NAME} {VERSION}")
 
-        logger.info(f"Window configuration: size={window_size}, position={window_position}")
-
-        # Create window with saved geometry
-        root = ttk.Window(
-            title=f"{APP_NAME} {VERSION}",
-            themename=preferences.theme,
-            resizable=(True, True),
-            size=window_size,
-            position=window_position
-        )
-
+        # Initialize app (loads preferences and configures window)
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
-        Messagebox.show_error(f"An unexpected error occurred: {e}", "Error")
+        notifier.error("An unexpected error occurred", exception=e)
 
 
 if __name__ == "__main__":

@@ -16,8 +16,8 @@ from typing import Dict, Any, Optional
 from PIL import Image
 import exifread
 
-from .logger import logger
 from .exceptions import ExifReadError
+from src.utils.app_notifier import notifier
 
 
 class MetadataViewer:
@@ -53,7 +53,7 @@ class MetadataViewer:
             self._create_dialog(metadata)
 
         except Exception as e:
-            logger.error(f"Error displaying metadata: {e}", exc_info=True)
+            notifier.error(f"Error displaying metadata", exception=e)
             from tkinter import messagebox
             messagebox.showerror(
                 "Metadata Error",
@@ -94,7 +94,7 @@ class MetadataViewer:
                 'Accessed': self._format_datetime(stat.st_atime)
             }
         except Exception as e:
-            logger.error(f"Error reading file info: {e}")
+            notifier.error(f"Error reading file info", exception=e)
             return {'Error': str(e)}
 
     def _get_image_info(self, image_path: str) -> Dict[str, str]:
@@ -113,7 +113,7 @@ class MetadataViewer:
                     'Animation': 'Yes' if hasattr(img, 'is_animated') and img.is_animated else 'No'
                 }
         except Exception as e:
-            logger.error(f"Error reading image info: {e}")
+            notifier.error(f"Error reading image info", exception=e)
             return {'Error': str(e)}
 
     def _get_camera_info(self, image_path: str) -> Dict[str, str]:
@@ -271,7 +271,7 @@ class MetadataViewer:
                 tags = exifread.process_file(f, details=True)
                 return tags if tags else None
         except Exception as e:
-            logger.debug(f"Could not read EXIF data: {e}")
+            notifier.debug(f"Could not read EXIF data: {e}")
             return None
 
     def _create_dialog(self, metadata: Dict[str, Dict[str, Any]]):
