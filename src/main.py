@@ -295,19 +295,20 @@ class PhotoTwinApp:
         This method creates and starts an ImageComparisonWorker thread to perform
         the comparison without blocking the UI.
         """
-        # Create worker with callbacks
+        # Create worker with callbacks (Phase 1: Non-blocking analysis)
         self.comparison_worker = ImageComparisonWorker(
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
             progress_callback=self._on_progress_update,
-            duplicate_callback=self._on_duplicate_found,
+            duplicate_callback=None,  # No blocking callback in Phase 1
             completion_callback=self._on_comparison_complete
         )
 
         # Start the worker thread
         self.comparison_worker.start()
-        notifier.debug("Background comparison worker started")
+        self.is_processing = True
+        notifier.debug("Background analysis worker started (Phase 1)")
 
     def _validate_inputs(self):
         """
@@ -588,23 +589,109 @@ class PhotoTwinApp:
         to safely update the UI from the main thread.
         """
         def complete_ui():
-            self._finalize_process()
             self.is_processing = False
-
-            # Re-enable start button, disable stop button
-            self.ui_manager.start_button.config(state='normal')
-            if hasattr(self.ui_manager, 'stop_button'):
-                self.ui_manager.stop_button.config(state='disabled')
 
             # Check for errors
             if self.comparison_worker and self.comparison_worker.error:
                 notifier.error(
-                    f"An error occurred during comparison: {self.comparison_worker.error}",
+                    f"An error occurred during analysis: {self.comparison_worker.error}",
                     show_dialog=True
                 )
+                self.ui_manager.start_button.config(state='normal')
+                if hasattr(self.ui_manager, 'stop_button'):
+                    self.ui_manager.stop_button.config(state='disabled')
+                return
+
+            # Get duplicates found
+            duplicates = self.comparison_worker.duplicates_found
+            count = len(duplicates)
+
+            if count == 0:
+                notifier.success("No duplicates found")
+                self.ui_manager.status_label.config(
+                    text="Search completed - No duplicates found"
+                )
+                self.ui_manager.start_button.config(state='normal')
+                if hasattr(self.ui_manager, 'stop_button'):
+                    self.ui_manager.stop_button.config(state='disabled')
+                return
+
+            # Show success notification
+            notifier.success(f"Analysis complete: {count} duplicate(s) found")
+
+            # Start Phase 2: Interactive review
+            self._start_interactive_review(duplicates)
 
         # Schedule UI update on main thread
         self.root.after(0, complete_ui)
+
+    def _start_interactive_review(self, duplicates):
+        """
+        Phase 2: Interactive review of duplicates.
+
+        Args:
+            duplicates: List of (img1, img2, similarity) tuples
+        """
+        # Update status
+        self.ui_manager.status_label.config(
+            text=f"Interactive review: {len(duplicates)} duplicate(s) to process"
+        )
+
+        # Reset progress
+        self.ui_manager.progress_bar['value'] = 0
+        self.ui_manager.progress_bar['maximum'] = len(duplicates)
+
+        # Store review state
+        self._review_index = 0
+        self._review_duplicates = duplicates
+
+        # Show first duplicate
+        self._show_next_duplicate()
+
+    def _show_next_duplicate(self):
+        """Show next duplicate in review mode"""
+        if self._review_index >= len(self._review_duplicates):
+            # Review complete
+            self._on_review_complete()
+            return
+
+        # Get current duplicate
+        img1, img2, similarity = self._review_duplicates[self._review_index]
+        current = self._review_index + 1
+        total = len(self._review_duplicates)
+
+        # Update progress bar and labels
+        self.ui_manager.progress_bar['value'] = current
+        percentage = (current / total) * 100
+        self.ui_manager.progress_label.config(text=f"{percentage:.2f}%")
+        self.ui_manager.status_label.config(text=f"Reviewing duplicate {current}/{total}")
+
+        # Show images and get user choice
+        choice = self.ui_manager.show_images(img1, img2, similarity)
+
+        # Handle user choice
+        if choice is None:
+            # Skip - continue to next
+            self._review_index += 1
+            self.root.after(100, self._show_next_duplicate)
+        else:
+            # Archive selected image
+            self._archive_image(choice)
+            self._review_index += 1
+            self.root.after(100, self._show_next_duplicate)
+
+    def _on_review_complete(self):
+        """Review completed successfully"""
+        notifier.success("Review complete - All duplicates processed")
+        self.ui_manager.status_label.config(
+            text="Review complete - All duplicates have been processed"
+        )
+        self.ui_manager.progress_label.config(text="100.00%")
+
+        # Re-enable start button
+        self.ui_manager.start_button.config(state='normal')
+        if hasattr(self.ui_manager, 'stop_button'):
+            self.ui_manager.stop_button.config(state='disabled')
 
     def stop_finding_process(self):
         """

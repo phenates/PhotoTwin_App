@@ -201,21 +201,12 @@ class ImageComparisonWorker(threading.Thread):
                 f"Similarity Score = {similarity_score:.2f}%"
             )
 
-            # If similar enough, notify callback
+            # If similar enough, store for batch processing
             if similarity_score >= self.threshold:
                 self.duplicates_found.append(
                     (filename, existing_filename, similarity_score)
                 )
-
-                if self.duplicate_callback:
-                    # Callback should return True to continue, False to stop
-                    should_continue = self.duplicate_callback(
-                        filename,
-                        existing_filename,
-                        similarity_score
-                    )
-                    if not should_continue:
-                        return False
+                # Note: No callback during analysis phase for non-blocking workflow
 
         return True
 
