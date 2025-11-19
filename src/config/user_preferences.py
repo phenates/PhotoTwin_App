@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import Optional
+from src.config.constants import DEFAULT_THRESHOLD, DEFAULT_HASH_SIZE, DEFAULT_THEME
 from src.utils.exceptions import ConfigurationError
 from src.utils.app_notifier import notifier
 
@@ -20,6 +21,8 @@ class UserPreferences:
     """
     User preferences that persist between sessions.
 
+    Default values are imported from constants.py to ensure consistency.
+
     Attributes:
         threshold (float): Similarity threshold percentage (0-100)
         hash_size (int): Hash size for image comparison (1-32)
@@ -28,12 +31,12 @@ class UserPreferences:
         window_position (tuple): Window position as (x, y) tuple, or None for system default
         theme (str): UI theme name
     """
-    threshold: float = 95.0
-    hash_size: int = 8
+    threshold: float = DEFAULT_THRESHOLD
+    hash_size: int = DEFAULT_HASH_SIZE
     last_folder: str = ""
     window_size: tuple = (1200, 800)
     window_position: Optional[tuple] = None
-    theme: str = "darkly"
+    theme: str = DEFAULT_THEME
 
     @classmethod
     def get_preferences_path(cls) -> Path:

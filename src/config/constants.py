@@ -6,12 +6,16 @@ Constants and configuration values for PhotoTwin Application
 
 from src.version import format_version
 
-# Application metadata
-VERSION = format_version()  # Imported from version.py
+# ═══════════════════════════════════════════════════════════
+# APPLICATION METADATA
+# ═══════════════════════════════════════════════════════════
+
 APP_NAME = "PhotoTwin"
+VERSION = format_version()  # Imported from version.py
 AUTHOR = "phenates"
 
 # Default settings
+DEFAULT_THEME = "darkly"  # UI Theme
 DEFAULT_THRESHOLD = 95.0  # Similarity threshold percentage
 DEFAULT_HASH_SIZE = 8  # Hash resolution size
 DEFAULT_DISPLAY_RESIZE_DIM = 550  # Display resize dimension (currently unused)
@@ -50,8 +54,8 @@ PIL_EXIF_DATE_KEYS = [
     'DateTime'
 ]
 
-# UI Theme
-DEFAULT_THEME = "darkly"
+
+
 
 # Temp folder configuration
 TEMP_FOLDER_BASE = '.phototwin'

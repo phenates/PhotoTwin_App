@@ -65,11 +65,13 @@ class PhotoTwinApp:
             root (Tk): The main window of the application.
         """
         self.root = root
-        self.root.title(f"{APP_NAME} {VERSION}")
 
-        # Load user preferences
+        # Load user preferences (single loading point)
         self.preferences = UserPreferences.load()
         notifier.info(f"Loaded user preferences: threshold={self.preferences.threshold}, hash_size={self.preferences.hash_size}")
+
+        # Configure window with preferences
+        self._configure_window()
 
         # Icon App
         try:
@@ -103,6 +105,44 @@ class PhotoTwinApp:
 
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+
+    def _configure_window(self):
+        """
+        Configure the main window with user preferences.
+
+        Sets window title, theme, size, and position based on saved preferences.
+        """
+        # Set title
+        self.root.title(f"{APP_NAME} {VERSION}")
+
+        # Apply theme
+        try:
+            self.root.style.theme_use(self.preferences.theme)
+            notifier.debug(f"Applied theme: {self.preferences.theme}")
+        except Exception as e:
+            notifier.warning(f"Failed to apply theme '{self.preferences.theme}', using default", exception=e)
+
+        # Set window size
+        if self.preferences.window_size:
+            width, height = self.preferences.window_size
+            notifier.debug(f"Setting window size: {width}x{height}")
+        else:
+            width, height = 1200, 800  # Default size
+            notifier.debug("Using default window size: 1200x800")
+
+        # Set window position
+        if self.preferences.window_position:
+            x, y = self.preferences.window_position
+            geometry_str = f"{width}x{height}+{x}+{y}"
+            notifier.debug(f"Setting window geometry: {geometry_str}")
+        else:
+            geometry_str = f"{width}x{height}"
+            notifier.debug(f"Setting window size (centered by system): {geometry_str}")
+
+        self.root.geometry(geometry_str)
+
+        # Make window resizable
+        self.root.resizable(True, True)
 
     def on_closing(self):
         """
@@ -550,29 +590,17 @@ class PhotoTwinApp:
 def main():
     """
     Main entry point of the application.
+
+    Creates a basic window and lets PhotoTwinApp configure it with user preferences.
     """
     try:
         notifier.info(f"{APP_NAME}-{VERSION} started...")
-        
-        # Load preferences to get saved geometry
-        notifier.info(f"Loaded preferences")
-        preferences = UserPreferences.load()
 
-        # Get window size and position from preferences
-        window_size = preferences.window_size if preferences.window_size else (1200, 800)
-        window_position = preferences.window_position  # None = system default
+        # Create window with minimal configuration
+        # PhotoTwinApp will load preferences and configure the window
+        root = ttk.Window(title=f"{APP_NAME} {VERSION}")
 
-        notifier.info(f"Load window configuration: size={window_size}, position={window_position}")
-
-        # Create window with saved geometry
-        root = ttk.Window(
-            title=f"{APP_NAME} {VERSION}",
-            themename=preferences.theme,
-            resizable=(True, True),
-            size=window_size,
-            position=window_position
-        )
-
+        # Initialize app (loads preferences and configures window)
         app = PhotoTwinApp(root)
         root.mainloop()
     except Exception as e:
