@@ -77,7 +77,7 @@ class AppNotifier:
     Attributes:
         logger: Python logging.Logger instance
         ui_widget: Optional Text widget for UI logging
-        root: Optional root window for scheduling UI updates
+        app_window: Optional app_window window for scheduling UI updates
     """
 
     def __init__(self, name: str = 'phototwin'):
@@ -89,7 +89,7 @@ class AppNotifier:
         """
         self.logger = self._setup_logger(name)
         self.ui_widget: Optional[Text] = None
-        self.root = None
+        self.app_window = None
         self._ui_update_queue = []
 
         # Add SUCCESS level to logging module
@@ -137,16 +137,16 @@ class AppNotifier:
 
         return logger
 
-    def set_ui_widget(self, widget: Text, root):
+    def set_ui_widget(self, widget: Text, app_window):
         """
         Register the UI text widget for displaying logs.
 
         Args:
             widget: tkinter Text widget for log display
-            root: Root window for scheduling UI updates
+            app_window: app_window window for scheduling UI updates
         """
         self.ui_widget = widget
-        self.root = root
+        self.app_window = app_window
 
         # Configure text tags for colored output
         if widget:
@@ -184,9 +184,9 @@ class AppNotifier:
                 # Fallback to console if UI update fails
                 print(f"Failed to update UI log: {e}")
 
-        # Schedule UI update on main thread if root is available
-        if self.root:
-            self.root.after(0, update_ui)
+        # Schedule UI update on main thread if app_window is available
+        if self.app_window:
+            self.app_window.after(0, update_ui)
         else:
             update_ui()
 
@@ -217,7 +217,7 @@ class AppNotifier:
             elif level == LogLevel.CRITICAL:
                 show_dialog = DIALOG_AUTO_SHOW_CRITICAL
 
-        if show_toast and self.root:
+        if show_toast and self.app_window:
             # Show non-blocking toast notification
             self._show_toast(level, message, title)
         elif show_dialog:
@@ -233,7 +233,7 @@ class AppNotifier:
             message: Message to display
             title: Toast title
         """
-        if not self.root:
+        if not self.app_window:
             return
 
         # Map log level to toast style
@@ -266,7 +266,7 @@ class AppNotifier:
                 # Fallback to console
                 print(f"Failed to show toast: {e}")
 
-        self.root.after(0, show)
+        self.app_window.after(0, show)
 
     def _show_messagebox(self, level: LogLevel, message: str, title: str):
         """
@@ -289,8 +289,8 @@ class AppNotifier:
                 # Fallback to console
                 print(f"Failed to show messagebox: {e}")
 
-        if self.root:
-            self.root.after(0, show)
+        if self.app_window:
+            self.app_window.after(0, show)
         else:
             show()
 

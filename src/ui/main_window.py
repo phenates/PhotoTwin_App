@@ -30,16 +30,16 @@ class UIManager:
     Class for managing the user interface.
     """
 
-    def __init__(self, root, app, preferences=None):
+    def __init__(self, app_window, app, preferences=None):
         """
         Initializes the UI manager.
 
         Args:
-            root (Tk): The main window of the application.
+            app_window (Tk): The main window of the application.
             app (PhotoTwinApp): The main application instance.
             preferences (UserPreferences): User preferences to restore UI state.
         """
-        self.root = root
+        self.app_window = app_window
         self.app = app
         self.preferences = preferences
         self.current_image_path1 = ""
@@ -67,16 +67,16 @@ class UIManager:
         - Rows: 1, 2, 3, 4, 5, ...
         - Columns: 1, 2, 3, 4, ...
         """
-        # Configure root window grid weights
-        self.root.columnconfigure(1, weight=1)
-        self.root.rowconfigure(1, weight=1)  # Content: expandable
-        self.root.rowconfigure(2, weight=0)  # Logs: fixed height
+        # Configure app_window window grid weights
+        self.app_window.columnconfigure(1, weight=1)
+        self.app_window.rowconfigure(1, weight=1)  # Content: expandable
+        self.app_window.rowconfigure(2, weight=0)  # Logs: fixed height
 
         # Setup menubar
         self._setup_menubar()
 
         # Main container with grid layout
-        main_container = ttk.Frame(self.root)
+        main_container = ttk.Frame(self.app_window)
         main_container.grid(row=1, column=1, padx=10, pady=10, sticky='nsew')
 
         # Configure main container grid weights
@@ -94,10 +94,10 @@ class UIManager:
         self._restore_preferences()
 
         # Bind resize event for responsive image display
-        self.root.bind('<Configure>', self._on_window_resize)
+        self.app_window.bind('<Configure>', self._on_window_resize)
 
         # Bind cleanup on window close
-        self.root.protocol("WM_DELETE_WINDOW", self._on_closing)
+        self.app_window.protocol("WM_DELETE_WINDOW", self._on_closing)
 
     # ═══════════════════════════════════════════════════════════
     # MENUBAR SECTION
@@ -107,8 +107,8 @@ class UIManager:
         """
         Creates the application menubar with File and Theme menus.
         """
-        menubar = Menu(self.root)
-        self.root.config(menu=menubar)
+        menubar = Menu(self.app_window)
+        self.app_window.config(menu=menubar)
 
         # File menu
         file_menu = Menu(menubar, tearoff=0)
@@ -147,7 +147,7 @@ class UIManager:
             theme_name (str): Name of the theme to apply
         """
         self.current_theme = theme_name
-        self.root.style.theme_use(theme_name)
+        self.app_window.style.theme_use(theme_name)
 
     # ═══════════════════════════════════════════════════════════
     # NOTEBOOK SECTION (TABBED INTERFACE)
@@ -633,19 +633,19 @@ class UIManager:
     def _setup_keyboard_shortcuts(self):
         """Binds keyboard shortcuts for quick actions."""
         # Left arrow: archive left image
-        self.root.bind(
+        self.app_window.bind(
             '<Left>',
             lambda _: self.set_archive_choice(self.current_image_path1)
         )
 
         # Right arrow: archive right image
-        self.root.bind(
+        self.app_window.bind(
             '<Right>',
             lambda _: self.set_archive_choice(self.current_image_path2)
         )
 
         # Down arrow: skip
-        self.root.bind('<Down>', lambda _: self.skip_operation())
+        self.app_window.bind('<Down>', lambda _: self.skip_operation())
 
     # ═══════════════════════════════════════════════════════════
     # TAB 3: RENAME IMAGES
@@ -966,8 +966,8 @@ class UIManager:
         if self._is_closing:
             return
 
-        # Only handle resize events for the root window (not child widgets)
-        if event.widget != self.root:
+        # Only handle resize events for the app_window window (not child widgets)
+        if event.widget != self.app_window:
             return
 
         # Check if images are currently displayed
@@ -977,10 +977,10 @@ class UIManager:
         # Debounce: only update after resize is complete
         # Cancel previous scheduled update if any
         if self._resize_after_id:
-            self.root.after_cancel(self._resize_after_id)
+            self.app_window.after_cancel(self._resize_after_id)
 
         # Schedule image update after 200ms of no resize activity
-        self._resize_after_id = self.root.after(200, self._update_image_display)
+        self._resize_after_id = self.app_window.after(200, self._update_image_display)
 
     def _update_image_display(self):
         """
@@ -1037,7 +1037,7 @@ class UIManager:
         # Cancel pending resize callback if any
         if self._resize_after_id:
             try:
-                self.root.after_cancel(self._resize_after_id)
+                self.app_window.after_cancel(self._resize_after_id)
                 self._resize_after_id = None
             except Exception:
                 pass
@@ -1047,7 +1047,7 @@ class UIManager:
             self.app.close_app()
         else:
             # Fallback: just destroy the window
-            self.root.destroy()
+            self.app_window.destroy()
 
     def select_folder(self):
         """
@@ -1119,7 +1119,7 @@ class UIManager:
         self.open_button.grid()
 
         self.choice_var = BooleanVar()
-        self.root.wait_variable(self.choice_var)
+        self.app_window.wait_variable(self.choice_var)
 
         return self.choice
 
@@ -1156,7 +1156,7 @@ class UIManager:
                 return
 
             # Create and show metadata viewer
-            viewer = MetadataViewer(self.root, image_path)
+            viewer = MetadataViewer(self.app_window, image_path)
             viewer.show()
 
         except Exception as e:
@@ -1335,8 +1335,8 @@ class UIManager:
         Configures the window to fullscreen mode.
         """
         try:
-            self.root.state('zoomed')
-            self.root.bind("<Escape>", self.exit_fullscreen)
+            self.app_window.state('zoomed')
+            self.app_window.bind("<Escape>", self.exit_fullscreen)
         except Exception as e:
             notifier.error("Failed to set fullscreen", exception=e)
 
@@ -1348,7 +1348,7 @@ class UIManager:
             event: The triggering event (default is None).
         """
         try:
-            self.root.attributes('-fullscreen', False)
+            self.app_window.attributes('-fullscreen', False)
         except Exception as e:
             notifier.error("Failed to exit fullscreen", exception=e)
 

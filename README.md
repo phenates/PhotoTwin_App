@@ -118,7 +118,7 @@ flowchart TD
     SetLog["Set up log section<br/>src/ui/main_window.py:91"]
     RestorePrefs["Restore preferences<br/>src/ui/main_window.py:94"]
     BindEvents["Bind events<br/>src/ui/main_window.py:97,100"]
-    EventLoop["root.mainloop()<br/>src/main.py:605"]
+    EventLoop["app_window.mainloop()<br/>src/main.py:605"]
     Ready([App Ready])
 
     Start --> Main
@@ -162,13 +162,13 @@ La recherche de similarité utilise une architecture multi-thread pour maintenir
 3. **Worker thread** : Un thread séparé (ImageComparisonWorker) est créé et démarré ([src/core/image_comparison_worker.py:68](src/core/image_comparison_worker.py#L68))
 4. **Calcul parallèle** : Les hashs perceptuels sont calculés via ThreadPoolExecutor ([src/core/image_processor.py:66](src/core/image_processor.py#L66))
 5. **Comparaisons** : Chaque image est comparée avec les suivantes, le score de similarité est calculé
-6. **Callbacks asynchrones** : Quand une paire similaire est trouvée, un callback retourne au thread principal via `root.after()`
+6. **Callbacks asynchrones** : Quand une paire similaire est trouvée, un callback retourne au thread principal via `app_window.after()`
 7. **Interaction utilisateur** : L'UI affiche les images et attend la décision (archive/skip)
 8. **Finalisation** : Une fois toutes les comparaisons terminées, l'UI est réactivée
 
 **Points clés de l'architecture :**
 - **Non-blocking UI** : Le thread worker évite le gel de l'interface
-- **Thread-safe callbacks** : `root.after()` garantit que les mises à jour UI se font sur le thread principal
+- **Thread-safe callbacks** : `app_window.after()` garantit que les mises à jour UI se font sur le thread principal
 - **Traitement parallèle** : ThreadPoolExecutor optimise le calcul des hashs (3.25x plus rapide)
 
 ```mermaid
@@ -197,7 +197,7 @@ flowchart TD
     DuplicateCallback["Call duplicate_callback()<br/>src/core/image_comparison_worker.py:205-218"]
     Continue1["Continue comparison"]
     DuplicateCB["PhotoTwinApp._on_duplicate_found()<br/>src/main.py:456"]
-    ScheduleUI["Schedule UI update<br/>root.after()<br/>src/main.py:490"]
+    ScheduleUI["Schedule UI update<br/>app_window.after()<br/>src/main.py:490"]
     ShowImages["UIManager.show_images()<br/>src/main.py:476"]
     WaitChoice["Wait for user choice<br/>src/main.py:492-501"]
     UserChoose{"User Choice?"}
@@ -205,7 +205,7 @@ flowchart TD
     SkipImage["Continue"]
     CheckMoreImages{"More Images?"}
     CompleteCB["PhotoTwinApp._on_comparison_complete()<br/>src/main.py:505"]
-    ScheduleComplete["Schedule UI update<br/>root.after()<br/>src/main.py:529"]
+    ScheduleComplete["Schedule UI update<br/>app_window.after()<br/>src/main.py:529"]
     Finalize["_finalize_process()<br/>src/main.py:513"]
     ReenableButtons["Re-enable buttons<br/>src/main.py:517-519"]
     End([Process Complete])

@@ -45,7 +45,7 @@ class PhotoTwinApp:
     Main class for the PhotoTwinApp application.
 
     Attributes:
-        root (Tk): The main window of the application.
+        app_window (Tk): The main window of the application.
         threshold (float): The similarity threshold for detecting similar images, in percentage.
         hash_size (int): The size for resizing images before hashing.
         required_libraries (dict): The libraries required for the application.
@@ -55,12 +55,12 @@ class PhotoTwinApp:
         is_processing (bool): Flag to track if comparison is currently running.
     """
 
-    def __init__(self, root):
+    def __init__(self, app_window):
         """
         Initializes the application with default settings and sets up the user interface.
 
         Initialization sequence:
-        1. Store root window reference
+        1. Store app_window window reference
         2. Load user preferences (single loading point)
         3. Configure window (title, theme, geometry, icon)
         4. Initialize application state (attributes from preferences and constants)
@@ -71,11 +71,11 @@ class PhotoTwinApp:
         9. Connect notifier and event handlers
 
         Args:
-            root (Tk): The main window of the application.
+            app_window (Tk): The main window of the application.
         """
         
         # WINDOW REFERENCE
-        self.root = root
+        self.app_window = app_window
 
         # LOAD USER PREFERENCES (single loading point)
         self.preferences = UserPreferences.load()
@@ -99,7 +99,7 @@ class PhotoTwinApp:
         self.check_libraries()
 
         # INITIALIZE CORE COMPONENTS
-        self.ui_manager = UIManager(self.root, self, self.preferences)
+        self.ui_manager = UIManager(self.app_window, self, self.preferences)
         self.image_processor = ImageProcessor()
         self.file_utils = FileUtils()
 
@@ -112,10 +112,10 @@ class PhotoTwinApp:
 
         # CONNECT NOTIFIER AND EVENT HANDLERS
         # Connect notifier to UI log widget for live logging
-        notifier.set_ui_widget(self.ui_manager.log_text, self.root)
+        notifier.set_ui_widget(self.ui_manager.log_text, self.app_window)
 
         # Register cleanup handler for window close event
-        self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+        self.app_window.protocol("WM_DELETE_WINDOW", self.on_closing)
 
         notifier.success("message", False, True)
 
@@ -126,11 +126,11 @@ class PhotoTwinApp:
         Sets window title, theme, size, and position based on saved preferences.
         """
         # Set title
-        self.root.title(f"{APP_NAME} {VERSION}")
+        self.app_window.title(f"{APP_NAME} {VERSION}")
 
         # Apply theme
         try:
-            self.root.style.theme_use(self.preferences.theme)
+            self.app_window.style.theme_use(self.preferences.theme)
             notifier.debug(f"Applied theme: {self.preferences.theme}")
         except Exception as e:
             notifier.warning(f"Failed to apply theme '{self.preferences.theme}', using default", exception=e)
@@ -152,7 +152,7 @@ class PhotoTwinApp:
             geometry_str = f"{width}x{height}"
             notifier.debug(f"Setting window size (centered by system): {geometry_str}")
 
-        self.root.geometry(geometry_str)
+        self.app_window.geometry(geometry_str)
 
         # Set application window icon.
         """
@@ -162,14 +162,14 @@ class PhotoTwinApp:
         try:
             # For Windows .exe package, use icon embedded by PyInstaller
             if getattr(sys, 'frozen', False):
-                self.root.iconbitmap(sys.executable)
+                self.app_window.iconbitmap(sys.executable)
                 notifier.debug("Loaded window icon from PyInstaller executable")
             else:
                 # Development mode: load icon from assets
                 icon_path = "assets/icons/icon-32.png"
                 if os.path.exists(icon_path):
                     icon = PhotoImage(file=icon_path)
-                    self.root.iconphoto(True, icon)
+                    self.app_window.iconphoto(True, icon)
                     notifier.debug(f"Loaded window icon from {icon_path}")
                 else:
                     notifier.debug("No icon file found, using default")
@@ -177,7 +177,7 @@ class PhotoTwinApp:
             notifier.warning("Failed to set window icon", exception=e)
 
         # Make window resizable
-        self.root.resizable(True, True)
+        self.app_window.resizable(True, True)
 
     def on_closing(self):
         """
@@ -200,8 +200,8 @@ class PhotoTwinApp:
                 self.preferences.last_folder = self.image_folder if self.image_folder else ""
 
                 # Save window size and position
-                self.preferences.window_size = (self.root.winfo_width(), self.root.winfo_height())
-                self.preferences.window_position = (self.root.winfo_x(), self.root.winfo_y())
+                self.preferences.window_size = (self.app_window.winfo_width(), self.app_window.winfo_height())
+                self.preferences.window_position = (self.app_window.winfo_x(), self.app_window.winfo_y())
 
                 # Save current theme
                 self.preferences.theme = self.ui_manager.current_theme
@@ -220,7 +220,7 @@ class PhotoTwinApp:
             notifier.error("Error during cleanup", exception=e)
         finally:
             notifier.info(f"{APP_NAME}-{VERSION} closed...\n")
-            self.root.destroy()
+            self.app_window.destroy()
 
     def check_libraries(self):
         """
@@ -506,13 +506,13 @@ class PhotoTwinApp:
         self.ui_manager.status_label.config(
             text=f"Processing image {current}/{total}"
         )
-        self.root.update_idletasks()
+        self.app_window.update_idletasks()
 
     def _on_progress_update(self, current: int, total: int):
         """
         Callback for progress updates from worker thread.
 
-        This method is called from the worker thread and uses root.after
+        This method is called from the worker thread and uses app_window.after
         to safely update the UI from the main thread.
 
         Args:
@@ -523,13 +523,13 @@ class PhotoTwinApp:
             self._update_progress(current, total)
 
         # Schedule UI update on main thread
-        self.root.after(0, update_ui)
+        self.app_window.after(0, update_ui)
 
     def _on_duplicate_found(self, image1: str, image2: str, similarity: float) -> bool:
         """
         Callback when a duplicate pair is found by the worker thread.
 
-        This method is called from the worker thread and uses root.after
+        This method is called from the worker thread and uses app_window.after
         to safely interact with the UI from the main thread.
 
         Args:
@@ -559,7 +559,7 @@ class PhotoTwinApp:
                 result[0] = True  # Continue processing
 
         # Schedule UI interaction on main thread and wait for completion
-        self.root.after(0, show_images_ui)
+        self.app_window.after(0, show_images_ui)
 
         # Wait for UI interaction to complete (with timeout)
         import time
@@ -578,7 +578,7 @@ class PhotoTwinApp:
         """
         Callback when the comparison worker completes.
 
-        This method is called from the worker thread and uses root.after
+        This method is called from the worker thread and uses app_window.after
         to safely update the UI from the main thread.
         """
         def complete_ui():
@@ -624,7 +624,7 @@ class PhotoTwinApp:
             notifier.debug("Phase 2 started")
 
         # Schedule UI update on main thread
-        self.root.after(0, complete_ui)
+        self.app_window.after(0, complete_ui)
 
     def _start_interactive_review(self, duplicates):
         """
@@ -687,12 +687,12 @@ class PhotoTwinApp:
         if choice is None:
             # Skip - continue to next
             self._review_index += 1
-            self.root.after(100, self._show_next_duplicate)
+            self.app_window.after(100, self._show_next_duplicate)
         else:
             # Archive selected image
             self._archive_image(choice)
             self._review_index += 1
-            self.root.after(100, self._show_next_duplicate)
+            self.app_window.after(100, self._show_next_duplicate)
 
     def _on_review_complete(self):
         """Review completed successfully"""
@@ -757,11 +757,11 @@ def main():
 
         # Create window with minimal configuration
         # PhotoTwinApp will load preferences and configure the window
-        root = ttk.Window(title=f"{APP_NAME} {VERSION}")
+        app_window = ttk.Window(title=f"{APP_NAME} {VERSION}")
 
         # Initialize app (loads preferences and configures window)
-        app = PhotoTwinApp(root)
-        root.mainloop()
+        app = PhotoTwinApp(app_window)
+        app_window.mainloop()
     except Exception as e:
         notifier.error("An unexpected error occurred", exception=e)
 
