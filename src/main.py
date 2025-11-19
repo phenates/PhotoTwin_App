@@ -61,49 +61,66 @@ class PhotoTwinApp:
         """
         Initializes the application with default settings and sets up the user interface.
 
+        Initialization sequence:
+        1. Store root window reference
+        2. Load user preferences (single loading point)
+        3. Configure window (title, theme, geometry, icon)
+        4. Initialize application state (attributes from preferences and constants)
+        5. Check required libraries
+        6. Initialize core components (UI, image processor, file utils)
+        7. Setup worker thread placeholders
+        8. Build user interface
+        9. Connect notifier and event handlers
+
         Args:
             root (Tk): The main window of the application.
         """
+        
+        # WINDOW REFERENCE
         self.root = root
 
-        # Load user preferences (single loading point)
+        # LOAD USER PREFERENCES (single loading point)
         self.preferences = UserPreferences.load()
-        notifier.info(f"Loaded user preferences: threshold={self.preferences.threshold}, hash_size={self.preferences.hash_size}")
+        notifier.info(
+            f"Loaded user preferences: threshold={self.preferences.threshold}, "
+            f"hash_size={self.preferences.hash_size}"
+        )
 
-        # Configure window with preferences
-        self._configure_window()
-
-        # Icon App
-        try:
-            icon = PhotoImage(file="assets/icons/icon-32.png")
-            self.root.iconphoto(True, icon)  # Icon use on Python execution
-        except Exception:
-            # For Windows .exe package, use icon from pyinstaller
-            self.root.iconbitmap(sys.executable)
-            pass
-
-        # Initialize with user preferences
+        # INITIALIZE APPLICATION STATE
+        # From preferences
         self.threshold = self.preferences.threshold
         self.hash_size = self.preferences.hash_size
-        self.required_libraries = REQUIRED_LIBRARIES
         self.image_folder = self.preferences.last_folder
+
+        # From constants
+        self.required_libraries = REQUIRED_LIBRARIES
+
+        # Runtime state
         self.image_hashes = {}
 
+        # CONFIGURE WINDOW (title, theme, size, position, icon)
+        self._configure_window()
+
+        # CHECK DEPENDENCIES
+        self.check_libraries()
+
+        # INITIALIZE CORE COMPONENTS
         self.ui_manager = UIManager(self.root, self, self.preferences)
         self.image_processor = ImageProcessor()
         self.file_utils = FileUtils()
 
-        # Worker thread for non-blocking comparison
+        # SETUP WORKER THREAD (placeholders)
         self.comparison_worker = None
         self.is_processing = False
 
-        self.check_libraries()
+        # BUILD USER INTERFACE
         self.ui_manager.setup_main_window()
 
-        # Connect notifier to UI log widget
+        # CONNECT NOTIFIER AND EVENT HANDLERS
+        # Connect notifier to UI log widget for live logging
         notifier.set_ui_widget(self.ui_manager.log_text, self.root)
 
-        # Add a cleanup function when the window is closed
+        # Register cleanup handler for window close event
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
     def _configure_window(self):
@@ -140,6 +157,28 @@ class PhotoTwinApp:
             notifier.debug(f"Setting window size (centered by system): {geometry_str}")
 
         self.root.geometry(geometry_str)
+
+        # Set application window icon.
+        """
+        For development: tries to load icon from assets folder.
+        For PyInstaller packages: uses the embedded icon from the executable.
+        """
+        try:
+            # For Windows .exe package, use icon embedded by PyInstaller
+            if getattr(sys, 'frozen', False):
+                self.root.iconbitmap(sys.executable)
+                notifier.debug("Loaded window icon from PyInstaller executable")
+            else:
+                # Development mode: load icon from assets
+                icon_path = "assets/icons/icon-32.png"
+                if os.path.exists(icon_path):
+                    icon = PhotoImage(file=icon_path)
+                    self.root.iconphoto(True, icon)
+                    notifier.debug(f"Loaded window icon from {icon_path}")
+                else:
+                    notifier.debug("No icon file found, using default")
+        except Exception as e:
+            notifier.warning("Failed to set window icon", exception=e)
 
         # Make window resizable
         self.root.resizable(True, True)

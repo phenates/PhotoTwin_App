@@ -80,7 +80,7 @@ LOG_LEVEL_CRITICAL = logging.CRITICAL # 50 - Critical errors
 # - INFO: Show general operations (recommended for production)
 # - WARNING: Show only warnings and errors
 # - ERROR: Show only errors
-DEFAULT_LOG_LEVEL = LOG_LEVEL_INFO
+DEFAULT_LOG_LEVEL = LOG_LEVEL_DEBUG
 
 # File logging configuration
 LOG_FILE_ENABLED = True              # Enable/disable file logging
