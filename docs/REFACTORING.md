@@ -14,7 +14,7 @@ PhotoTwin_App/
 │   │
 │   ├── ui/                             # Interface utilisateur
 │   │   ├── __init__.py
-│   │   ├── main_window.py              # UIManager (gestion UI principale)
+│   │   ├── app_window_manager.py              # UIManager (gestion UI principale)
 │   │   └── rename_window.py            # RenameWindow (fenêtre de renommage)
 │   │
 │   ├── core/                           # Logique métier
@@ -80,7 +80,7 @@ python PhotoTwin_App.py
 - **main()** : Point d'entrée
 - Orchestration des composants UI, Core et Utils
 
-### `src/ui/main_window.py`
+### `src/ui/app_window_manager.py`
 - **UIManager** : Gestion de la fenêtre principale
 - Configuration de tous les widgets
 - Gestion des événements utilisateur
@@ -129,27 +129,27 @@ from src.config.constants import VERSION, DEFAULT_THRESHOLD
 from src.core.image_processor import ImageProcessor
 from src.core.image_renamer import ImageRenamer
 from src.utils.file_utils import FileUtils
-from src.ui.main_window import UIManager
+from src.ui.app_window_manager import UIManager
 from src.ui.rename_window import RenameWindow
 ```
 
 ## 📊 Comparaison
 
-| Aspect | Avant | Après |
-|--------|-------|-------|
-| **Fichiers** | 1 fichier (1047 lignes) | 11 fichiers modulaires |
-| **Classes par fichier** | 6 classes | 1 classe par fichier |
-| **Organisation** | Monolithique | Modulaire (MVC-like) |
-| **Testabilité** | Difficile | Facile |
-| **Maintenabilité** | Faible | Élevée |
-| **Réutilisabilité** | Impossible | Possible |
+| Aspect                  | Avant                   | Après                  |
+| ----------------------- | ----------------------- | ---------------------- |
+| **Fichiers**            | 1 fichier (1047 lignes) | 11 fichiers modulaires |
+| **Classes par fichier** | 6 classes               | 1 classe par fichier   |
+| **Organisation**        | Monolithique            | Modulaire (MVC-like)   |
+| **Testabilité**         | Difficile               | Facile                 |
+| **Maintenabilité**      | Faible                  | Élevée                 |
+| **Réutilisabilité**     | Impossible              | Possible               |
 
 ## ✅ Tests de Validation
 
 ### Vérification syntaxe
 ```bash
 python -m py_compile src/main.py
-python -m py_compile src/ui/main_window.py
+python -m py_compile src/ui/app_window_manager.py
 python -m py_compile src/ui/rename_window.py
 python -m py_compile src/core/image_processor.py
 python -m py_compile src/core/image_renamer.py

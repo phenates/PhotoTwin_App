@@ -32,12 +32,12 @@ from src.config.constants import (
     SUPPORTED_IMAGE_FORMATS,
     ARCHIVE_FOLDER_NAME
 )
-from src.config.user_preferences import UserPreferences
+from src.config.settings_manager import UserPreferences
 from src.core.image_processor import ImageProcessor
 from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
 from src.utils.app_notifier import notifier
-from src.ui.main_window import UIManager
+from src.ui.app_window_manager import UIManager
 
 
 class PhotoTwinApp:
@@ -93,7 +93,7 @@ class PhotoTwinApp:
         self.image_hashes = {}
 
         # CONFIGURE WINDOW (title, theme, size, position, icon)
-        self._configure_window()
+        self._configure_app_window()
 
         # CHECK DEPENDENCIES
         self.check_libraries()
@@ -108,18 +108,18 @@ class PhotoTwinApp:
         self.is_processing = False
 
         # BUILD USER INTERFACE
-        self.ui_manager.setup_main_window()
+        self.ui_manager.setup_app_window_manager()
 
         # CONNECT NOTIFIER AND EVENT HANDLERS
         # Connect notifier to UI log widget for live logging
         notifier.set_ui_widget(self.ui_manager.log_text, self.app_window)
 
         # Register cleanup handler for window close event
-        self.app_window.protocol("WM_DELETE_WINDOW", self.on_closing)
+        self.app_window.protocol("WM_DELETE_WINDOW", self.on_app_window_closing)
 
         notifier.success("message", False, True)
 
-    def _configure_window(self):
+    def _configure_app_window(self):
         """
         Configure the main window with user preferences.
 
@@ -179,7 +179,7 @@ class PhotoTwinApp:
         # Make window resizable
         self.app_window.resizable(True, True)
 
-    def on_closing(self):
+    def on_app_window_closing(self):
         """
         Perform cleanup operations and save preferences when the window is closed.
         """
@@ -349,122 +349,122 @@ class PhotoTwinApp:
         self.ui_manager.progress_bar.stop()
         self.ui_manager.progress_bar['value'] = 0
 
-    def _calculate_hashes(self, image_paths):
-        """
-        Calculates hashes for all images in parallel.
+    # def _calculate_hashes(self, image_paths):
+    #     """
+    #     Calculates hashes for all images in parallel.
 
-        Args:
-            image_paths (list): List of image paths
+    #     Args:
+    #         image_paths (list): List of image paths
 
-        Returns:
-            dict: Dictionary mapping image paths to their hashes
-        """
-        self.image_hashes = self.image_processor.process_images_in_parallel(
-            image_paths,
-            self.hash_size
-        )
-        return self.image_hashes
+    #     Returns:
+    #         dict: Dictionary mapping image paths to their hashes
+    #     """
+    #     self.image_hashes = self.image_processor.process_images_in_parallel(
+    #         image_paths,
+    #         self.hash_size
+    #     )
+    #     return self.image_hashes
 
-    def _compare_and_process_duplicates(self, image_paths, hashes):
-        """
-        Compares images and processes duplicates.
+    # def _compare_and_process_duplicates(self, image_paths, hashes):
+    #     """
+    #     Compares images and processes duplicates.
 
-        Args:
-            image_paths (list): List of image paths
-            hashes (dict): Dictionary of image hashes
-        """
-        compared_pairs = set()
-        total_images = len(image_paths)
+    #     Args:
+    #         image_paths (list): List of image paths
+    #         hashes (dict): Dictionary of image hashes
+    #     """
+    #     compared_pairs = set()
+    #     total_images = len(image_paths)
 
-        for i, filename in enumerate(image_paths):
-            if not filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
-                continue
+    #     for i, filename in enumerate(image_paths):
+    #         if not filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+    #             continue
 
-            image_hash = hashes.get(filename)
-            if image_hash is None:
-                continue
+    #         image_hash = hashes.get(filename)
+    #         if image_hash is None:
+    #             continue
 
-            duplicate_found = self._find_and_handle_duplicate(
-                filename,
-                image_hash,
-                image_paths,
-                hashes,
-                compared_pairs,
-                i
-            )
+    #         duplicate_found = self._find_and_handle_duplicate(
+    #             filename,
+    #             image_hash,
+    #             image_paths,
+    #             hashes,
+    #             compared_pairs,
+    #             i
+    #         )
 
-            if not duplicate_found:
-                self.image_hashes[filename] = image_hash
+    #         if not duplicate_found:
+    #             self.image_hashes[filename] = image_hash
 
-            self._update_progress(i + 1, total_images)
+    #         self._update_progress(i + 1, total_images)
 
-    def _find_and_handle_duplicate(self, filename, image_hash, image_paths,
-                                   hashes, compared_pairs, current_index):
-        """
-        Finds and handles a duplicate for the given image.
+    # def _find_and_handle_duplicate(self, filename, image_hash, image_paths,
+    #                                hashes, compared_pairs, current_index):
+    #     """
+    #     Finds and handles a duplicate for the given image.
 
-        Args:
-            filename (str): Current image filename
-            image_hash: Hash of the current image
-            image_paths (list): All image paths
-            hashes (dict): All image hashes
-            compared_pairs (set): Set of already compared pairs
-            current_index (int): Index of current image
+    #     Args:
+    #         filename (str): Current image filename
+    #         image_hash: Hash of the current image
+    #         image_paths (list): All image paths
+    #         hashes (dict): All image hashes
+    #         compared_pairs (set): Set of already compared pairs
+    #         current_index (int): Index of current image
 
-        Returns:
-            bool: True if duplicate was found and handled, False otherwise
-        """
-        for j, existing_filename in enumerate(image_paths):
-            if j <= current_index:
-                continue
+    #     Returns:
+    #         bool: True if duplicate was found and handled, False otherwise
+    #     """
+    #     for j, existing_filename in enumerate(image_paths):
+    #         if j <= current_index:
+    #             continue
 
-            if (filename, existing_filename) in compared_pairs or \
-               (existing_filename, filename) in compared_pairs:
-                continue
+    #         if (filename, existing_filename) in compared_pairs or \
+    #            (existing_filename, filename) in compared_pairs:
+    #             continue
 
-            compared_pairs.add((filename, existing_filename))
-            existing_hash = hashes.get(existing_filename)
+    #         compared_pairs.add((filename, existing_filename))
+    #         existing_hash = hashes.get(existing_filename)
 
-            similarity_score = self.image_processor.calculate_similarity_score(
-                image_hash,
-                existing_hash
-            )
+    #         similarity_score = self.image_processor.calculate_similarity_score(
+    #             image_hash,
+    #             existing_hash
+    #         )
 
-            notifier.info(
-                f"Comparing {filename} with {existing_filename}: "
-                f"Similarity Score = {similarity_score:.2f}%"
-            )
+    #         notifier.info(
+    #             f"Comparing {filename} with {existing_filename}: "
+    #             f"Similarity Score = {similarity_score:.2f}%"
+    #         )
 
-            if similarity_score >= self.threshold:
-                if self._handle_duplicate_pair(filename, existing_filename, similarity_score):
-                    return True
-                else:
-                    return False  # User skipped
+    #         if similarity_score >= self.threshold:
+    #             if self._handle_duplicate_pair(filename, existing_filename, similarity_score):
+    #                 return True
+    #             else:
+    #                 return False  # User skipped
 
-        return False
+    #     return False
 
-    def _handle_duplicate_pair(self, image1, image2, similarity_score):
-        """
-        Handles a detected duplicate pair by showing images and archiving selected one.
+    # def _handle_duplicate_pair(self, image1, image2, similarity_score):
+    #     """
+    #     Handles a detected duplicate pair by showing images and archiving selected one.
 
-        Args:
-            image1 (str): Path to first image
-            image2 (str): Path to second image
-            similarity_score (float): Similarity percentage
+    #     Args:
+    #         image1 (str): Path to first image
+    #         image2 (str): Path to second image
+    #         similarity_score (float): Similarity percentage
 
-        Returns:
-            bool: True if image was archived, False if user skipped
-        """
-        choice = self.ui_manager.show_images(image1, image2, similarity_score)
+    #     Returns:
+    #         bool: True if image was archived, False if user skipped
+    #     """
+    #     choice = self.ui_manager.show_images(image1, image2, similarity_score)
 
-        if choice is None:
-            self.ui_manager.status_label.config(
-                text="Operation skipped. No files will be moved."
-            )
-            return False
+    #     if choice is None:
+    #         self.ui_manager.status_label.config(
+    #             text="Operation skipped. No files will be moved."
+    #         )
+    #         return False
 
-        self._archive_image(choice)
-        return True
+    #     self._archive_image(choice)
+    #     return True
 
     def _archive_image(self, file_path):
         """

@@ -156,7 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `src/main.py` - Main entry point with PhotoTwinApp class
-- `src/ui/main_window.py` - UIManager (461 lines)
+- `src/ui/app_window_manager.py` - UIManager (461 lines)
 - `src/ui/rename_window.py` - RenameWindow (177 lines)
 - `src/core/image_processor.py` - ImageProcessor (79 lines)
 - `src/core/image_renamer.py` - ImageRenamer (141 lines)

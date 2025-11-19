@@ -50,7 +50,7 @@ class UIManager:
         # Initialize current_theme from preferences if available, otherwise use default
         self.current_theme = preferences.theme if preferences else "darkly"
 
-    def setup_main_window(self):
+    def setup_app_window_manager(self):
         """
         Sets up the user interface of the application.
 
@@ -97,7 +97,7 @@ class UIManager:
         self.app_window.bind('<Configure>', self._on_window_resize)
 
         # Bind cleanup on window close
-        self.app_window.protocol("WM_DELETE_WINDOW", self._on_closing)
+        self.app_window.protocol("WM_DELETE_WINDOW", self._on_app_window_closing)
 
     # ═══════════════════════════════════════════════════════════
     # MENUBAR SECTION
@@ -115,7 +115,7 @@ class UIManager:
         menubar.add_cascade(label="File", menu=file_menu)
         file_menu.add_command(label="Select Folder", command=self.select_folder)
         file_menu.add_separator()
-        file_menu.add_command(label="Exit", command=self._on_closing)
+        file_menu.add_command(label="Exit", command=self._on_app_window_closing)
 
         # Theme menu
         theme_menu = Menu(menubar, tearoff=0)
@@ -1025,7 +1025,7 @@ class UIManager:
             # Silently ignore errors during resize (e.g., file deleted, corrupted)
             pass
 
-    def _on_closing(self):
+    def _on_app_window_closing(self):
         """
         Handles application closing cleanup.
 

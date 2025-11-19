@@ -92,7 +92,7 @@ L'application suit un processus d'initialisation simplifié et centralisé :
 1. **main()** crée une fenêtre basique ([src/main.py:590](src/main.py#L590))
 2. **PhotoTwinApp** charge les préférences **une seule fois** et configure la fenêtre ([src/main.py:60](src/main.py#L60))
 3. **PhotoTwinApp** initialise les composants core (UIManager, ImageProcessor)
-4. **UIManager** construit l'interface (menubar, tabs, logs) ([src/ui/main_window.py:53](src/ui/main_window.py#L53))
+4. **UIManager** construit l'interface (menubar, tabs, logs) ([src/ui/app_window_manager.py:53](src/ui/app_window_manager.py#L53))
 5. La boucle d'événements Tkinter démarre et attend les interactions utilisateur
 
 **Optimisations architecturales** :
@@ -107,17 +107,17 @@ flowchart TD
     CreateWindow["ttk.Window() - minimal<br/>src/main.py:601"]
     CreateApp["PhotoTwinApp init<br/>src/main.py:604"]
     LoadPref["UserPreferences.load()<br/>src/main.py:70<br/>(SINGLE LOAD)"]
-    ConfigWindow["_configure_window()<br/>src/main.py:109<br/>(theme, size, position)"]
+    ConfigWindow["_configure_app_window()<br/>src/main.py:109<br/>(theme, size, position)"]
     InitUI["Initialize UIManager<br/>src/main.py:90"]
     InitProcessor["Initialize ImageProcessor<br/>src/main.py:91"]
     CheckLibs["check_libraries()<br/>src/main.py:98"]
-    SetupUI["ui_manager.setup_main_window()<br/>src/main.py:99"]
+    SetupUI["ui_manager.setup_app_window_manager()<br/>src/main.py:99"]
     ConnectNotifier["Connect notifier to UI<br/>src/main.py:104"]
-    SetMenubar["Set up menubar<br/>src/ui/main_window.py:76"]
-    SetNotebook["Set up notebook/tabs<br/>src/ui/main_window.py:88"]
-    SetLog["Set up log section<br/>src/ui/main_window.py:91"]
-    RestorePrefs["Restore preferences<br/>src/ui/main_window.py:94"]
-    BindEvents["Bind events<br/>src/ui/main_window.py:97,100"]
+    SetMenubar["Set up menubar<br/>src/ui/app_window_manager.py:76"]
+    SetNotebook["Set up notebook/tabs<br/>src/ui/app_window_manager.py:88"]
+    SetLog["Set up log section<br/>src/ui/app_window_manager.py:91"]
+    RestorePrefs["Restore preferences<br/>src/ui/app_window_manager.py:94"]
+    BindEvents["Bind events<br/>src/ui/app_window_manager.py:97,100"]
     EventLoop["app_window.mainloop()<br/>src/main.py:605"]
     Ready([App Ready])
 
