@@ -225,8 +225,7 @@ class PhotoTwinApp:
         except Exception as e:
             notifier.error("Error during cleanup", exception=e)
         finally:
-            notifier.info("App closed...")
-            notifier.info("-------------------------------------------------\n")
+            notifier.info(f"{APP_NAME}-{VERSION} closed...\n")
             self.root.destroy()
 
     def check_libraries(self):
