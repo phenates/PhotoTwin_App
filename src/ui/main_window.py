@@ -364,7 +364,7 @@ class UIManager:
             parent,
             text="Start Finding Similarity",
             bootstyle="success",
-            command=self.app.start_finding_process,
+            command=self.app.start_similarity_process,
             state='disabled'
         )
         ToolTip(

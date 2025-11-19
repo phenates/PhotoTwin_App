@@ -98,5 +98,5 @@ DIALOG_AUTO_SHOW_CRITICAL = True     # Auto-show dialog for critical errors (blo
 
 # Toast notification configuration (non-blocking notifications)
 TOAST_ENABLED = True                 # Enable toast notifications for errors/warnings
-TOAST_DURATION_MS = 3000             # Toast display duration in milliseconds
-TOAST_POSITION = 'bottom-right'      # Position: 'top-left', 'top-right', 'bottom-left', 'bottom-right'
+TOAST_DURATION_MS = 10000             # Toast display duration in milliseconds
+TOAST_POSITION = 'top-right'      # Position: 'top-left', 'top-right', 'bottom-left', 'bottom-right'

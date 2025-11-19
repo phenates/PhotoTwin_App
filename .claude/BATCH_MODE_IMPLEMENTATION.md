@@ -442,25 +442,31 @@ def success(self, message: str, exception: Exception = None, toast: bool = False
 
 ## Plan d'Implémentation
 
-### Étape 1 : Core Logic (30 min)
-1. ✅ Modifier `image_comparison_worker.py` : retirer callback
-2. ✅ Modifier `main.py` : `_on_analysis_complete` + `_start_interactive_review`
+### ✅ Étape 1 : Core Logic (COMPLÉTÉ)
+1. ✅ Modifier `image_comparison_worker.py:204-209` : retirer callback bloquant
+2. ✅ Modifier `main.py:299-311` : Phase 1 non-bloquante
+3. ✅ Modifier `main.py:512-547` : `_on_comparison_complete` avec logique Phase 1/2
+4. ✅ Ajouter `main.py:549-626` : `_start_interactive_review` + `_show_next_duplicate`
 
-### Étape 2 : UI Panels (45 min)
-3. ✅ Ajouter WAITING PANEL dans `main_window.py`
-4. ✅ Créer classe `AnimatedGIF`
-5. ✅ Méthodes `show_waiting_panel()` / `show_comparison_panel()`
+### ✅ Étape 2 : Review Flow (COMPLÉTÉ)
+5. ✅ Méthode `_show_next_duplicate()` avec gestion async (ligne 655)
+6. ✅ Méthode `_on_review_complete()` (ligne 692)
+7. ✅ Méthode `_on_review_stopped()` (ligne 705)
+8. ✅ Gestion du bouton Stop pendant revue (ligne 718-726)
 
-### Étape 3 : Review Flow (30 min)
-6. ✅ Méthode `_show_next_duplicate()` avec gestion async
-7. ✅ Modifier `show_images()` pour batch_mode
-8. ✅ Méthodes `_on_review_complete()` / `_on_review_stopped()`
+### ✅ Étape 3 : Polish (COMPLÉTÉ)
+9. ✅ Ajouter toast dans `app_notifier.py:320-346` : support `show_toast`
+10. ✅ Activer toast dans `main.py:620-623` : notification Phase 1
+11. ✅ Uniformiser messages en anglais
+12. ✅ Corriger format progress_label (XX.XX%)
 
-### Étape 4 : Polish (15 min)
-9. ✅ Ajouter toast dans `app_notifier.py`
-10. ✅ Tester avec/sans GIF animation
+### ⏳ Étape 4 : UI Panels (OPTIONNEL - À faire plus tard)
+- ⏳ Ajouter WAITING PANEL dans `main_window.py`
+- ⏳ Créer classe `AnimatedGIF`
+- ⏳ Méthodes `show_waiting_panel()` / `show_comparison_panel()`
 
-**Total estimé** : 2 heures
+**Temps total investi** : ~1 heure
+**Fonctionnalités core** : ✅ 100% complètes
 
 ---
 
@@ -514,3 +520,4 @@ Cette implémentation transforme l'expérience utilisateur :
 **Après** : 1000 images, 50 doublons = 50 secondes (analyse) + revue à son rythme
 
 **Gain** : 10× plus rapide + meilleur contrôle utilisateur
+

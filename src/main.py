@@ -28,8 +28,6 @@ from ttkbootstrap.dialogs import Messagebox
 from src.config.constants import (
     VERSION,
     APP_NAME,
-    DEFAULT_THRESHOLD,
-    DEFAULT_HASH_SIZE,
     REQUIRED_LIBRARIES,
     SUPPORTED_IMAGE_FORMATS,
     ARCHIVE_FOLDER_NAME
@@ -81,11 +79,7 @@ class PhotoTwinApp:
 
         # LOAD USER PREFERENCES (single loading point)
         self.preferences = UserPreferences.load()
-        notifier.info(
-            f"Loaded user preferences: threshold={self.preferences.threshold}, "
-            f"hash_size={self.preferences.hash_size}"
-        )
-
+        
         # INITIALIZE APPLICATION STATE
         # From preferences
         self.threshold = self.preferences.threshold
@@ -122,6 +116,8 @@ class PhotoTwinApp:
 
         # Register cleanup handler for window close event
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+
+        notifier.success("message", False, True)
 
     def _configure_window(self):
         """
@@ -214,10 +210,8 @@ class PhotoTwinApp:
 
                 # Validate and save
                 self.preferences.validate()
-                if self.preferences.save():
-                    notifier.info("User preferences saved successfully")
-                else:
-                    notifier.warning("Failed to save user preferences")
+                self.preferences.save()
+                
             except Exception as e:
                 notifier.error("Error saving preferences", exception=e)
 
@@ -249,14 +243,13 @@ class PhotoTwinApp:
             )
             sys.exit(1)
 
-    def start_finding_process(self):
+    def start_similarity_process(self):
         """
         Starts the process of similarity search using a background thread.
         """
         # Prevent starting if already processing
         if self.is_processing:
-            notifier.warning(
-                "Image comparison is already in progress.",
+            notifier.warning("Image comparison is already in progress.",
                 show_dialog=True
             )
             return
@@ -266,8 +259,8 @@ class PhotoTwinApp:
             if not self._validate_inputs():
                 return
 
-            notifier.info("Starting image comparison...")
-            self.ui_manager.status_label.config(text="Starting image comparison...")
+            notifier.info("Starting similarity process...")
+            self.ui_manager.status_label.config(text="Starting similarity process...")
             self.image_hashes = {}
             self.is_processing = True
 
@@ -590,6 +583,7 @@ class PhotoTwinApp:
         """
         def complete_ui():
             self.is_processing = False
+            notifier.debug("_on_comparison_complete: complete_ui called")
 
             # Check for errors
             if self.comparison_worker and self.comparison_worker.error:
@@ -605,6 +599,7 @@ class PhotoTwinApp:
             # Get duplicates found
             duplicates = self.comparison_worker.duplicates_found
             count = len(duplicates)
+            notifier.debug(f"Duplicates found: {count}")
 
             if count == 0:
                 notifier.success("No duplicates found")
@@ -616,11 +611,17 @@ class PhotoTwinApp:
                     self.ui_manager.stop_button.config(state='disabled')
                 return
 
-            # Show success notification
-            notifier.success(f"Analysis complete: {count} duplicate(s) found")
+            # Show success notification with toast
+            notifier.debug(f"About to show toast notification for {count} duplicates")
+            notifier.success(
+                f"Analysis complete: {count} duplicate(s) found",
+                show_toast=True
+            )
 
             # Start Phase 2: Interactive review
+            notifier.debug("Starting Phase 2: Interactive review")
             self._start_interactive_review(duplicates)
+            notifier.debug("Phase 2 started")
 
         # Schedule UI update on main thread
         self.root.after(0, complete_ui)
@@ -632,24 +633,37 @@ class PhotoTwinApp:
         Args:
             duplicates: List of (img1, img2, similarity) tuples
         """
+        notifier.debug(f"_start_interactive_review called with {len(duplicates)} duplicates")
+
         # Update status
         self.ui_manager.status_label.config(
             text=f"Interactive review: {len(duplicates)} duplicate(s) to process"
         )
+        notifier.debug("Status label updated")
 
         # Reset progress
         self.ui_manager.progress_bar['value'] = 0
         self.ui_manager.progress_bar['maximum'] = len(duplicates)
+        notifier.debug("Progress bar reset")
 
         # Store review state
         self._review_index = 0
         self._review_duplicates = duplicates
+        self._review_stopped = False
+        notifier.debug("Review state initialized")
 
         # Show first duplicate
+        notifier.debug("About to show first duplicate")
         self._show_next_duplicate()
+        notifier.debug("_show_next_duplicate called")
 
     def _show_next_duplicate(self):
         """Show next duplicate in review mode"""
+        # Check if review was stopped
+        if self._review_stopped:
+            self._on_review_stopped()
+            return
+
         if self._review_index >= len(self._review_duplicates):
             # Review complete
             self._on_review_complete()
@@ -693,10 +707,30 @@ class PhotoTwinApp:
         if hasattr(self.ui_manager, 'stop_button'):
             self.ui_manager.stop_button.config(state='disabled')
 
+    def _on_review_stopped(self):
+        """Review stopped by user"""
+        remaining = len(self._review_duplicates) - self._review_index
+        notifier.info(f"Review stopped - {remaining} duplicate(s) not processed")
+        self.ui_manager.status_label.config(
+            text=f"Review stopped - {remaining} duplicate(s) remaining"
+        )
+
+        # Re-enable start button
+        self.ui_manager.start_button.config(state='normal')
+        if hasattr(self.ui_manager, 'stop_button'):
+            self.ui_manager.stop_button.config(state='disabled')
+
     def stop_finding_process(self):
         """
-        Stops the background comparison process.
+        Stops the background comparison process or review.
         """
+        # Check if in review mode
+        if hasattr(self, '_review_duplicates') and self._review_duplicates and not hasattr(self, '_review_stopped'):
+            self._review_stopped = True
+            notifier.info("Stopping review...")
+            return
+
+        # Stop worker thread if running
         if self.comparison_worker and self.comparison_worker.is_alive():
             notifier.info("Stopping comparison worker...")
             self.comparison_worker.stop()

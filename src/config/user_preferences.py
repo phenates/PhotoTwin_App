@@ -81,7 +81,7 @@ class UserPreferences:
                 notifier.warning(f"Invalid theme '{data['theme']}', using default 'darkly'")
                 data['theme'] = 'darkly'
 
-            # notifier.info(f"Loaded preferences from {prefs_file}")
+            notifier.info(f"Loaded preferences from {prefs_file}")
             return cls(**data)
 
         except json.JSONDecodeError as e:
@@ -113,7 +113,7 @@ class UserPreferences:
             with open(prefs_file, 'w', encoding='utf-8') as f:
                 json.dump(asdict(self), f, indent=2)
 
-            notifier.info(f"Saved preferences to {prefs_file}")
+            notifier.info("User preferences saved successfully")
             return True
 
         except PermissionError as e:

@@ -35,6 +35,7 @@ from ttkbootstrap.dialogs import Messagebox
 from ttkbootstrap.toast import ToastNotification
 
 from src.config.constants import (
+    APP_NAME,
     DEFAULT_LOG_LEVEL,
     LOG_FILE_ENABLED,
     LOG_FILE_MAX_BYTES,
@@ -237,20 +238,28 @@ class AppNotifier:
 
         # Map log level to toast style
         style_map = {
+            LogLevel.SUCCESS: 'success',
             LogLevel.WARNING: 'warning',
             LogLevel.ERROR: 'danger',
             LogLevel.CRITICAL: 'danger'
+        }
+        icon_map = {
+            LogLevel.SUCCESS: '✔',
+            LogLevel.WARNING: '⚠',
+            LogLevel.ERROR: '❌',
+            LogLevel.CRITICAL: '❌'
         }
         bootstyle = style_map.get(level, 'info')
 
         def show():
             try:
                 toast = ToastNotification(
-                    title=title,
+                    title=f"{APP_NAME}: {title}",
                     message=message,
                     duration=TOAST_DURATION_MS,
                     bootstyle=bootstyle,
-                    position=TOAST_POSITION
+                    position=TOAST_POSITION,
+                    icon="✔"
                 )
                 toast.show_toast()
             except Exception as e:
@@ -317,16 +326,21 @@ class AppNotifier:
         if show_dialog:
             self._show_dialog(LogLevel.INFO, message, force=True)
 
-    def success(self, message: str, show_dialog: bool = False):
+    def success(self, message: str, show_dialog: bool = False, show_toast: bool = False):
         """
         Log success message (shown in green).
 
         Args:
             message: Success message
             show_dialog: Force dialog display
+            show_toast: Show toast notification
         """
         self.logger.log(LogLevel.SUCCESS, message)
         self._write_to_ui(LogLevel.SUCCESS, message)
+
+        if show_toast and TOAST_ENABLED:
+            self._show_toast(LogLevel.SUCCESS, message, "Success")
+
         if show_dialog:
             self._show_dialog(LogLevel.SUCCESS, message, title="Success", force=True)
 

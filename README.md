@@ -175,7 +175,7 @@ La recherche de similarité utilise une architecture multi-thread pour maintenir
 flowchart TD
     Start([User Clicks Start])
     UICallback["UIManager callback<br/>triggers PhotoTwinApp method"]
-    StartProcess["start_finding_process()<br/>src/main.py:174"]
+    StartProcess["start_similarity_process()<br/>src/main.py:174"]
     Validate["Validate inputs<br/>src/main.py:188"]
     SetFlag["Set is_processing = True<br/>src/main.py:194"]
     DisableButtons["Disable/Enable buttons<br/>src/main.py:197-199"]
@@ -267,14 +267,14 @@ flowchart TD
 
 **Legend - Color Coding by Layer:**
 
-| Color | Layer | Purpose |
-|-------|-------|---------|
-| Blue | UI Layer | UIManager, display, and user interaction components |
-| Red | Core Layer | ImageProcessor, image comparison, hash calculations |
-| Orange | Worker Thread | Background thread operations and worker class |
-| Teal | Callbacks | Main thread callback handlers and UI updates |
-| Dark Gray | Decision | Conditional logic and branches |
-| Light Gray | Start/End | Process start and end points |
+| Color      | Layer         | Purpose                                             |
+| ---------- | ------------- | --------------------------------------------------- |
+| Blue       | UI Layer      | UIManager, display, and user interaction components |
+| Red        | Core Layer    | ImageProcessor, image comparison, hash calculations |
+| Orange     | Worker Thread | Background thread operations and worker class       |
+| Teal       | Callbacks     | Main thread callback handlers and UI updates        |
+| Dark Gray  | Decision      | Conditional logic and branches                      |
+| Light Gray | Start/End     | Process start and end points                        |
 
 ## License
 
