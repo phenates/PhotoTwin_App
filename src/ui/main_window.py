@@ -303,15 +303,7 @@ class UIManager:
 
         return section
 
-    # def _setup_folder_section(self, parent):
-    #     """
-    #     Folder selection section for similarity tab.
 
-    #     Contains:
-    #     - Row 1: Select Folder button
-    #     - Row 2: Current folder path label
-    #     """
-    #     self._setup_folder_section(parent, row=1, column=1)
 
     def _setup_similarity_actions_section(self, parent, row, column):
         """

@@ -22,17 +22,6 @@ SUPPORTED_IMAGE_FORMATS = ('.png', '.jpg', '.jpeg', '.gif', '.bmp')
 # Archive folder name
 ARCHIVE_FOLDER_NAME = 'archive_PhotoTwin'
 
-# Welcome message
-WELCOME_TEXT = """
-    !!! Welcome to the PhotoTwin application !!!
-    PhotoTwin is designed to help you identify and manage duplicate or highly similar images, and move them to a dedicated archive folder.
-
-    !!! Please use Help button before using this app... !!!
-"""
-
-# Help text (placeholder)
-HELP_TEXT = """ Help Text """
-
 # Required libraries
 REQUIRED_LIBRARIES = {
     "PIL": "Pillow",

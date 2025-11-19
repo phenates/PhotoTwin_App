@@ -30,7 +30,6 @@ from src.config.constants import (
     APP_NAME,
     DEFAULT_THRESHOLD,
     DEFAULT_HASH_SIZE,
-    WELCOME_TEXT,
     REQUIRED_LIBRARIES,
     SUPPORTED_IMAGE_FORMATS,
     ARCHIVE_FOLDER_NAME
@@ -104,9 +103,6 @@ class PhotoTwinApp:
 
         # Add a cleanup function when the window is closed
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
-
-        # Welcome message using unified notifier
-        notifier.info(WELCOME_TEXT.strip())
 
     def on_closing(self):
         """
