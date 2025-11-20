@@ -107,6 +107,10 @@ class PhotoTwinApp:
         self.comparison_worker = None
         self.is_processing = False
 
+        # PROCESS STATE TRACKING
+        # Possible states: 'idle', 'comparing', 'review', 'stopping'
+        self.process_state = 'idle'
+
         # BUILD USER INTERFACE
         self.ui_manager.setup_app_window_manager()
 
@@ -271,9 +275,10 @@ class PhotoTwinApp:
                 return
 
             notifier.info("Starting similarity process...")
-            self.ui_manager.status_label.config(text="Starting similarity process...")
+            self.ui_manager.update_progress_status("Starting similarity process...")
             self.image_hashes = {}
             self.is_processing = True
+            self.process_state = 'comparing'  # Set state to comparing
 
             # Disable start button, enable stop button
             self.ui_manager.start_button.config(state='disabled')
@@ -285,6 +290,7 @@ class PhotoTwinApp:
 
         except Exception as e:
             self.is_processing = False
+            self.process_state = 'idle'  # Reset state on error
             self.ui_manager.start_button.config(state='normal')
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='disabled')
@@ -512,11 +518,10 @@ class PhotoTwinApp:
             total (int): Total number of images
         """
         notifier.debug("_refresh_progress_display")
-        self.ui_manager.progress_bar['value'] = current
         percentage = (current / total) * 100
-        self.ui_manager.progress_label.config(text=f"{percentage:.1f}%")
-        self.ui_manager.status_label.config(
-            text=f"Processing image {current}/{total}"
+        self.ui_manager.update_progress(
+            f"Processing image {current}/{total}",
+            percentage
         )
         self.app_window.update_idletasks()
 
@@ -562,8 +567,8 @@ class PhotoTwinApp:
 
             if choice is None:
                 # User skipped - continue to next pair
-                self.ui_manager.status_label.config(
-                    text="Operation skipped. Continuing to next pair..."
+                self.ui_manager.update_progress_status(
+                    "Operation skipped. Continuing to next pair..."
                 )
                 notifier.info("Operation skipped. Continuing to next pair...")
                 result[0] = True  # Continue processing (skip to next)
@@ -616,8 +621,8 @@ class PhotoTwinApp:
 
             if count == 0:
                 notifier.success("No duplicates found")
-                self.ui_manager.status_label.config(
-                    text="Search completed - No duplicates found"
+                self.ui_manager.update_progress_status(
+                    "Search completed - No duplicates found"
                 )
                 self.ui_manager.start_button.config(state='normal')
                 if hasattr(self.ui_manager, 'stop_button'):
@@ -652,17 +657,14 @@ class PhotoTwinApp:
         notifier.debug(f"_start_interactive_review called with {len(duplicates)} duplicates")
 
         # Update status
-        self.ui_manager.status_label.config(
-            text=f"Interactive review: {len(duplicates)} duplicate(s) to process"
+        self.ui_manager.update_progress(
+            f"Interactive review: {len(duplicates)} duplicate(s) to process",
+            0.0
         )
-        notifier.debug("Status label updated")
-
-        # Reset progress
-        self.ui_manager.progress_bar['value'] = 0
-        self.ui_manager.progress_bar['maximum'] = len(duplicates)
-        notifier.debug("Progress bar reset")
+        notifier.debug("Status updated")
 
         # Store review state
+        self.process_state = 'review'  # Set state to review
         self._review_index = 0
         self._review_duplicates = duplicates
         self._review_stopped = False
@@ -695,11 +697,12 @@ class PhotoTwinApp:
         current = self._review_index + 1
         total = len(self._review_duplicates)
 
-        # Update progress bar and labels
-        self.ui_manager.progress_bar['value'] = current
+        # Update progress
         percentage = (current / total) * 100
-        self.ui_manager.progress_label.config(text=f"{percentage:.2f}%")
-        self.ui_manager.status_label.config(text=f"Reviewing duplicate {current}/{total}")
+        self.ui_manager.update_progress(
+            f"Reviewing duplicate {current}/{total}",
+            percentage
+        )
 
         # Show images and get user choice
         choice = self.ui_manager.show_images(img1, img2, similarity)
@@ -723,10 +726,19 @@ class PhotoTwinApp:
         that all duplicates have been processed.
         """
         notifier.success("Review complete - All duplicates processed")
-        self.ui_manager.status_label.config(
-            text="Review complete - All duplicates have been processed"
+        self.ui_manager.update_progress(
+            "Review complete - All duplicates have been processed",
+            100.0
         )
-        self.ui_manager.progress_label.config(text="100.00%")
+
+        # Clean up review state
+        self.process_state = 'idle'  # Reset state to idle
+        if hasattr(self, '_review_duplicates'):
+            delattr(self, '_review_duplicates')
+        if hasattr(self, '_review_index'):
+            delattr(self, '_review_index')
+        if hasattr(self, '_review_stopped'):
+            delattr(self, '_review_stopped')
 
         # Re-enable start button
         self.ui_manager.start_button.config(state='normal')
@@ -742,9 +754,15 @@ class PhotoTwinApp:
         """
         remaining = len(self._review_duplicates) - self._review_index
         notifier.info(f"Review stopped - {remaining} duplicate(s) not processed")
-        self.ui_manager.status_label.config(
-            text=f"Review stopped - {remaining} duplicate(s) remaining"
+        self.ui_manager.update_progress_status(
+            f"Review stopped - {remaining} duplicate(s) remaining"
         )
+
+        # Clean up review state
+        self.process_state = 'idle'  # Reset state to idle
+        delattr(self, '_review_stopped')
+        delattr(self, '_review_duplicates')
+        delattr(self, '_review_index')
 
         # Re-enable start button
         self.ui_manager.start_button.config(state='normal')
@@ -758,19 +776,27 @@ class PhotoTwinApp:
         This method stops the background worker thread if it is running or stops
         the review process if it is in progress.
         """
-        # Check if in review mode
-        if hasattr(self, '_review_duplicates') and self._review_duplicates and not hasattr(self, '_review_stopped'):
+        # Check process state
+        if self.process_state == 'review':
+            # Stop review process
             self._review_stopped = True
             notifier.info("Stopping review...")
+
+            # Force stop the review by triggering choice_var
+            self.ui_manager.force_stop_review()
             return
 
-        # Stop worker thread if running
-        if self.comparison_worker and self.comparison_worker.is_alive():
-            notifier.info("Stopping comparison worker...")
-            self.comparison_worker.stop()
-            self.ui_manager.status_label.config(text="Stopping comparison...")
-        else:
-            notifier.info("No comparison is currently running.", show_dialog=True)
+        elif self.process_state == 'comparing':
+            # Stop worker thread if running
+            if self.comparison_worker and self.comparison_worker.is_alive():
+                notifier.info("Stopping comparison worker...")
+                self.comparison_worker.stop()
+                self.ui_manager.update_progress_status("Stopping comparison...")
+                self.process_state = 'stopping'
+            return
+
+        # Nothing is running
+        notifier.debug(f"No active process to stop (state: {self.process_state})")
 
     def _conclude_similarity_search(self):
         """
@@ -779,8 +805,9 @@ class PhotoTwinApp:
         This method finalizes the similarity search process and updates the UI
         to reflect that the process is complete.
         """
-        self.ui_manager.status_label.config(text="Similarity search completed.")
+        self.ui_manager.update_progress_status("Similarity search completed.")
         notifier.success("Similarity search completed")
+        self.process_state = 'idle'  # Reset state to idle
 
 
 def main():

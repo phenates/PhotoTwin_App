@@ -390,80 +390,81 @@ class UIManager:
         self.stop_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
 
     def _setup_progress_tracking(self, parent):
-        """Creates modern progress tracking with Floodgauge."""
+        """Creates modern progress tracking with progress bar."""
         # Container for progress widget
         progress_container = ttk.Frame(parent)
         progress_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
         progress_container.grid_columnconfigure(1, weight=1)
 
         # Floodgauge: Modern progress indicator with text inside
-        self.progress_gauge = ttk.Floodgauge(
+        self.progress_bar = ttk.Floodgauge(
             progress_container,
-            bootstyle="primary",
+            bootstyle="info",
             font=("Helvetica", 10, "bold"),
             thickness=16,
             mode='determinate',
             maximum=100,
             value=0,
-            text="Status: Idle"  # Initial text
+            text="Status: Idle"
         )
-        self.progress_gauge.grid(row=1, column=1, sticky='ew', pady=2)
+        self.progress_bar.grid(row=1, column=1, sticky='ew', pady=2)
 
-        # Store references for compatibility with existing code
-        self.progress_bar = self.progress_gauge  # For compatibility
-        self.status_text = "Status: Idle"
-        self.progress_value = 0
+        # Internal state for tracking
+        self._progress_status = "Status: Idle"
+        self._progress_value = 0.0
 
-        # Create a wrapper object for status_label compatibility
-        class StatusLabelWrapper:
-            """Wrapper to make Floodgauge compatible with status_label.config()"""
-            def __init__(self, gauge_widget, ui_manager):
-                self.gauge = gauge_widget
-                self.ui_manager = ui_manager
+    def update_progress_status(self, text: str):
+        """
+        Updates the status text of the progress bar.
 
-            def config(self, text=None, **kwargs):
-                if text is not None:
-                    self.ui_manager.status_text = text
-                    self._update_gauge_text()
+        Args:
+            text: Status message (e.g., "Calculating hashes", "Comparing images")
+        """
+        self._progress_status = text
+        self._refresh_progress_display()
 
-            def _update_gauge_text(self):
-                # Combine status and percentage
-                combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
+    def update_progress_value(self, percentage: float):
+        """
+        Updates the progress value (0-100%).
 
-                # Change color to green (success) when reaching 100%
-                if self.ui_manager.progress_value >= 100:
-                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value, bootstyle="success")
-                else:
-                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
+        Args:
+            percentage: Progress value between 0.0 and 100.0
+        """
+        self._progress_value = percentage
+        self._refresh_progress_display()
 
-        # Create a wrapper object for progress_label compatibility
-        class ProgressLabelWrapper:
-            """Wrapper to make Floodgauge compatible with progress_label.config()"""
-            def __init__(self, gauge_widget, ui_manager):
-                self.gauge = gauge_widget
-                self.ui_manager = ui_manager
+    def update_progress(self, text: str, percentage: float):
+        """
+        Updates both status text and progress value in one call.
 
-            def config(self, text=None, **kwargs):
-                if text is not None:
-                    # Extract percentage from text (e.g., "45.67%")
-                    try:
-                        self.ui_manager.progress_value = float(text.rstrip('%'))
-                        self._update_gauge_text()
-                    except (ValueError, AttributeError):
-                        pass
+        Args:
+            text: Status message
+            percentage: Progress value between 0.0 and 100.0
+        """
+        self._progress_status = text
+        self._progress_value = percentage
+        self._refresh_progress_display()
 
-            def _update_gauge_text(self):
-                # Combine status and percentage
-                combined_text = f"{self.ui_manager.status_text} - {self.ui_manager.progress_value:.1f}%"
+    def _refresh_progress_display(self):
+        """Internal method to update the Floodgauge display."""
+        combined_text = f"{self._progress_status} - {self._progress_value:.1f}%"
 
-                # Change color to green (success) when reaching 100%
-                if self.ui_manager.progress_value >= 100:
-                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value, bootstyle="success")
-                else:
-                    self.gauge.configure(text=combined_text, value=self.ui_manager.progress_value)
+        # Determine bootstyle based on phase and completion
+        # - "info" (cyan): During comparison phase (status contains "Processing")
+        # - "primary" (blue): During review phase (status contains "Reviewing")
+        # - "success" (green): Review completed (100%)
+        if self._progress_value >= 100:
+            bootstyle = "success"
+        elif "Reviewing" in self._progress_status or "Review" in self._progress_status:
+            bootstyle = "primary"
+        else:
+            bootstyle = "info"
 
-        self.status_label = StatusLabelWrapper(self.progress_gauge, self)
-        self.progress_label = ProgressLabelWrapper(self.progress_gauge, self)
+        self.progress_bar.configure(
+            text=combined_text,
+            value=self._progress_value,
+            bootstyle=bootstyle
+        )
 
     # ═══════════════════════════════════════════════════════════
     # COMPARISON PANEL SECTION (Similarity Tab)
@@ -1139,6 +1140,17 @@ class UIManager:
         """
         self.choice = None
         self.choice_var.set(True)
+
+    def force_stop_review(self):
+        """
+        Forces the review to stop by setting choice and triggering the variable.
+        Called when user clicks the stop button during review.
+        """
+        if hasattr(self, 'choice_var') and hasattr(self, 'choice'):
+            self.choice = None
+            self.choice_var.set(True)
+            # Force immediate event processing to unblock wait_variable
+            self.app_window.update_idletasks()
 
     def show_metadata(self, image_path):
         """
