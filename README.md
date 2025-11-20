@@ -110,7 +110,7 @@ flowchart TD
     ConfigWindow["_configure_app_window()<br/>src/main.py:109<br/>(theme, size, position)"]
     InitUI["Initialize UIManager<br/>src/main.py:90"]
     InitProcessor["Initialize ImageHashProcessor<br/>src/main.py:91"]
-    CheckLibs["check_libraries()<br/>src/main.py:98"]
+    CheckLibs["verify_required_libraries()<br/>src/main.py:98"]
     SetupUI["ui_manager.setup_app_window_manager()<br/>src/main.py:99"]
     ConnectNotifier["Connect notifier to UI<br/>src/main.py:104"]
     SetMenubar["Set up menubar<br/>src/ui/app_window_manager.py:76"]
@@ -175,11 +175,11 @@ La recherche de similarité utilise une architecture multi-thread pour maintenir
 flowchart TD
     Start([User Clicks Start])
     UICallback["UIManager callback<br/>triggers PhotoTwinApp method"]
-    StartProcess["start_similarity_process()<br/>src/main.py:174"]
+    StartProcess["initiate_similarity_search()<br/>src/main.py:174"]
     Validate["Validate inputs<br/>src/main.py:188"]
     SetFlag["Set is_processing = True<br/>src/main.py:194"]
     DisableButtons["Disable/Enable buttons<br/>src/main.py:197-199"]
-    FindProcess["find_and_move_process()<br/>src/main.py:213"]
+    FindProcess["launch_similarity_worker_analysis()<br/>src/main.py:213"]
     CreateWorker["Create ImageSimilarityWorker<br/>with callbacks<br/>src/main.py:221-228"]
     StartWorker["Start worker thread<br/>src/main.py:231"]
     WorkerRun["ImageSimilarityWorker.run()<br/>src/core/image_similarity_worker.py:68"]
@@ -201,12 +201,12 @@ flowchart TD
     ShowImages["UIManager.show_images()<br/>src/main.py:476"]
     WaitChoice["Wait for user choice<br/>src/main.py:492-501"]
     UserChoose{"User Choice?"}
-    ArchiveImage["_archive_image()<br/>src/main.py:486"]
+    ArchiveImage["_move_image_to_archive()<br/>src/main.py:486"]
     SkipImage["Continue"]
     CheckMoreImages{"More Images?"}
     CompleteCB["PhotoTwinApp._on_comparison_complete()<br/>src/main.py:505"]
     ScheduleComplete["Schedule UI update<br/>app_window.after()<br/>src/main.py:529"]
-    Finalize["_finalize_process()<br/>src/main.py:513"]
+    Finalize["_conclude_similarity_search()<br/>src/main.py:513"]
     ReenableButtons["Re-enable buttons<br/>src/main.py:517-519"]
     End([Process Complete])
 

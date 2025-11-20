@@ -23,7 +23,7 @@ class ExifReader:
     DATE_FORMAT = '%Y:%m:%d %H:%M:%S'
 
     @classmethod
-    def get_image_date(cls, image_path):
+    def _get_image_shooting_date(cls, image_path):
         """
         Retrieves the shooting date of an image by checking multiple sources.
 

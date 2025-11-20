@@ -139,9 +139,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Refactor
 - Decompose complex functions into smaller methods for better maintainability
-- Split `find_and_move_process()` (86 lines → 10 focused methods)
+- Split `launch_similarity_worker_analysis()` (86 lines → 10 focused methods)
 - Split `open_help()` (115 lines → 6 methods + external HTML template)
-- Extract `get_image_date()` into new `ExifReader` class
+- Extract `_get_image_shooting_date()` into new `ExifReader` class
 - Create `assets/templates/help_template.html` for HTML/CSS separation
 - Reduce cyclomatic complexity from 15-20 to <5 per method
 

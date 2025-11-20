@@ -41,9 +41,9 @@ class PerformanceBenchmark:
         """
         self.test_folder = test_folder
         self.image_hash_processor = ImageHashProcessor()
-        self.image_paths = self._get_image_paths()
+        self.image_paths = self._retrieve_image_file_paths()
 
-    def _get_image_paths(self):
+    def _retrieve_image_file_paths(self):
         """Get all image paths from test folder"""
         if not os.path.exists(self.test_folder):
             print(f"❌ Error: Test folder not found: {self.test_folder}")

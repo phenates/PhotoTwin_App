@@ -364,7 +364,7 @@ class UIManager:
             parent,
             text="Start Finding Similarity",
             bootstyle="success",
-            command=self.app.start_similarity_process,
+            command=self.app.initiate_similarity_search,
             state='disabled'
         )
         ToolTip(
@@ -379,7 +379,7 @@ class UIManager:
             parent,
             text="Stop",
             bootstyle="danger-outline",
-            command=self.app.stop_finding_process,
+            command=self.app.stop_similarity_process,
             state='disabled'
         )
         ToolTip(
@@ -851,7 +851,7 @@ class UIManager:
             return
 
         # Rename images
-        results = ImageRenamer.rename_folder(folder, suffix)
+        results = ImageRenamer._rename_images_in_folder(folder, suffix)
 
         # Display results
         self.rename_results_text.delete(1.0, END)

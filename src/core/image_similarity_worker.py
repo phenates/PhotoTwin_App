@@ -37,7 +37,7 @@ class ImageSimilarityWorker(threading.Thread):
     Methods:
         run(): Main worker thread execution.
         _compare_images(): Compares all images in the folder.
-        _get_image_paths(): Gets all image paths from the folder.
+        _retrieve_image_file_paths(): Gets all image paths from the folder.
         _find_and_handle_duplicates_for_image(filename, image_hash, image_paths, hashes, compared_pairs, current_index): Finds duplicates for a specific image.
         stop(): Stops the worker thread.
         pause(): Pauses the worker thread.
@@ -93,7 +93,7 @@ class ImageSimilarityWorker(threading.Thread):
             self._compare_images()
         except Exception as e:
             self.error = e
-            notifier.error("Error in worker thread", exception=e)
+            notifier.error("Error in similarity comparison worker thread", exception=e)
         finally:
             if self.completion_callback:
                 self.completion_callback()
@@ -106,7 +106,7 @@ class ImageSimilarityWorker(threading.Thread):
         to find duplicates. It updates the progress and handles pausing and stopping of the worker thread.
         """
         # Get all image paths
-        image_paths = self._get_image_paths()
+        image_paths = self._retrieve_image_file_paths()
         if not image_paths:
             return
 
@@ -158,7 +158,7 @@ class ImageSimilarityWorker(threading.Thread):
             if self.progress_callback:
                 self.progress_callback(i + 1, total_images)
 
-    def _get_image_paths(self) -> List[str]:
+    def _retrieve_image_file_paths(self) -> List[str]:
         """
         Retrieves all image file paths from the folder.
 
@@ -222,7 +222,7 @@ class ImageSimilarityWorker(threading.Thread):
                 existing_hash
             )
 
-            notifier.info(
+            notifier.debug(
                 f"Comparing {os.path.basename(filename)} with "
                 f"{os.path.basename(existing_filename)}: "
                 f"Similarity Score = {similarity_score:.2f}%"
@@ -230,6 +230,11 @@ class ImageSimilarityWorker(threading.Thread):
 
             # If similar enough, store for batch processing
             if similarity_score >= self.threshold:
+                notifier.info(
+                    f"Similar images find ({similarity_score:.1f}%): "
+                    f"{os.path.basename(filename)} with "
+                    f"{os.path.basename(existing_filename)}"
+                )
                 self.duplicates_found.append(
                     (filename, existing_filename, similarity_score)
                 )

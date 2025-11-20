@@ -47,24 +47,24 @@ class TestExifReader:
 
         os.unlink(tmp.name)
 
-    def test_get_image_date_fallback_to_mtime(self, image_without_exif):
-        """Test that get_image_date falls back to modification time"""
-        date = ExifReader.get_image_date(image_without_exif)
+    def test__get_image_shooting_date_fallback_to_mtime(self, image_without_exif):
+        """Test that _get_image_shooting_date falls back to modification time"""
+        date = ExifReader._get_image_shooting_date(image_without_exif)
 
         assert date is not None
         assert isinstance(date, datetime)
         # Should be recent (within last minute)
         assert (datetime.now() - date).total_seconds() < 60
 
-    def test_get_image_date_nonexistent_file(self):
-        """Test get_image_date with nonexistent file"""
+    def test__get_image_shooting_date_nonexistent_file(self):
+        """Test _get_image_shooting_date with nonexistent file"""
         # Should fall back to current time or raise exception
         with pytest.raises((FileNotFoundError, OSError)):
-            ExifReader.get_image_date("nonexistent_image.jpg")
+            ExifReader._get_image_shooting_date("nonexistent_image.jpg")
 
-    def test_get_image_date_returns_datetime(self, image_without_exif):
-        """Test that get_image_date always returns datetime object"""
-        date = ExifReader.get_image_date(image_without_exif)
+    def test__get_image_shooting_date_returns_datetime(self, image_without_exif):
+        """Test that _get_image_shooting_date always returns datetime object"""
+        date = ExifReader._get_image_shooting_date(image_without_exif)
 
         assert isinstance(date, datetime)
 
@@ -97,8 +97,8 @@ class TestExifReader:
 
     def test_multiple_images_different_dates(self, image_without_exif, image_with_exif):
         """Test that different images can have different dates"""
-        date1 = ExifReader.get_image_date(image_without_exif)
-        date2 = ExifReader.get_image_date(image_with_exif)
+        date1 = ExifReader._get_image_shooting_date(image_without_exif)
+        date2 = ExifReader._get_image_shooting_date(image_with_exif)
 
         assert date1 is not None
         assert date2 is not None

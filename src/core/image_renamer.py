@@ -10,13 +10,25 @@ import os
 from datetime import datetime
 
 from src.utils.exif_reader import ExifReader
+from src.utils.app_notifier import notifier
 
 
 class ImageRenamer:
-    """Class for managing image renaming based on their shooting date"""
+    """
+    Class for managing image renaming based on their shooting date.
+
+    This class provides methods to retrieve the shooting date of an image,
+    rename an image with the shooting date and an optional suffix, and
+    rename all images in a folder.
+
+    Methods:
+        _get_image_shooting_date(image_path): Retrieves the shooting date of an image.
+        _rename_image_with_date(image_path, suffix=""): Renames an image with the shooting date and an optional suffix.
+        _rename_images_in_folder(folder_path, suffix=""): Renames all images in a folder.
+    """
 
     @staticmethod
-    def get_image_date(image_path):
+    def _get_image_shooting_date(image_path):
         """
         Retrieves the shooting date of an image.
 
@@ -26,10 +38,10 @@ class ImageRenamer:
         Returns:
             datetime: Shooting date or modification date if EXIF not available
         """
-        return ExifReader.get_image_date(image_path)
+        return ExifReader._get_image_shooting_date(image_path)
 
     @staticmethod
-    def rename_image(image_path, suffix=""):
+    def _rename_image_with_date(image_path, suffix=""):
         """
         Renames an image with the shooting date and an optional suffix.
 
@@ -40,7 +52,7 @@ class ImageRenamer:
         Returns:
             tuple: (success: bool, message: str) where message is the new path or error message
         """
-        date = ImageRenamer.get_image_date(image_path)
+        date = ImageRenamer._get_image_shooting_date(image_path)
         if not date:
             return False, "Unable to retrieve the image date"
 
@@ -72,7 +84,7 @@ class ImageRenamer:
             return False, f"Error renaming: {str(e)}"
 
     @staticmethod
-    def rename_folder(folder_path, suffix=""):
+    def _rename_images_in_folder(folder_path, suffix=""):
         """
         Renames all images in a folder.
 
@@ -84,9 +96,10 @@ class ImageRenamer:
             list: List of tuples (filename, success, message) for each processed file
         """
         results = []
+        notifier.info(f"Start renaming images: {folder_path}")
         for filename in os.listdir(folder_path):
             if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp')):
                 image_path = os.path.join(folder_path, filename)
-                success, message = ImageRenamer.rename_image(image_path, suffix)
+                success, message = ImageRenamer._rename_image_with_date(image_path, suffix)
                 results.append((filename, success, message))
         return results
