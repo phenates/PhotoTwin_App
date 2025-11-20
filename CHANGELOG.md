@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.0] - 2025-11-20
+
+### feat
+- feat: add two phases (compare/review) for Similarity function
+
 ## [1.6.0] - 2025-11-18
 
 ### feat
