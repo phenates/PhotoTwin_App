@@ -159,7 +159,7 @@ La recherche de similarité utilise une architecture multi-thread pour maintenir
 
 1. **Thread principal** : L'utilisateur clique sur "Start Finding Similarity" ([src/main.py:174](src/main.py#L174))
 2. **Validation** : Les paramètres (threshold, hash_size) sont validés
-3. **Worker thread** : Un thread séparé (ImageComparisonWorker) est créé et démarré ([src/core/image_comparison_worker.py:68](src/core/image_comparison_worker.py#L68))
+3. **Worker thread** : Un thread séparé (ImageSimilarityWorker) est créé et démarré ([src/core/image_similarity_worker.py:68](src/core/image_similarity_worker.py#L68))
 4. **Calcul parallèle** : Les hashs perceptuels sont calculés via ThreadPoolExecutor ([src/core/image_hash_processor.py:66](src/core/image_hash_processor.py#L66))
 5. **Comparaisons** : Chaque image est comparée avec les suivantes, le score de similarité est calculé
 6. **Callbacks asynchrones** : Quand une paire similaire est trouvée, un callback retourne au thread principal via `app_window.after()`
@@ -180,21 +180,21 @@ flowchart TD
     SetFlag["Set is_processing = True<br/>src/main.py:194"]
     DisableButtons["Disable/Enable buttons<br/>src/main.py:197-199"]
     FindProcess["find_and_move_process()<br/>src/main.py:213"]
-    CreateWorker["Create ImageComparisonWorker<br/>with callbacks<br/>src/main.py:221-228"]
+    CreateWorker["Create ImageSimilarityWorker<br/>with callbacks<br/>src/main.py:221-228"]
     StartWorker["Start worker thread<br/>src/main.py:231"]
-    WorkerRun["ImageComparisonWorker.run()<br/>src/core/image_comparison_worker.py:68"]
-    CompareImages["_compare_images()<br/>src/core/image_comparison_worker.py:79"]
-    GetPaths["Get image paths<br/>src/core/image_comparison_worker.py:82"]
+    WorkerRun["ImageSimilarityWorker.run()<br/>src/core/image_similarity_worker.py:68"]
+    CompareImages["_compare_images()<br/>src/core/image_similarity_worker.py:79"]
+    GetPaths["Get image paths<br/>src/core/image_similarity_worker.py:82"]
     ProcessParallel["ImageHashProcessor.parallel_process_image_hashes()<br/>src/core/image_hash_processor.py:66"]
     ThreadPool["Use ThreadPoolExecutor<br/>src/core/image_hash_processor.py:88"]
     CalcHash["Calculate image hashes<br/>src/core/image_hash_processor.py:90"]
     ReturnHashes["Return dict of hashes<br/>src/core/image_hash_processor.py:95"]
-    LoopImages["Loop through images<br/>src/core/image_comparison_worker.py:100"]
-    FindDups["_find_duplicates_for_image()<br/>src/core/image_comparison_worker.py:151"]
-    CompareOthers["Compare with other images<br/>src/core/image_comparison_worker.py:174"]
-    CalcSimilarity["ImageHashProcessor.determine_similarity_score()<br/>src/core/image_comparison_worker.py:193-196"]
-    CheckThreshold{"Similarity >= Threshold?<br/>src/core/image_comparison_worker.py:205"}
-    DuplicateCallback["Call duplicate_callback()<br/>src/core/image_comparison_worker.py:205-218"]
+    LoopImages["Loop through images<br/>src/core/image_similarity_worker.py:100"]
+    FindDups["_find_and_handle_duplicates_for_image()<br/>src/core/image_similarity_worker.py:151"]
+    CompareOthers["Compare with other images<br/>src/core/image_similarity_worker.py:174"]
+    CalcSimilarity["ImageHashProcessor.determine_similarity_score()<br/>src/core/image_similarity_worker.py:193-196"]
+    CheckThreshold{"Similarity >= Threshold?<br/>src/core/image_similarity_worker.py:205"}
+    DuplicateCallback["Call duplicate_callback()<br/>src/core/image_similarity_worker.py:205-218"]
     Continue1["Continue comparison"]
     DuplicateCB["PhotoTwinApp._on_duplicate_found()<br/>src/main.py:456"]
     ScheduleUI["Schedule UI update<br/>app_window.after()<br/>src/main.py:490"]

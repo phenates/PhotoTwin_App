@@ -34,7 +34,7 @@ from src.config.constants import (
 )
 from src.config.settings_manager import UserPreferences
 from src.core.image_hash_processor import ImageHashProcessor
-from src.core.image_comparison_worker import ImageComparisonWorker
+from src.core.image_similarity_worker import ImageSimilarityWorker
 from src.utils.file_utils import FileUtils
 from src.utils.app_notifier import notifier
 from src.ui.app_window_manager import UIManager
@@ -51,7 +51,7 @@ class PhotoTwinApp:
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
         image_hashes (dict): A dictionary to store image hashes.
-        comparison_worker (ImageComparisonWorker): Background worker thread for non-blocking comparison.
+        comparison_worker (ImageSimilarityWorker): Background worker thread for non-blocking comparison.
         is_processing (bool): Flag to track if comparison is currently running.
     """
 
@@ -285,11 +285,11 @@ class PhotoTwinApp:
         """
         Starts a background worker thread to find and process duplicate images.
 
-        This method creates and starts an ImageComparisonWorker thread to perform
+        This method creates and starts an ImageSimilarityWorker thread to perform
         the comparison without blocking the UI.
         """
         # Create worker with callbacks (Phase 1: Non-blocking analysis)
-        self.comparison_worker = ImageComparisonWorker(
+        self.comparison_worker = ImageSimilarityWorker(
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
