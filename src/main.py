@@ -511,9 +511,10 @@ class PhotoTwinApp:
             current (int): Current progress count
             total (int): Total number of images
         """
+        notifier.debug("_refresh_progress_display")
         self.ui_manager.progress_bar['value'] = current
         percentage = (current / total) * 100
-        self.ui_manager.progress_label.config(text=f"{percentage:.2f}%")
+        self.ui_manager.progress_label.config(text=f"{percentage:.1f}%")
         self.ui_manager.status_label.config(
             text=f"Processing image {current}/{total}"
         )
@@ -530,6 +531,7 @@ class PhotoTwinApp:
             current: Current progress count
             total: Total number of images
         """
+        notifier.debug("_handle_progress_update")
         def update_ui():
             self._refresh_progress_display(current, total)
 

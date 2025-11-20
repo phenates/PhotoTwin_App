@@ -399,7 +399,7 @@ class UIManager:
         # Floodgauge: Modern progress indicator with text inside
         self.progress_gauge = ttk.Floodgauge(
             progress_container,
-            bootstyle="secondary",
+            bootstyle="primary",
             font=("Helvetica", 10, "bold"),
             thickness=16,
             mode='determinate',
