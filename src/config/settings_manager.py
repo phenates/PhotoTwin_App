@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-User preferences management for PhotoTwin Application
+Settings management for PhotoTwin Application
 
-This module handles loading and saving user preferences to persist settings
+This module handles loading, validating and saving settings to persist 
 between application sessions.
 """
 
@@ -17,9 +17,9 @@ from src.utils.app_notifier import notifier
 
 
 @dataclass
-class UserPreferences:
+class SettingsManager:
     """
-    User preferences that persist between sessions.
+    App settings that persist between sessions.
 
     Default values are imported from constants.py to ensure consistency.
 
@@ -39,37 +39,37 @@ class UserPreferences:
     theme: str = DEFAULT_THEME
 
     @classmethod
-    def get_preferences_path(cls) -> Path:
+    def _get_settings_file_path(cls) -> Path:
         """
-        Get the path to the preferences file.
+        Get the path to the settings file.
 
         Returns:
-            Path: Path to preferences.json in user's home directory
+            Path: Path to settings.json in user's home directory
         """
         # Use user's home directory for cross-platform compatibility
-        prefs_dir = Path.home() / ".phototwin"
-        prefs_file = prefs_dir / "preferences.json"
-        return prefs_file
+        settings_dir = Path.home() / ".phototwin"
+        settings_file = settings_dir / "settings.json"
+        return settings_file
 
     @classmethod
-    def load(cls) -> "UserPreferences":
+    def load(cls) -> "SettingsManager":
         """
-        Load user preferences from file.
+        Load settings from file.
 
-        If the preferences file doesn't exist or is invalid, returns
-        default preferences.
+        If the settings file doesn't exist or is invalid, returns
+        default settings.
 
         Returns:
-            UserPreferences: Loaded or default preferences
+            SettingsManager: Loaded or default settings
         """
-        prefs_file = cls.get_preferences_path()
+        settings_file = cls._get_settings_file_path()
 
-        if not prefs_file.exists():
-            notifier.info("No preferences file found, using defaults")
+        if not settings_file.exists():
+            notifier.info("No settings file found, using defaults values")
             return cls()
 
         try:
-            with open(prefs_file, 'r', encoding='utf-8') as f:
+            with open(settings_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             
             # Validate theme - ensure it's a valid ttkbootstrap theme
@@ -81,46 +81,46 @@ class UserPreferences:
                 notifier.warning(f"Invalid theme '{data['theme']}', using default 'darkly'")
                 data['theme'] = 'darkly'
 
-            notifier.info(f"Loaded preferences from {prefs_file}")
+            notifier.info(f"Settings loaded from {settings_file}")
             return cls(**data)
 
         except json.JSONDecodeError as e:
-            notifier.warning("Invalid preferences file format, using defaults")
+            notifier.warning("Invalid settings file format, using defaults")
             return cls()
         except TypeError as e:
-            notifier.warning("Incompatible preferences format, using defaults")
+            notifier.warning("Incompatible settings format, using defaults")
             return cls()
         except Exception as e:
-            notifier.error("Error loading preferences", exception=e)
+            notifier.error("Error loading settings", exception=e)
             return cls()
 
     def save(self) -> bool:
         """
-        Save user preferences to file.
+        Save settings to file.
 
-        Creates the preferences directory if it doesn't exist.
+        Creates the settings directory if it doesn't exist.
 
         Returns:
             bool: True if save successful, False otherwise
         """
-        prefs_file = self.get_preferences_path()
+        settings_file = self._get_settings_file_path()
 
         try:
             # Create directory if it doesn't exist
-            prefs_file.parent.mkdir(parents=True, exist_ok=True)
+            settings_file.parent.mkdir(parents=True, exist_ok=True)
 
-            # Save preferences
-            with open(prefs_file, 'w', encoding='utf-8') as f:
+            # Save settings
+            with open(settings_file, 'w', encoding='utf-8') as f:
                 json.dump(asdict(self), f, indent=2)
 
-            notifier.info("User preferences saved successfully")
+            notifier.info("Settings saved successfully")
             return True
 
         except PermissionError as e:
-            notifier.error(f"Permission denied saving preferences", exception=e)
+            notifier.error(f"Permission denied saving settings", exception=e)
             return False
         except Exception as e:
-            notifier.error(f"Error saving preferences", exception=e)
+            notifier.error(f"Error saving settings", exception=e)
             return False
 
     def validate(self) -> bool:
@@ -153,12 +153,12 @@ class UserPreferences:
         return True
 
     def reset_to_defaults(self):
-        """Reset all preferences to default values."""
-        defaults = UserPreferences()
+        """Reset all settings to default values."""
+        defaults = SettingsManager()
         self.threshold = defaults.threshold
         self.hash_size = defaults.hash_size
         self.last_folder = defaults.last_folder
         self.window_size = defaults.window_size
         self.window_position = defaults.window_position
         self.theme = defaults.theme
-        notifier.info("Reset preferences to defaults")
+        notifier.info("Reset settings to defaults")

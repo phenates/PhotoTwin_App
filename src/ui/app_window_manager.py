@@ -30,25 +30,25 @@ class UIManager:
     Class for managing the user interface.
     """
 
-    def __init__(self, app_window, app, preferences=None):
+    def __init__(self, app_window, app, settings=None):
         """
         Initializes the UI manager.
 
         Args:
             app_window (Tk): The main window of the application.
             app (PhotoTwinApp): The main application instance.
-            preferences (UserPreferences): User preferences to restore UI state.
+            settings (SettingsManager): User settings to restore UI state.
         """
         self.app_window = app_window
         self.app = app
-        self.preferences = preferences
+        self.settings = settings
         self.current_image_path1 = ""
         self.current_image_path2 = ""
         self.choice = None
         self._resize_after_id = None  # Track scheduled resize callback
         self._is_closing = False  # Flag to prevent callbacks during shutdown
-        # Initialize current_theme from preferences if available, otherwise use default
-        self.current_theme = preferences.theme if preferences else "darkly"
+        # Initialize current_theme from settings if available, otherwise use default
+        self.current_theme = settings.theme if settings else "darkly"
 
     def setup_app_window_manager(self):
         """
@@ -90,8 +90,8 @@ class UIManager:
         # Row 2: Log section (fixed height)
         self._setup_log_section(main_container)
 
-        # Restore preferences if available
-        self._restore_preferences()
+        # Restore settings if available
+        self._restore_settings()
 
         # Bind resize event for responsive image display
         self.app_window.bind('<Configure>', self._on_window_resize)
@@ -935,17 +935,17 @@ class UIManager:
             self.log_content_frame.grid_remove()
 
     # ═══════════════════════════════════════════════════════════
-    # PREFERENCES RESTORATION
+    # settings RESTORATION
     # ═══════════════════════════════════════════════════════════
 
-    def _restore_preferences(self):
-        """Restores last folder from preferences if available."""
-        if self.preferences and self.preferences.last_folder:
-            if os.path.exists(self.preferences.last_folder):
+    def _restore_settings(self):
+        """Restores last folder from settings if available."""
+        if self.settings and self.settings.last_folder:
+            if os.path.exists(self.settings.last_folder):
                 # Update all folder path labels
                 if hasattr(self, 'folder_path_labels'):
                     for label in self.folder_path_labels:
-                        label.config(text=f"Folder selected: {self.preferences.last_folder}")
+                        label.config(text=f"Folder selected: {self.settings.last_folder}")
                 self.start_button.config(state='normal')
 
     # ═══════════════════════════════════════════════════════════
@@ -1042,7 +1042,7 @@ class UIManager:
             except Exception:
                 pass
 
-        # Call the app's close handler (which saves preferences and exits)
+        # Call the app's close handler (which saves settings and exits)
         if hasattr(self.app, 'close_app'):
             self.app.close_app()
         else:

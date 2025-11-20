@@ -97,7 +97,7 @@ L'application suit un processus d'initialisation simplifié et centralisé :
 
 **Optimisations architecturales** :
 - ✅ **Chargement unique** : Les préférences sont chargées une seule fois dans `PhotoTwinApp.__init__()`
-- ✅ **Source unique de vérité** : `UserPreferences` utilise les constantes de `constants.py` (pas de duplication)
+- ✅ **Source unique de vérité** : `SettingsManager` utilise les constantes de `constants.py` (pas de duplication)
 - ✅ **Séparation des responsabilités** : `main()` crée la fenêtre, `PhotoTwinApp` la configure
 
 ```mermaid
@@ -106,7 +106,7 @@ flowchart TD
     Main["main()<br/>src/main.py:590"]
     CreateWindow["ttk.Window() - minimal<br/>src/main.py:601"]
     CreateApp["PhotoTwinApp init<br/>src/main.py:604"]
-    LoadPref["UserPreferences.load()<br/>src/main.py:70<br/>(SINGLE LOAD)"]
+    LoadPref["SettingsManager.load()<br/>src/main.py:70<br/>(SINGLE LOAD)"]
     ConfigWindow["_configure_app_window()<br/>src/main.py:109<br/>(theme, size, position)"]
     InitUI["Initialize UIManager<br/>src/main.py:90"]
     InitProcessor["Initialize ImageHashProcessor<br/>src/main.py:91"]

@@ -32,7 +32,7 @@ from src.config.constants import (
     SUPPORTED_IMAGE_FORMATS,
     ARCHIVE_FOLDER_NAME
 )
-from src.config.settings_manager import UserPreferences
+from src.config.settings_manager import SettingsManager
 from src.core.image_hash_processor import ImageHashProcessor
 from src.core.image_similarity_worker import ImageSimilarityWorker
 from src.utils.file_utils import FileUtils
@@ -78,13 +78,13 @@ class PhotoTwinApp:
         self.app_window = app_window
 
         # LOAD USER PREFERENCES (single loading point)
-        self.preferences = UserPreferences.load()
+        self.settings = SettingsManager.load()
         
         # INITIALIZE APPLICATION STATE
         # From preferences
-        self.threshold = self.preferences.threshold
-        self.hash_size = self.preferences.hash_size
-        self.image_folder = self.preferences.last_folder
+        self.threshold = self.settings.threshold
+        self.hash_size = self.settings.hash_size
+        self.image_folder = self.settings.last_folder
 
         # From constants
         self.required_libraries = REQUIRED_LIBRARIES
@@ -99,7 +99,7 @@ class PhotoTwinApp:
         self.verify_required_libraries()
 
         # INITIALIZE CORE COMPONENTS
-        self.ui_manager = UIManager(self.app_window, self, self.preferences)
+        self.ui_manager = UIManager(self.app_window, self, self.settings)
         self.image_hash_processor = ImageHashProcessor()
         self.file_utils = FileUtils()
 
@@ -131,22 +131,22 @@ class PhotoTwinApp:
 
         # Apply theme
         try:
-            self.app_window.style.theme_use(self.preferences.theme)
-            notifier.debug(f"Applied theme: {self.preferences.theme}")
+            self.app_window.style.theme_use(self.settings.theme)
+            notifier.debug(f"Applied theme: {self.settings.theme}")
         except Exception as e:
-            notifier.warning(f"Failed to apply theme '{self.preferences.theme}', using default", exception=e)
+            notifier.warning(f"Failed to apply theme '{self.settings.theme}', using default", exception=e)
 
         # Set window size
-        if self.preferences.window_size:
-            width, height = self.preferences.window_size
+        if self.settings.window_size:
+            width, height = self.settings.window_size
             notifier.debug(f"Setting window size: {width}x{height}")
         else:
             width, height = 1200, 800  # Default size
             notifier.debug("Using default window size: 1200x800")
 
         # Set window position
-        if self.preferences.window_position:
-            x, y = self.preferences.window_position
+        if self.settings.window_position:
+            x, y = self.settings.window_position
             geometry_str = f"{width}x{height}+{x}+{y}"
             notifier.debug(f"Setting window geometry: {geometry_str}")
         else:
@@ -185,7 +185,7 @@ class PhotoTwinApp:
         Perform cleanup operations and save preferences when the window is closed.
         """
         try:
-            notifier.info("Cleaning up resources and saving preferences...")
+            notifier.info("Cleaning up resources...")
 
             # Stop worker thread if running
             if self.comparison_worker and self.comparison_worker.is_alive():
@@ -196,22 +196,25 @@ class PhotoTwinApp:
             # Save user preferences
             try:
                 # Update preferences with current values
-                self.preferences.threshold = float(self.ui_manager.threshold_entry.get())
-                self.preferences.hash_size = int(self.ui_manager.hash_size_entry.get())
-                self.preferences.last_folder = self.image_folder if self.image_folder else ""
+                self.settings.last_folder = self.image_folder if self.image_folder else ""
+                notifier.debug(f"Settings, saving last_folder: {self.settings.last_folder}")
+                self.settings.threshold = float(self.ui_manager.threshold_entry.get())
+                self.settings.hash_size = int(self.ui_manager.hash_size_entry.get())
+                notifier.debug(f"Settings, saving similarity parameters: threshold={self.settings.threshold}, hash_size={self.settings.hash_size}")
 
                 # Save window size and position
-                self.preferences.window_size = (self.app_window.winfo_width(), self.app_window.winfo_height())
-                self.preferences.window_position = (self.app_window.winfo_x(), self.app_window.winfo_y())
+                self.settings.window_size = (self.app_window.winfo_width(), self.app_window.winfo_height())
+                self.settings.window_position = (self.app_window.winfo_x(), self.app_window.winfo_y())
+                notifier.debug(f"Settings, saving window geometry: size={self.settings.window_size}, position={self.settings.window_position}")
 
                 # Save current theme
-                self.preferences.theme = self.ui_manager.current_theme
-
-                notifier.info(f"Saving window geometry: size={self.preferences.window_size}, position={self.preferences.window_position}")
+                self.settings.theme = self.ui_manager.current_theme
+                notifier.debug(f"Settings, saving app theme: {self.settings.theme}")
+                
 
                 # Validate and save
-                self.preferences.validate()
-                self.preferences.save()
+                self.settings.validate()
+                self.settings.save()
                 
             except Exception as e:
                 notifier.error("Error saving preferences", exception=e)
