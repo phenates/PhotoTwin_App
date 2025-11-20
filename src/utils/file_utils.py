@@ -6,10 +6,12 @@ File utility functions for PhotoTwin Application
 Handles file operations like moving, copying, etc.
 """
 
-import shutil
 import os
-from .exceptions import FileOperationError
+import shutil
+
 from src.utils.app_notifier import notifier
+
+from .exceptions import FileOperationError
 
 
 class FileUtils:
@@ -34,7 +36,7 @@ class FileUtils:
         # Validate source exists
         if not os.path.exists(src):
             error_msg = f"Source file not found: {src}"
-            notifier.error(error_msg, exception=e)
+            notifier.error(error_msg)
             raise FileNotFoundError(error_msg)
 
         try:

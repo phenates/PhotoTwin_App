@@ -138,7 +138,7 @@ class PhotoTwinApp:
             self.app_window.style.theme_use(self.settings.theme)
             notifier.debug(f"Applied theme: {self.settings.theme}")
         except Exception as e:
-            notifier.warning(f"Failed to apply theme '{self.settings.theme}', using default", exception=e)
+            notifier.warning(f"Failed to apply theme '{self.settings.theme}', using default. {e}", True)
 
         # Set window size
         if self.settings.window_size:

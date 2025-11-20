@@ -71,23 +71,24 @@ class SettingsManager:
         try:
             with open(settings_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
-            
+
             # Validate theme - ensure it's a valid ttkbootstrap theme
             valid_themes = [
                 'darkly', 'cyborg', 'superhero', 'solar',  # Dark themes
                 'flatly', 'litera', 'minty', 'pulse', 'sandstone', 'yeti'  # Light themes
             ]
             if 'theme' in data and data['theme'] not in valid_themes:
-                notifier.warning(f"Invalid theme '{data['theme']}', using default 'darkly'")
+                notifier.warning(
+                    f"Invalid theme '{data['theme']}', using default 'darkly'")
                 data['theme'] = 'darkly'
 
             notifier.info(f"Settings loaded from {settings_file}")
             return cls(**data)
 
-        except json.JSONDecodeError as e:
+        except json.JSONDecodeError:
             notifier.warning("Invalid settings file format, using defaults")
             return cls()
-        except TypeError as e:
+        except TypeError:
             notifier.warning("Incompatible settings format, using defaults")
             return cls()
         except Exception as e:
@@ -117,10 +118,10 @@ class SettingsManager:
             return True
 
         except PermissionError as e:
-            notifier.error(f"Permission denied saving settings", exception=e)
+            notifier.error("Permission denied saving settings", exception=e)
             return False
         except Exception as e:
-            notifier.error(f"Error saving settings", exception=e)
+            notifier.error("Error saving settings", exception=e)
             return False
 
     def validate(self) -> bool:
@@ -147,7 +148,8 @@ class SettingsManager:
 
         # Validate last_folder exists (if specified)
         if self.last_folder and not Path(self.last_folder).exists():
-            notifier.warning(f"Last folder no longer exists: {self.last_folder}")
+            notifier.warning(
+                f"Last folder no longer exists: {self.last_folder}")
             self.last_folder = ""  # Reset to empty
 
         return True

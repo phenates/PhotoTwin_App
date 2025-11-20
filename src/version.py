@@ -31,7 +31,6 @@ VERSION_HISTORY = {
     "1.7.0": "feat: add two phases (compare/review) for Similarity function",
 }
 
-
 def get_version():
     """
     Get the current version string.

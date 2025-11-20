@@ -7,10 +7,9 @@ Handles renaming images based on their EXIF date or modification date.
 """
 
 import os
-from datetime import datetime
 
-from src.utils.exif_reader import ExifReader
 from src.utils.app_notifier import notifier
+from src.utils.exif_reader import ExifReader
 
 
 class ImageRenamer:
@@ -23,7 +22,8 @@ class ImageRenamer:
 
     Methods:
         _get_image_shooting_date(image_path): Retrieves the shooting date of an image.
-        _rename_image_with_date(image_path, suffix=""): Renames an image with the shooting date and an optional suffix.
+        _rename_image_with_date(image_path, suffix=""): Renames an image with the shooting date and
+          an optional suffix.
         _rename_images_in_folder(folder_path, suffix=""): Renames all images in a folder.
     """
 
@@ -38,7 +38,7 @@ class ImageRenamer:
         Returns:
             datetime: Shooting date or modification date if EXIF not available
         """
-        return ExifReader._get_image_shooting_date(image_path)
+        return ExifReader.get_image_shooting_date(image_path)
 
     @staticmethod
     def _rename_image_with_date(image_path, suffix=""):
@@ -52,7 +52,7 @@ class ImageRenamer:
         Returns:
             tuple: (success: bool, message: str) where message is the new path or error message
         """
-        date = ImageRenamer._get_image_shooting_date(image_path)
+        date = ExifReader.get_image_shooting_date(image_path)
         if not date:
             return False, "Unable to retrieve the image date"
 
@@ -80,7 +80,7 @@ class ImageRenamer:
         try:
             os.rename(image_path, new_path)
             return True, new_name
-        except Exception as e:
+        except OSError as e:
             return False, f"Error renaming: {str(e)}"
 
     @staticmethod
@@ -100,6 +100,7 @@ class ImageRenamer:
         for filename in os.listdir(folder_path):
             if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp')):
                 image_path = os.path.join(folder_path, filename)
-                success, message = ImageRenamer._rename_image_with_date(image_path, suffix)
+                success, message = ImageRenamer._rename_image_with_date(
+                    image_path, suffix)
                 results.append((filename, success, message))
         return results

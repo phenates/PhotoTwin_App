@@ -8,13 +8,15 @@ Handles reading EXIF metadata from images using multiple methods.
 
 import os
 from datetime import datetime
+
 import exifread
 from PIL import Image
 from PIL.ExifTags import TAGS
 
 from src.config.constants import EXIF_DATE_TAGS, PIL_EXIF_DATE_KEYS
-from .exceptions import ExifReadError
 from src.utils.app_notifier import notifier
+
+# from .exceptions import ExifReadError
 
 
 class ExifReader:
@@ -23,7 +25,7 @@ class ExifReader:
     DATE_FORMAT = '%Y:%m:%d %H:%M:%S'
 
     @classmethod
-    def _get_image_shooting_date(cls, image_path):
+    def get_image_shooting_date(cls, image_path):
         """
         Retrieves the shooting date of an image by checking multiple sources.
 
@@ -56,7 +58,8 @@ class ExifReader:
             notifier.error(f"Image file not found: {image_path}", exception=e)
             raise
         except Exception as e:
-            notifier.warning(f"Error reading EXIF date for {os.path.basename(image_path)}")
+            notifier.warning(
+                f"Error reading EXIF date for {os.path.basename(image_path)}. {e}")
             return cls._fallback_to_mtime(image_path)
 
     @classmethod
@@ -86,7 +89,8 @@ class ExifReader:
             return None
 
         except Exception as e:
-            notifier.debug(f"EXIF reading with exifread failed for {os.path.basename(image_path)}: {e}")
+            notifier.debug(
+                f"EXIF reading with exifread failed for {os.path.basename(image_path)}: {e}")
             return None
 
     @classmethod
@@ -120,7 +124,8 @@ class ExifReader:
             return None
 
         except Exception as e:
-            notifier.debug(f"EXIF reading with PIL failed for {os.path.basename(image_path)}: {e}")
+            notifier.debug(
+                f"EXIF reading with PIL failed for {os.path.basename(image_path)}: {e}")
             return None
 
     @staticmethod

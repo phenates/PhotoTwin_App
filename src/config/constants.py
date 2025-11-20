@@ -4,6 +4,8 @@
 Constants and configuration values for PhotoTwin Application
 """
 
+import logging
+
 from src.version import format_version
 
 # ═══════════════════════════════════════════════════════════
@@ -55,8 +57,6 @@ PIL_EXIF_DATE_KEYS = [
 ]
 
 
-
-
 # Temp folder configuration
 TEMP_FOLDER_BASE = '.phototwin'
 TEMP_SUBFOLDER = 'temp'
@@ -65,14 +65,13 @@ TEMP_SUBFOLDER = 'temp'
 # LOGGING CONFIGURATION
 # ═══════════════════════════════════════════════════════════
 
-import logging
 
 # Log levels (standard Python logging levels)
 LOG_LEVEL_DEBUG = logging.DEBUG      # 10 - Detailed debug information
 LOG_LEVEL_INFO = logging.INFO        # 20 - General informational messages
 LOG_LEVEL_WARNING = logging.WARNING  # 30 - Warning messages
 LOG_LEVEL_ERROR = logging.ERROR      # 40 - Error messages
-LOG_LEVEL_CRITICAL = logging.CRITICAL # 50 - Critical errors
+LOG_LEVEL_CRITICAL = logging.CRITICAL  # 50 - Critical errors
 
 # Default log level for the application
 # Change this to control overall logging verbosity:
@@ -89,14 +88,19 @@ LOG_FILE_BACKUP_COUNT = 3            # Keep 3 backup log files
 
 # UI logging configuration
 UI_LOG_ENABLED = True                # Show logs in UI text widget
-UI_LOG_MIN_LEVEL = LOG_LEVEL_INFO    # Minimum level to show in UI (INFO and above)
+# Minimum level to show in UI (INFO and above)
+UI_LOG_MIN_LEVEL = LOG_LEVEL_INFO
 
 # Dialog notifications configuration
-DIALOG_AUTO_SHOW_WARNING = False     # Auto-show dialog for warnings (can be intrusive)
-DIALOG_AUTO_SHOW_ERROR = False       # Auto-show dialog for errors (use toast instead)
-DIALOG_AUTO_SHOW_CRITICAL = True     # Auto-show dialog for critical errors (blocking)
+# Auto-show dialog for warnings (can be intrusive)
+DIALOG_AUTO_SHOW_WARNING = False
+# Auto-show dialog for errors (use toast instead)
+DIALOG_AUTO_SHOW_ERROR = False
+# Auto-show dialog for critical errors (blocking)
+DIALOG_AUTO_SHOW_CRITICAL = True
 
 # Toast notification configuration (non-blocking notifications)
 TOAST_ENABLED = True                 # Enable toast notifications for errors/warnings
 TOAST_DURATION_MS = 10000             # Toast display duration in milliseconds
-TOAST_POSITION = 'top-right'      # Position: 'top-left', 'top-right', 'bottom-left', 'bottom-right'
+# Position: 'top-left', 'top-right', 'bottom-left', 'bottom-right'
+TOAST_POSITION = 'top-right'
