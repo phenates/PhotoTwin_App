@@ -91,7 +91,7 @@ L'application suit un processus d'initialisation simplifié et centralisé :
 
 1. **main()** crée une fenêtre basique ([src/main.py:590](src/main.py#L590))
 2. **PhotoTwinApp** charge les préférences **une seule fois** et configure la fenêtre ([src/main.py:60](src/main.py#L60))
-3. **PhotoTwinApp** initialise les composants core (UIManager, ImageProcessor)
+3. **PhotoTwinApp** initialise les composants core (UIManager, ImageHashProcessor)
 4. **UIManager** construit l'interface (menubar, tabs, logs) ([src/ui/app_window_manager.py:53](src/ui/app_window_manager.py#L53))
 5. La boucle d'événements Tkinter démarre et attend les interactions utilisateur
 
@@ -109,7 +109,7 @@ flowchart TD
     LoadPref["UserPreferences.load()<br/>src/main.py:70<br/>(SINGLE LOAD)"]
     ConfigWindow["_configure_app_window()<br/>src/main.py:109<br/>(theme, size, position)"]
     InitUI["Initialize UIManager<br/>src/main.py:90"]
-    InitProcessor["Initialize ImageProcessor<br/>src/main.py:91"]
+    InitProcessor["Initialize ImageHashProcessor<br/>src/main.py:91"]
     CheckLibs["check_libraries()<br/>src/main.py:98"]
     SetupUI["ui_manager.setup_app_window_manager()<br/>src/main.py:99"]
     ConnectNotifier["Connect notifier to UI<br/>src/main.py:104"]
@@ -160,7 +160,7 @@ La recherche de similarité utilise une architecture multi-thread pour maintenir
 1. **Thread principal** : L'utilisateur clique sur "Start Finding Similarity" ([src/main.py:174](src/main.py#L174))
 2. **Validation** : Les paramètres (threshold, hash_size) sont validés
 3. **Worker thread** : Un thread séparé (ImageComparisonWorker) est créé et démarré ([src/core/image_comparison_worker.py:68](src/core/image_comparison_worker.py#L68))
-4. **Calcul parallèle** : Les hashs perceptuels sont calculés via ThreadPoolExecutor ([src/core/image_processor.py:66](src/core/image_processor.py#L66))
+4. **Calcul parallèle** : Les hashs perceptuels sont calculés via ThreadPoolExecutor ([src/core/image_hash_processor.py:66](src/core/image_hash_processor.py#L66))
 5. **Comparaisons** : Chaque image est comparée avec les suivantes, le score de similarité est calculé
 6. **Callbacks asynchrones** : Quand une paire similaire est trouvée, un callback retourne au thread principal via `app_window.after()`
 7. **Interaction utilisateur** : L'UI affiche les images et attend la décision (archive/skip)
@@ -185,14 +185,14 @@ flowchart TD
     WorkerRun["ImageComparisonWorker.run()<br/>src/core/image_comparison_worker.py:68"]
     CompareImages["_compare_images()<br/>src/core/image_comparison_worker.py:79"]
     GetPaths["Get image paths<br/>src/core/image_comparison_worker.py:82"]
-    ProcessParallel["ImageProcessor.process_images_in_parallel()<br/>src/core/image_processor.py:66"]
-    ThreadPool["Use ThreadPoolExecutor<br/>src/core/image_processor.py:88"]
-    CalcHash["Calculate image hashes<br/>src/core/image_processor.py:90"]
-    ReturnHashes["Return dict of hashes<br/>src/core/image_processor.py:95"]
+    ProcessParallel["ImageHashProcessor.parallel_process_image_hashes()<br/>src/core/image_hash_processor.py:66"]
+    ThreadPool["Use ThreadPoolExecutor<br/>src/core/image_hash_processor.py:88"]
+    CalcHash["Calculate image hashes<br/>src/core/image_hash_processor.py:90"]
+    ReturnHashes["Return dict of hashes<br/>src/core/image_hash_processor.py:95"]
     LoopImages["Loop through images<br/>src/core/image_comparison_worker.py:100"]
     FindDups["_find_duplicates_for_image()<br/>src/core/image_comparison_worker.py:151"]
     CompareOthers["Compare with other images<br/>src/core/image_comparison_worker.py:174"]
-    CalcSimilarity["ImageProcessor.calculate_similarity_score()<br/>src/core/image_comparison_worker.py:193-196"]
+    CalcSimilarity["ImageHashProcessor.determine_similarity_score()<br/>src/core/image_comparison_worker.py:193-196"]
     CheckThreshold{"Similarity >= Threshold?<br/>src/core/image_comparison_worker.py:205"}
     DuplicateCallback["Call duplicate_callback()<br/>src/core/image_comparison_worker.py:205-218"]
     Continue1["Continue comparison"]
@@ -267,14 +267,14 @@ flowchart TD
 
 **Legend - Color Coding by Layer:**
 
-| Color      | Layer         | Purpose                                             |
-| ---------- | ------------- | --------------------------------------------------- |
-| Blue       | UI Layer      | UIManager, display, and user interaction components |
-| Red        | Core Layer    | ImageProcessor, image comparison, hash calculations |
-| Orange     | Worker Thread | Background thread operations and worker class       |
-| Teal       | Callbacks     | Main thread callback handlers and UI updates        |
-| Dark Gray  | Decision      | Conditional logic and branches                      |
-| Light Gray | Start/End     | Process start and end points                        |
+| Color      | Layer         | Purpose                                                 |
+| ---------- | ------------- | ------------------------------------------------------- |
+| Blue       | UI Layer      | UIManager, display, and user interaction components     |
+| Red        | Core Layer    | ImageHashProcessor, image comparison, hash calculations |
+| Orange     | Worker Thread | Background thread operations and worker class           |
+| Teal       | Callbacks     | Main thread callback handlers and UI updates            |
+| Dark Gray  | Decision      | Conditional logic and branches                          |
+| Light Gray | Start/End     | Process start and end points                            |
 
 ## License
 

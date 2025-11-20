@@ -25,7 +25,7 @@ if sys.platform == 'win32':
     sys.stderr = codecs.getwriter('utf-8')(sys.stderr.buffer, 'strict')
 
 # Import from app
-from src.core.image_processor import ImageProcessor
+from src.core.image_hash_processor import ImageHashProcessor
 from src.config.constants import SUPPORTED_IMAGE_FORMATS
 
 
@@ -40,7 +40,7 @@ class PerformanceBenchmark:
             test_folder: Path to folder containing test images
         """
         self.test_folder = test_folder
-        self.image_processor = ImageProcessor()
+        self.image_hash_processor = ImageHashProcessor()
         self.image_paths = self._get_image_paths()
 
     def _get_image_paths(self):
@@ -76,7 +76,7 @@ class PerformanceBenchmark:
 
         start_time = time.perf_counter()
 
-        hashes = self.image_processor.process_images_in_parallel(
+        hashes = self.image_hash_processor.parallel_process_image_hashes(
             self.image_paths,
             hash_size
         )
@@ -106,7 +106,7 @@ class PerformanceBenchmark:
 
         hashes = {}
         for path in self.image_paths:
-            result = self.image_processor.calculate_image_hash(path, hash_size)
+            result = self.image_hash_processor.compute_image_hash(path, hash_size)
             hashes[result[0]] = result[1]
 
         duration = time.perf_counter() - start_time
@@ -136,7 +136,7 @@ class PerformanceBenchmark:
         hashes = {}
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             results = executor.map(
-                lambda path: self.image_processor.calculate_image_hash(path, hash_size),
+                lambda path: self.image_hash_processor.compute_image_hash(path, hash_size),
                 self.image_paths
             )
             for path, hash_val in results:
@@ -168,7 +168,7 @@ class PerformanceBenchmark:
 
         with Pool(processes=workers) as pool:
             results = pool.starmap(
-                ImageProcessor.calculate_image_hash,
+                ImageHashProcessor.compute_image_hash,
                 [(path, hash_size) for path in self.image_paths]
             )
 

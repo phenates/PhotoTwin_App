@@ -19,7 +19,7 @@ PhotoTwin_App/
 │   │
 │   ├── core/                           # Logique métier
 │   │   ├── __init__.py
-│   │   ├── image_processor.py          # ImageProcessor (hash et similarité)
+│   │   ├── image_hash_processor.py          # ImageHashProcessor (hash et similarité)
 │   │   └── image_renamer.py            # ImageRenamer (renommage par date)
 │   │
 │   ├── utils/                          # Utilitaires
@@ -56,7 +56,7 @@ PhotoTwin_App/
 
 ### 4. **Réutilisabilité**
 - Modules indépendants
-- Possibilité d'utiliser `ImageProcessor` sans UI
+- Possibilité d'utiliser `ImageHashProcessor` sans UI
 - Configuration centralisée réutilisable
 
 ## 🚀 Utilisation
@@ -90,8 +90,8 @@ python PhotoTwin_App.py
 - **RenameWindow** : Fenêtre de renommage d'images
 - Interface dédiée au renommage par date EXIF
 
-### `src/core/image_processor.py`
-- **ImageProcessor** : Traitement d'images
+### `src/core/image_hash_processor.py`
+- **ImageHashProcessor** : Traitement d'images
 - Calcul de hash perceptuel (phash)
 - Calcul de similarité
 - Traitement parallèle avec multiprocessing
@@ -126,7 +126,7 @@ python PhotoTwin_App.py
 **Après (structure modulaire):**
 ```python
 from src.config.constants import VERSION, DEFAULT_THRESHOLD
-from src.core.image_processor import ImageProcessor
+from src.core.image_hash_processor import ImageHashProcessor
 from src.core.image_renamer import ImageRenamer
 from src.utils.file_utils import FileUtils
 from src.ui.app_window_manager import UIManager
@@ -151,7 +151,7 @@ from src.ui.rename_window import RenameWindow
 python -m py_compile src/main.py
 python -m py_compile src/ui/app_window_manager.py
 python -m py_compile src/ui/rename_window.py
-python -m py_compile src/core/image_processor.py
+python -m py_compile src/core/image_hash_processor.py
 python -m py_compile src/core/image_renamer.py
 python -m py_compile src/utils/file_utils.py
 python -m py_compile src/config/constants.py

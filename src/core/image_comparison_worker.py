@@ -12,7 +12,7 @@ from queue import Queue
 from typing import Callable, Optional, List, Tuple
 
 from src.config.constants import SUPPORTED_IMAGE_FORMATS
-from src.core.image_processor import ImageProcessor
+from src.core.image_hash_processor import ImageHashProcessor
 from src.utils.app_notifier import notifier
 
 
@@ -55,7 +55,7 @@ class ImageComparisonWorker(threading.Thread):
         self.duplicate_callback = duplicate_callback
         self.completion_callback = completion_callback
 
-        self.image_processor = ImageProcessor()
+        self.image_hash_processor = ImageHashProcessor()
 
         # Thread control
         self._stop_event = threading.Event()
@@ -89,7 +89,7 @@ class ImageComparisonWorker(threading.Thread):
         if self._stop_event.is_set():
             return
 
-        hashes = self.image_processor.process_images_in_parallel(
+        hashes = self.image_hash_processor.parallel_process_image_hashes(
             image_paths,
             self.hash_size
         )
@@ -190,7 +190,7 @@ class ImageComparisonWorker(threading.Thread):
                 continue
 
             # Calculate similarity
-            similarity_score = self.image_processor.calculate_similarity_score(
+            similarity_score = self.image_hash_processor.determine_similarity_score(
                 image_hash,
                 existing_hash
             )

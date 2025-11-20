@@ -33,7 +33,7 @@ from src.config.constants import (
     ARCHIVE_FOLDER_NAME
 )
 from src.config.settings_manager import UserPreferences
-from src.core.image_processor import ImageProcessor
+from src.core.image_hash_processor import ImageHashProcessor
 from src.core.image_comparison_worker import ImageComparisonWorker
 from src.utils.file_utils import FileUtils
 from src.utils.app_notifier import notifier
@@ -100,7 +100,7 @@ class PhotoTwinApp:
 
         # INITIALIZE CORE COMPONENTS
         self.ui_manager = UIManager(self.app_window, self, self.preferences)
-        self.image_processor = ImageProcessor()
+        self.image_hash_processor = ImageHashProcessor()
         self.file_utils = FileUtils()
 
         # SETUP WORKER THREAD (placeholders)
@@ -359,7 +359,7 @@ class PhotoTwinApp:
     #     Returns:
     #         dict: Dictionary mapping image paths to their hashes
     #     """
-    #     self.image_hashes = self.image_processor.process_images_in_parallel(
+    #     self.image_hashes = self.image_hash_processor.parallel_process_image_hashes(
     #         image_paths,
     #         self.hash_size
     #     )
@@ -425,7 +425,7 @@ class PhotoTwinApp:
     #         compared_pairs.add((filename, existing_filename))
     #         existing_hash = hashes.get(existing_filename)
 
-    #         similarity_score = self.image_processor.calculate_similarity_score(
+    #         similarity_score = self.image_hash_processor.determine_similarity_score(
     #             image_hash,
     #             existing_hash
     #         )

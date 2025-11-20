@@ -6,15 +6,15 @@ Ajouter une mise en cache des hachages des images pour améliorer les performanc
 ## Étapes
 
 1. **Ajouter un dictionnaire de cache**
-   - Ajouter un dictionnaire de cache dans la classe `ImageProcessor` pour stocker les hachages des images déjà calculés.
+   - Ajouter un dictionnaire de cache dans la classe `ImageHashProcessor` pour stocker les hachages des images déjà calculés.
 
-2. **Modifier la méthode `calculate_image_hash`**
+2. **Modifier la méthode `compute_image_hash`**
    - Vérifier si le hachage de l'image est déjà dans le cache avant de le calculer.
    - Si le hachage est dans le cache, retourner le hachage mis en cache.
    - Sinon, calculer le hachage, le stocker dans le cache, puis le retourner.
 
-3. **Modifier la méthode `process_images_in_parallel`**
-   - Utiliser la méthode `calculate_image_hash` modifiée pour bénéficier de la mise en cache.
+3. **Modifier la méthode `parallel_process_image_hashes`**
+   - Utiliser la méthode `compute_image_hash` modifiée pour bénéficier de la mise en cache.
 
 4. **Tester les modifications**
    - Ajouter des tests pour vérifier que la mise en cache fonctionne correctement et que les performances sont améliorées.
@@ -24,15 +24,15 @@ Ajouter une mise en cache des hachages des images pour améliorer les performanc
 ### 1. Ajouter un dictionnaire de cache
 
 ```python
-class ImageProcessor:
+class ImageHashProcessor:
     def __init__(self):
         self.cache = {}
 ```
 
-### 2. Modifier la méthode `calculate_image_hash`
+### 2. Modifier la méthode `compute_image_hash`
 
 ```python
-def calculate_image_hash(self, image_path, hash_size):
+def compute_image_hash(self, image_path, hash_size):
     if image_path in self.cache:
         return image_path, self.cache[image_path]
 
@@ -47,14 +47,14 @@ def calculate_image_hash(self, image_path, hash_size):
     return image_path, image_hash
 ```
 
-### 3. Modifier la méthode `process_images_in_parallel`
+### 3. Modifier la méthode `parallel_process_image_hashes`
 
 ```python
-def process_images_in_parallel(self, image_paths, hash_size, max_workers=None):
+def parallel_process_image_hashes(self, image_paths, hash_size, max_workers=None):
     hashes = {}
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         results = executor.map(
-            lambda path: self.calculate_image_hash(path, hash_size),
+            lambda path: self.compute_image_hash(path, hash_size),
             image_paths
         )
         for path, hash_val in results:

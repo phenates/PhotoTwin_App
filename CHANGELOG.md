@@ -84,7 +84,7 @@
 ### Changed
 - Replace generic `except Exception` with specific exceptions in file_utils.py
 - Replace print() statements with logger calls in exif_reader.py
-- Add logging to image_processor.py with FileNotFoundError handling
+- Add logging to image_hash_processor.py with FileNotFoundError handling
 - Update pytest coverage threshold from 79% to 75% (added error handling code)
 
 ### Benefits
@@ -158,7 +158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `src/main.py` - Main entry point with PhotoTwinApp class
 - `src/ui/app_window_manager.py` - UIManager (461 lines)
 - `src/ui/rename_window.py` - RenameWindow (177 lines)
-- `src/core/image_processor.py` - ImageProcessor (79 lines)
+- `src/core/image_hash_processor.py` - ImageHashProcessor (79 lines)
 - `src/core/image_renamer.py` - ImageRenamer (141 lines)
 - `src/utils/file_utils.py` - FileUtils (31 lines)
 - `src/config/constants.py` - Centralized configuration (62 lines)
