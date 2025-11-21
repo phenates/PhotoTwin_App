@@ -104,18 +104,18 @@ PhotoTwin_App/
 
 ### 2.3 Module Responsibilities
 
-| Module | Responsibility | LOC | Complexity |
-|--------|-----------------|-----|-----------|
-| [main.py](../src/main.py) | App orchestration, process state management | 834 | High |
-| [app_window_manager.py](../src/ui/app_window_manager.py) | UI layout, event handling, user interactions | 1,428 | Very High |
-| [app_notifier.py](../src/utils/app_notifier.py) | Logging, notifications, dialogs, toasts | 469 | Medium |
-| [image_similarity_worker.py](../src/core/image_similarity_worker.py) | Background image comparison threading | 268 | Medium |
-| [metadata_viewer.py](../src/utils/metadata_viewer.py) | Metadata display UI and formatting | 421 | Medium |
-| [settings_manager.py](../src/config/settings_manager.py) | Settings persistence and validation | 169 | Low |
-| [exif_reader.py](../src/utils/exif_reader.py) | EXIF metadata extraction with fallbacks | 143 | Low |
-| [image_hash_processor.py](../src/core/image_hash_processor.py) | Perceptual hashing and similarity scoring | 111 | Low |
-| [constants.py](../src/config/constants.py) | Configuration constants | 107 | Low |
-| [image_renamer.py](../src/core/image_renamer.py) | Image renaming based on EXIF date | 107 | Low |
+| Module                                                               | Responsibility                               | LOC   | Complexity |
+| -------------------------------------------------------------------- | -------------------------------------------- | ----- | ---------- |
+| [main.py](../src/main.py)                                            | App orchestration, process state management  | 834   | High       |
+| [app_window_manager.py](../src/ui/app_window_manager.py)             | UI layout, event handling, user interactions | 1,428 | Very High  |
+| [app_notifier.py](../src/utils/app_notifier.py)                      | Logging, notifications, dialogs, toasts      | 469   | Medium     |
+| [image_similarity_worker.py](../src/core/image_similarity_worker.py) | Background image comparison threading        | 268   | Medium     |
+| [metadata_viewer.py](../src/utils/metadata_viewer.py)                | Metadata display UI and formatting           | 421   | Medium     |
+| [settings_manager.py](../src/config/settings_manager.py)             | Settings persistence and validation          | 169   | Low        |
+| [exif_reader.py](../src/utils/exif_reader.py)                        | EXIF metadata extraction with fallbacks      | 143   | Low        |
+| [image_hash_processor.py](../src/core/image_hash_processor.py)       | Perceptual hashing and similarity scoring    | 111   | Low        |
+| [constants.py](../src/config/constants.py)                           | Configuration constants                      | 107   | Low        |
+| [image_renamer.py](../src/core/image_renamer.py)                     | Image renaming based on EXIF date            | 107   | Low        |
 
 ---
 
@@ -170,13 +170,13 @@ PhotoTwin_App/
 
 ### 3.3 SOLID Principles Adherence
 
-| Principle | Status | Details |
-|-----------|--------|---------|
-| **Single Responsibility** | ✅ Good | Each class has clear purpose; Exception: UIManager (1,428 lines) |
-| **Open/Closed** | ✅ Good | Settings extensible via dataclass; Worker thread extensible via callbacks |
-| **Liskov Substitution** | ✅ Good | ImageSimilarityWorker extends threading.Thread properly |
-| **Interface Segregation** | ⚠️ Mixed | Worker has clean interface; UIManager exposes 30+ methods |
-| **Dependency Inversion** | ✅ Good | Uses dependency injection; notifier singleton properly injected |
+| Principle                 | Status  | Details                                                                   |
+| ------------------------- | ------- | ------------------------------------------------------------------------- |
+| **Single Responsibility** | ✅ Good  | Each class has clear purpose; Exception: UIManager (1,428 lines)          |
+| **Open/Closed**           | ✅ Good  | Settings extensible via dataclass; Worker thread extensible via callbacks |
+| **Liskov Substitution**   | ✅ Good  | ImageSimilarityWorker extends threading.Thread properly                   |
+| **Interface Segregation** | ⚠️ Mixed | Worker has clean interface; UIManager exposes 30+ methods                 |
+| **Dependency Inversion**  | ✅ Good  | Uses dependency injection; notifier singleton properly injected           |
 
 ### 3.4 Code Duplication
 
@@ -354,13 +354,13 @@ class SettingsManager:
 
 ### 5.1 Dependencies
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| Pillow | ≥10.0.0 | Image processing |
-| imagehash | ≥4.3.1 | Perceptual hashing (phash) |
-| ttkbootstrap | ≥1.10.1 | Modern Tkinter theming |
-| exifread | ≥3.0.0 | EXIF metadata extraction |
-| markdown | ≥3.5.1 | Markdown to HTML conversion |
+| Package      | Version | Purpose                     |
+| ------------ | ------- | --------------------------- |
+| Pillow       | ≥10.0.0 | Image processing            |
+| imagehash    | ≥4.3.1  | Perceptual hashing (phash)  |
+| ttkbootstrap | ≥1.10.1 | Modern Tkinter theming      |
+| exifread     | ≥3.0.0  | EXIF metadata extraction    |
+| markdown     | ≥3.5.1  | Markdown to HTML conversion |
 
 ### 5.2 Image Processing Techniques
 
@@ -830,18 +830,18 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
 
 ### 10.1 Class Inventory
 
-| Class | File | LOC | Methods | Purpose |
-|-------|------|-----|---------|---------|
-| PhotoTwinApp | [main.py](../src/main.py) | 834 | 15 | Main application controller |
-| UIManager | [app_window_manager.py](../src/ui/app_window_manager.py) | 1,428 | 30+ | UI management |
-| ImageHashProcessor | [image_hash_processor.py](../src/core/image_hash_processor.py) | 111 | 3 | Image hashing |
-| ImageSimilarityWorker | [image_similarity_worker.py](../src/core/image_similarity_worker.py) | 268 | 9 | Background worker thread |
-| ImageRenamer | [image_renamer.py](../src/core/image_renamer.py) | 107 | 3 | Image renaming |
-| SettingsManager | [settings_manager.py](../src/config/settings_manager.py) | 169 | 5 | Settings persistence |
-| AppNotifier | [app_notifier.py](../src/utils/app_notifier.py) | 469 | 17 | Logging & notifications |
-| ExifReader | [exif_reader.py](../src/utils/exif_reader.py) | 143 | 5 | EXIF metadata |
-| MetadataViewer | [metadata_viewer.py](../src/utils/metadata_viewer.py) | 421 | 13 | Metadata display |
-| FileUtils | [file_utils.py](../src/utils/file_utils.py) | 54 | 1 | File operations |
+| Class                 | File                                                                 | LOC   | Methods | Purpose                     |
+| --------------------- | -------------------------------------------------------------------- | ----- | ------- | --------------------------- |
+| PhotoTwinApp          | [main.py](../src/main.py)                                            | 834   | 15      | Main application controller |
+| UIManager             | [app_window_manager.py](../src/ui/app_window_manager.py)             | 1,428 | 30+     | UI management               |
+| ImageHashProcessor    | [image_hash_processor.py](../src/core/image_hash_processor.py)       | 111   | 3       | Image hashing               |
+| ImageSimilarityWorker | [image_similarity_worker.py](../src/core/image_similarity_worker.py) | 268   | 9       | Background worker thread    |
+| ImageRenamer          | [image_renamer.py](../src/core/image_renamer.py)                     | 107   | 3       | Image renaming              |
+| SettingsManager       | [settings_manager.py](../src/config/settings_manager.py)             | 169   | 5       | Settings persistence        |
+| AppNotifier           | [app_notifier.py](../src/utils/app_notifier.py)                      | 469   | 17      | Logging & notifications     |
+| ExifReader            | [exif_reader.py](../src/utils/exif_reader.py)                        | 143   | 5       | EXIF metadata               |
+| MetadataViewer        | [metadata_viewer.py](../src/utils/metadata_viewer.py)                | 421   | 13      | Metadata display            |
+| FileUtils             | [file_utils.py](../src/utils/file_utils.py)                          | 54    | 1       | File operations             |
 
 ### 10.2 Public API Surface
 
@@ -873,11 +873,11 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
 
 ### Priority 1: Critical Bugs (Do First)
 
-- [ ] **Fix threading Event pause bug** ([image_similarity_worker.py:139](../src/core/image_similarity_worker.py#L139))
+- [x] **Fix threading Event pause bug** ([image_similarity_worker.py:139](../src/core/image_similarity_worker.py#L139))
   - Impact: High | Effort: 15 min
   - Create event once, reuse in loop
 
-- [ ] **Add null check in `_on_comparison_complete()`**
+- [x] **Add null check in `_on_comparison_complete()`** ([main.py:606-615](../src/main.py#L606-L615))
   - Impact: High | Effort: 10 min
   - Guard against `comparison_worker` being None
 
@@ -1018,12 +1018,12 @@ main.py (PhotoTwinApp)
 
 ## 15. Estimated Effort for Major Improvements
 
-| Category | Effort | Impact |
-|----------|--------|--------|
-| Critical bugs | 1 hour | High |
-| Code quality | 15-20 hours | High |
-| Performance | 10 hours | Medium |
-| Full refactoring | 30-40 hours | High |
+| Category         | Effort      | Impact |
+| ---------------- | ----------- | ------ |
+| Critical bugs    | 1 hour      | High   |
+| Code quality     | 15-20 hours | High   |
+| Performance      | 10 hours    | Medium |
+| Full refactoring | 30-40 hours | High   |
 
 ---
 

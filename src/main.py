@@ -603,8 +603,19 @@ class PhotoTwinApp:
             self.is_processing = False
             notifier.debug("_on_comparison_complete: complete_ui called")
 
+            # Guard clause: verify worker exists
+            if not self.comparison_worker:
+                notifier.error(
+                    "Comparison completed but worker is None",
+                    show_dialog=True
+                )
+                self.ui_manager.start_button.config(state='normal')
+                if hasattr(self.ui_manager, 'stop_button'):
+                    self.ui_manager.stop_button.config(state='disabled')
+                return
+
             # Check for errors
-            if self.comparison_worker and self.comparison_worker.error:
+            if self.comparison_worker.error:
                 notifier.error(
                     f"An error occurred during analysis: {self.comparison_worker.error}",
                     show_dialog=True

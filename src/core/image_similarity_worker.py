@@ -135,8 +135,9 @@ class ImageSimilarityWorker(threading.Thread):
                 return
 
             # Check if paused
+            pause_event = threading.Event()
             while self._paused_event.is_set() and not self._stop_event.is_set():
-                threading.Event().wait(0.1)
+                pause_event.wait(0.1)
 
             if not filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
                 continue
