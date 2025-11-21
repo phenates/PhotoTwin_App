@@ -27,12 +27,9 @@ from tkinter import PhotoImage
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 
-from src.config.constants import (APP_NAME, ARCHIVE_FOLDER_NAME,
-                                  REQUIRED_LIBRARIES, SUPPORTED_IMAGE_FORMATS,
-                                  VERSION)
+from src.config.constants import APP_NAME, REQUIRED_LIBRARIES, VERSION
 from src.config.settings_manager import SettingsManager
-from src.core.image_hash_processor import ImageHashProcessor
-from src.core.image_similarity_worker import ImageSimilarityWorker
+from src.core.similarity_process_controller import SimilarityProcessController
 from src.ui.app_window_manager import UIManager
 from src.utils.app_notifier import notifier
 from src.utils.file_utils import FileUtils
@@ -48,10 +45,9 @@ class PhotoTwinApp:
         hash_size (int): The size for resizing images before hashing.
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
-        image_hashes (dict): A dictionary to store image hashes.
-        similarity_analysis_worker (ImageSimilarityWorker): Background worker thread for Phase 1
-            analysis.
-        is_processing (bool): Flag to track if analysis is currently running.
+        similarity_controller (SimilarityProcessController): Controller for similarity workflow.
+        ui_manager (UIManager): UI manager for layout and interactions.
+        file_utils (FileUtils): Utility for file operations.
     """
 
     def __init__(self, app_window):
@@ -88,9 +84,6 @@ class PhotoTwinApp:
         # From constants
         self.required_libraries = REQUIRED_LIBRARIES
 
-        # Runtime state
-        self.image_hashes = {}
-
         # CONFIGURE WINDOW (title, theme, size, position, icon)
         self._configure_app_window()
 
@@ -99,16 +92,10 @@ class PhotoTwinApp:
 
         # INITIALIZE CORE COMPONENTS
         self.ui_manager = UIManager(self.app_window, self, self.settings)
-        self.image_hash_processor = ImageHashProcessor()
         self.file_utils = FileUtils()
 
-        # SETUP WORKER THREAD (placeholders)
-        self.similarity_analysis_worker = None
-        self.is_processing = False
-
-        # PROCESS STATE TRACKING
-        # Possible states: 'idle', 'comparing', 'review', 'stopping'
-        self.process_state = 'idle'
+        # INITIALIZE SIMILARITY CONTROLLER (after UI manager)
+        self.similarity_controller = None  # Will be initialized when needed
 
         # BUILD USER INTERFACE
         self.ui_manager.setup_app_window_manager()
@@ -194,11 +181,13 @@ class PhotoTwinApp:
         try:
             notifier.info("Cleaning up resources...")
 
-            # Stop worker thread if running
-            if self.similarity_analysis_worker and self.similarity_analysis_worker.is_alive():
-                notifier.info("Stopping comparison worker...")
-                self.similarity_analysis_worker.stop()
-                self.similarity_analysis_worker.join(timeout=2.0)
+            # Stop similarity controller if running
+            if self.similarity_controller and self.similarity_controller.analysis_worker:
+                if self.similarity_controller.analysis_worker.is_alive():
+                    notifier.info("Stopping similarity worker...")
+                    self.similarity_controller.analysis_worker.stop()
+                    self.similarity_controller.analysis_worker.join(
+                        timeout=2.0)
 
             # Save user preferences
             try:
@@ -233,7 +222,6 @@ class PhotoTwinApp:
             except Exception as e:
                 notifier.error("Error saving preferences", exception=e)
 
-            self.image_hashes.clear()
         except Exception as e:
             notifier.error("Error during cleanup", exception=e)
         finally:
@@ -268,68 +256,25 @@ class PhotoTwinApp:
         """
         Initiates the similarity search process using a background thread.
 
-        This method starts the similarity search process by validating inputs,
-        configuring the UI, and starting a background worker thread to perform
-        the similarity search without blocking the main UI.
+        This method delegates to the SimilarityProcessController to handle
+        the entire similarity workflow (Phase 1: Analysis → Phase 2: Review).
         """
-        # Prevent starting if already processing
-        if self.is_processing:
-            notifier.warning("Image comparison is already in progress.",
-                             show_dialog=True
-                             )
+        # Validate inputs
+        if not self._check_user_inputs():
             return
 
-        try:
-            # Validate inputs
-            if not self._check_user_inputs():
-                return
-
-            notifier.info("Starting similarity process...")
-            self.ui_manager.update_progress_status(
-                "Starting similarity process...")
-            self.image_hashes = {}
-            self.is_processing = True
-            self.process_state = 'comparing'  # Set state to comparing
-
-            # Disable start button, enable stop button
-            self.ui_manager.start_button.config(state='disabled')
-            if hasattr(self.ui_manager, 'stop_button'):
-                self.ui_manager.stop_button.config(state='normal')
-
-            # Start worker thread
-            self.launch_similarity_analysis_worker()
-
-        except Exception as e:
-            self.is_processing = False
-            self.process_state = 'idle'  # Reset state on error
-            self.ui_manager.start_button.config(state='normal')
-            if hasattr(self.ui_manager, 'stop_button'):
-                self.ui_manager.stop_button.config(state='disabled')
-            notifier.error("An error occurred while starting the finding process",
-                           exception=e
-                           )
-
-    def launch_similarity_analysis_worker(self):
-        """
-        Launches a background worker thread to analyze and process duplicate images.
-
-        This method creates and starts an ImageSimilarityWorker thread to perform
-        the image similarity analysis in the background, ensuring the UI remains responsive.
-        """
-        # Create worker with callbacks (Phase 1: Non-blocking analysis)
-        self.similarity_analysis_worker = ImageSimilarityWorker(
+        # Initialize controller with current settings
+        self.similarity_controller = SimilarityProcessController(
+            app_window=self.app_window,
+            ui_manager=self.ui_manager,
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
-            progress_callback=self._handle_progress_update,
-            similar_pair_callback=None,  # No blocking callback in Phase 1
-            completion_callback=self._on_similarity_analysis_complete
+            file_utils=self.file_utils
         )
 
-        # Start the worker thread
-        self.similarity_analysis_worker.start()
-        self.is_processing = True
-        notifier.debug("Background analysis worker started (Phase 1)")
+        # Start the similarity process
+        self.similarity_controller.start()
 
     def _check_user_inputs(self):
         """
@@ -349,325 +294,17 @@ class PhotoTwinApp:
             )
             return False
 
-    def _retrieve_image_file_paths(self):
-        """
-        Retrieves all image file paths from the selected folder.
-
-        Returns:
-            list: List of image paths, or None if an error occurred
-        """
-        try:
-            return [
-                os.path.join(self.image_folder, f)
-                for f in os.listdir(self.image_folder)
-                if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
-            ]
-        except Exception as e:
-            notifier.error(
-                "Error: Failed to retrieve image paths", exception=e)
-            return None
-
-    def _move_image_to_archive(self, file_path):
-        """
-        Archives an image by moving it to the archive folder.
-
-        Args:
-            file_path (str): Path to the image to archive
-        """
-        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
-        os.makedirs(archive_folder, exist_ok=True)
-
-        try:
-            archive_path = os.path.join(
-                archive_folder,
-                os.path.basename(file_path)
-            )
-            notifier.success(
-                f"Moving similar image to {ARCHIVE_FOLDER_NAME}: "
-                f"{os.path.basename(file_path)}"
-            )
-            self.file_utils.move_file(file_path, archive_path)
-        except Exception as e:
-            notifier.info(
-                f"Error moving file {os.path.basename(file_path)} "
-                f"to {ARCHIVE_FOLDER_NAME}: {e}"
-            )
-
-    def _refresh_progress_display(self, current, total):
-        """
-        Updates the progress bar and status label.
-
-        Args:
-            current (int): Current progress count
-            total (int): Total number of images
-        """
-        notifier.debug("_refresh_progress_display")
-        percentage = (current / total) * 100
-        self.ui_manager.update_progress(
-            f"Processing image {current}/{total}",
-            percentage
-        )
-        self.app_window.update_idletasks()
-
-    def _handle_progress_update(self, current: int, total: int):
-        """
-        Callback for progress updates from worker thread.
-
-        This method is called from the worker thread and uses app_window.after
-        to safely update the UI from the main thread.
-
-        Args:
-            current: Current progress count
-            total: Total number of images
-        """
-        notifier.debug("_handle_progress_update")
-
-        def update_ui():
-            self._refresh_progress_display(current, total)
-
-        # Schedule UI update on main thread
-        self.app_window.after(0, update_ui)
-
-    def _on_similarity_analysis_complete(self):
-        """
-        Callback when the comparison worker completes.
-
-        This method is called from the worker thread and uses app_window.after
-        to safely update the UI from the main thread.
-        """
-        def complete_ui():
-            self.is_processing = False
-            notifier.debug(
-                "_on_similarity_analysis_complete: complete_ui called")
-
-            # Guard clause: verify worker exists
-            if not self.similarity_analysis_worker:
-                notifier.error(
-                    "Comparison completed but worker is None",
-                    show_dialog=True
-                )
-                self.ui_manager.start_button.config(state='normal')
-                if hasattr(self.ui_manager, 'stop_button'):
-                    self.ui_manager.stop_button.config(state='disabled')
-                return
-
-            # Check for errors
-            if self.similarity_analysis_worker.error:
-                notifier.error(
-                    f"An error occurred during analysis: {self.similarity_analysis_worker.error}",
-                    show_dialog=True
-                )
-                self.ui_manager.start_button.config(state='normal')
-                if hasattr(self.ui_manager, 'stop_button'):
-                    self.ui_manager.stop_button.config(state='disabled')
-                return
-
-            # Get similar pairs found
-            similar_pairs = self.similarity_analysis_worker.similar_pairs_found
-            similar_pairs_count = len(similar_pairs)
-            notifier.debug(f"Similar pairs found: {similar_pairs_count}")
-
-            if similar_pairs_count == 0:
-                notifier.success("No duplicates found")
-                self.ui_manager.update_progress_status(
-                    "Search completed - No duplicates found"
-                )
-                # Conclude the similarity process (Phase 1 only, no review needed)
-                self._conclude_similarity_process()
-                return
-
-            # Show success notification with toast
-            notifier.debug(
-                f"About to show toast notification for {similar_pairs_count} duplicates")
-            notifier.success(
-                f"Analysis complete: {similar_pairs_count} duplicate(s) found",
-                show_toast=True
-            )
-
-            # Start Phase 2: Interactive review
-            notifier.debug("Starting Phase 2: Interactive review")
-            self._launch_similarity_review(similar_pairs)
-            notifier.debug("Phase 2 started")
-
-        # Schedule UI update on main thread
-        self.app_window.after(0, complete_ui)
-
-    def _launch_similarity_review(self, similar_pairs):
-        """
-        Begins the interactive review of similar image pairs.
-
-        This method starts the interactive review process, allowing users to review
-        and handle similar image pairs interactively.
-
-        Args:
-            similar_pairs: List of (img1, img2, similarity) tuples
-        """
-        notifier.debug(
-            f"_launch_similarity_review called with {len(similar_pairs)} similar pairs")
-
-        # Update status
-        self.ui_manager.update_progress(
-            f"Interactive review: {len(similar_pairs)} duplicate(s) to process",
-            0.0
-        )
-        notifier.debug("Status updated")
-
-        # Store review state
-        self.process_state = 'review'  # Set state to review
-        self._review_index = 0
-        self._review_similar_pairs = similar_pairs
-        self._review_stopped = False
-        notifier.debug("Review state initialized")
-
-        # Show first duplicate
-        notifier.debug("About to show first duplicate")
-        self._display_next_similar_pair()
-        notifier.debug("_display_next_similar_pair called")
-
-    def _display_next_similar_pair(self):
-        """
-        Displays the next similar image pair in review mode (Phase 2: Review).
-
-        This method shows the next similar image pair for the user to review
-        and handle interactively.
-        """
-        # Check if review was stopped
-        if self._review_stopped:
-            self._handle_review_stopped()
-            return
-
-        if self._review_index >= len(self._review_similar_pairs):
-            # Review complete
-            self._on_similarity_review_complete()
-            return
-
-        # Get current similar pair
-        img1, img2, similarity = self._review_similar_pairs[self._review_index]
-        current = self._review_index + 1
-        total = len(self._review_similar_pairs)
-
-        # Update progress
-        percentage = (current / total) * 100
-        self.ui_manager.update_progress(
-            f"Reviewing duplicate {current}/{total}",
-            percentage
-        )
-
-        # Show images and get user choice
-        choice = self.ui_manager.show_images(img1, img2, similarity)
-
-        # Handle user choice
-        if choice is None:
-            # Skip - continue to next
-            self._review_index += 1
-            self.app_window.after(100, self._display_next_similar_pair)
-        else:
-            # Archive selected image
-            self._move_image_to_archive(choice)
-            self._review_index += 1
-            self.app_window.after(100, self._display_next_similar_pair)
-
-    def _on_similarity_review_complete(self):
-        """
-        Completes the review process (Phase 2).
-
-        This method finalizes the review process, cleans up review state,
-        and concludes the entire similarity workflow.
-        """
-        notifier.success("Review complete - All duplicates processed")
-        self.ui_manager.update_progress(
-            "Review complete - All duplicates have been processed",
-            100.0
-        )
-
-        # Clean up review state
-        if hasattr(self, '_review_similar_pairs'):
-            delattr(self, '_review_similar_pairs')
-        if hasattr(self, '_review_index'):
-            delattr(self, '_review_index')
-        if hasattr(self, '_review_stopped'):
-            delattr(self, '_review_stopped')
-
-        # Conclude the entire similarity process (Phase 1 + Phase 2 complete)
-        self._conclude_similarity_process()
-
-    def _handle_review_stopped(self):
-        """
-        Handles the review process being stopped by the user.
-
-        This method updates the UI and performs necessary cleanup when the review
-        process is stopped by the user.
-        """
-        remaining = len(self._review_similar_pairs) - self._review_index
-        notifier.info(
-            f"Review stopped - {remaining} duplicate(s) not processed")
-        self.ui_manager.update_progress_status(
-            f"Review stopped - {remaining} duplicate(s) remaining"
-        )
-
-        # Clean up review state
-        delattr(self, '_review_stopped')
-        delattr(self, '_review_similar_pairs')
-        delattr(self, '_review_index')
-
-        # Conclude the similarity process (stopped early)
-        self._conclude_similarity_process()
-
     def stop_similarity_process(self):
         """
         Stops the background comparison process or review.
 
-        This method stops the background worker thread if it is running or stops
-        the review process if it is in progress.
+        This method delegates to the SimilarityProcessController to stop
+        the current similarity workflow.
         """
-        # Check process state
-        if self.process_state == 'review':
-            # Stop review process
-            self._review_stopped = True
-            notifier.info("Stopping review...")
-
-            # Force stop the review by triggering choice_var
-            self.ui_manager.force_stop_review()
-            return
-
-        elif self.process_state == 'comparing':
-            # Stop worker thread if running
-            if self.similarity_analysis_worker and self.similarity_analysis_worker.is_alive():
-                notifier.info("Stopping comparison worker...")
-                self.similarity_analysis_worker.stop()
-                self.ui_manager.update_progress_status(
-                    "Stopping comparison...")
-                self.process_state = 'stopping'
-            return
-
-        # Nothing is running
-        notifier.debug(
-            f"No active process to stop (state: {self.process_state})")
-
-    def _conclude_similarity_process(self):
-        """
-        Concludes the entire similarity search process.
-
-        This method finalizes the similarity process (Phase 1 only or Phase 1 + 2)
-        and updates the UI to reflect completion. This is the central exit point
-        for the similarity workflow.
-
-        Future enhancement: Could show a summary page with statistics:
-        - Total images analyzed
-        - Similar pairs found
-        - Images archived
-        - Processing time
-        """
-        notifier.success("Similarity search completed")
-        self.ui_manager.update_progress_status("Similarity search completed.")
-
-        # Reset process state
-        self.process_state = 'idle'
-
-        # Re-enable UI buttons
-        self.ui_manager.start_button.config(state='normal')
-        if hasattr(self.ui_manager, 'stop_button'):
-            self.ui_manager.stop_button.config(state='disabled')
+        if self.similarity_controller:
+            self.similarity_controller.stop()
+        else:
+            notifier.debug("No active similarity process to stop")
 
 
 def main():
