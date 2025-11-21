@@ -33,9 +33,9 @@
   - `show_images_ui`: 1 appel
   - `_on_similarity_analysis_complete`: 1 appel
   - `complete_ui`: 1 appel
-  - `_start_interactive_review`: 1 appel
+  - `_launch_similarity_review`: 1 appel
   - `_display_next_duplicate`: 1 appel
-  - `_complete_review_process`: 1 appel
+  - `_on_similarity_review_complete`: 1 appel
   - `_handle_review_stopped`: 1 appel
   - `stop_similarity_process`: 1 appel
   - `_conclude_similarity_process`: 1 appel

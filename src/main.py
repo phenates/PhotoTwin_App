@@ -486,13 +486,13 @@ class PhotoTwinApp:
 
             # Start Phase 2: Interactive review
             notifier.debug("Starting Phase 2: Interactive review")
-            self._start_interactive_review(similar_pairs)
+            self._launch_similarity_review(similar_pairs)
             notifier.debug("Phase 2 started")
 
         # Schedule UI update on main thread
         self.app_window.after(0, complete_ui)
 
-    def _start_interactive_review(self, similar_pairs):
+    def _launch_similarity_review(self, similar_pairs):
         """
         Begins the interactive review of similar image pairs.
 
@@ -503,7 +503,7 @@ class PhotoTwinApp:
             similar_pairs: List of (img1, img2, similarity) tuples
         """
         notifier.debug(
-            f"_start_interactive_review called with {len(similar_pairs)} similar pairs")
+            f"_launch_similarity_review called with {len(similar_pairs)} similar pairs")
 
         # Update status
         self.ui_manager.update_progress(
@@ -538,7 +538,7 @@ class PhotoTwinApp:
 
         if self._review_index >= len(self._review_similar_pairs):
             # Review complete
-            self._complete_review_process()
+            self._on_similarity_review_complete()
             return
 
         # Get current similar pair
@@ -567,7 +567,7 @@ class PhotoTwinApp:
             self._review_index += 1
             self.app_window.after(100, self._display_next_similar_pair)
 
-    def _complete_review_process(self):
+    def _on_similarity_review_complete(self):
         """
         Completes the review process (Phase 2).
 
