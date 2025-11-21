@@ -21,8 +21,8 @@
   - `_configure_app_window`: 1 appel
   - `on_app_window_closing`: 1 appel
   - `verify_required_libraries`: 1 appel
-  - `initiate_similarity_search`: 1 appel
-  - `launch_similarity_worker_analysis`: 1 appel
+  - `start_similarity_process`: 1 appel
+  - `launch_similarity_analysis_worker`: 1 appel
   - `_check_user_inputs`: 1 appel
   - `_retrieve_image_file_paths`: 1 appel
   - `_move_image_to_archive`: 1 appel
@@ -31,7 +31,7 @@
   - `update_ui`: 1 appel
   - `_on_duplicate_found`: 1 appel
   - `show_images_ui`: 1 appel
-  - `_on_comparison_complete`: 1 appel
+  - `_on_similarity_analysis_complete`: 1 appel
   - `complete_ui`: 1 appel
   - `_start_interactive_review`: 1 appel
   - `_display_next_duplicate`: 1 appel

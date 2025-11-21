@@ -51,8 +51,8 @@ class PhotoTwinApp:
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
         image_hashes (dict): A dictionary to store image hashes.
-        comparison_worker (ImageSimilarityWorker): Background worker thread for non-blocking comparison.
-        is_processing (bool): Flag to track if comparison is currently running.
+        similarity_analysis_worker (ImageSimilarityWorker): Background worker thread for Phase 1 analysis.
+        is_processing (bool): Flag to track if analysis is currently running.
     """
 
     def __init__(self, app_window):
@@ -73,13 +73,13 @@ class PhotoTwinApp:
         Args:
             app_window (Tk): The main window of the application.
         """
-        
+
         # WINDOW REFERENCE
         self.app_window = app_window
 
         # LOAD USER PREFERENCES (single loading point)
         self.settings = SettingsManager.load()
-        
+
         # INITIALIZE APPLICATION STATE
         # From preferences
         self.threshold = self.settings.threshold
@@ -104,7 +104,7 @@ class PhotoTwinApp:
         self.file_utils = FileUtils()
 
         # SETUP WORKER THREAD (placeholders)
-        self.comparison_worker = None
+        self.similarity_analysis_worker = None
         self.is_processing = False
 
         # PROCESS STATE TRACKING
@@ -119,7 +119,8 @@ class PhotoTwinApp:
         notifier.set_ui_widget(self.ui_manager.log_text, self.app_window)
 
         # Register cleanup handler for window close event
-        self.app_window.protocol("WM_DELETE_WINDOW", self.on_app_window_closing)
+        self.app_window.protocol(
+            "WM_DELETE_WINDOW", self.on_app_window_closing)
 
         notifier.success("message", False, True)
 
@@ -138,7 +139,8 @@ class PhotoTwinApp:
             self.app_window.style.theme_use(self.settings.theme)
             notifier.debug(f"Applied theme: {self.settings.theme}")
         except Exception as e:
-            notifier.warning(f"Failed to apply theme '{self.settings.theme}', using default. {e}", True)
+            notifier.warning(
+                f"Failed to apply theme '{self.settings.theme}', using default. {e}", True)
 
         # Set window size
         if self.settings.window_size:
@@ -155,7 +157,8 @@ class PhotoTwinApp:
             notifier.debug(f"Setting window geometry: {geometry_str}")
         else:
             geometry_str = f"{width}x{height}"
-            notifier.debug(f"Setting window size (centered by system): {geometry_str}")
+            notifier.debug(
+                f"Setting window size (centered by system): {geometry_str}")
 
         self.app_window.geometry(geometry_str)
 
@@ -168,7 +171,8 @@ class PhotoTwinApp:
             # For Windows .exe package, use icon embedded by PyInstaller
             if getattr(sys, 'frozen', False):
                 self.app_window.iconbitmap(sys.executable)
-                notifier.debug("Loaded window icon from PyInstaller executable")
+                notifier.debug(
+                    "Loaded window icon from PyInstaller executable")
             else:
                 # Development mode: load icon from assets
                 icon_path = "assets/icons/icon-32.png"
@@ -192,34 +196,41 @@ class PhotoTwinApp:
             notifier.info("Cleaning up resources...")
 
             # Stop worker thread if running
-            if self.comparison_worker and self.comparison_worker.is_alive():
+            if self.similarity_analysis_worker and self.similarity_analysis_worker.is_alive():
                 notifier.info("Stopping comparison worker...")
-                self.comparison_worker.stop()
-                self.comparison_worker.join(timeout=2.0)
+                self.similarity_analysis_worker.stop()
+                self.similarity_analysis_worker.join(timeout=2.0)
 
             # Save user preferences
             try:
                 # Update preferences with current values
                 self.settings.last_folder = self.image_folder if self.image_folder else ""
-                notifier.debug(f"Settings, saving last_folder: {self.settings.last_folder}")
-                self.settings.threshold = float(self.ui_manager.threshold_entry.get())
-                self.settings.hash_size = int(self.ui_manager.hash_size_entry.get())
-                notifier.debug(f"Settings, saving similarity parameters: threshold={self.settings.threshold}, hash_size={self.settings.hash_size}")
+                notifier.debug(
+                    f"Settings, saving last_folder: {self.settings.last_folder}")
+                self.settings.threshold = float(
+                    self.ui_manager.threshold_entry.get())
+                self.settings.hash_size = int(
+                    self.ui_manager.hash_size_entry.get())
+                notifier.debug(
+                    f"Settings, saving similarity parameters: threshold={self.settings.threshold}, hash_size={self.settings.hash_size}")
 
                 # Save window size and position
-                self.settings.window_size = (self.app_window.winfo_width(), self.app_window.winfo_height())
-                self.settings.window_position = (self.app_window.winfo_x(), self.app_window.winfo_y())
-                notifier.debug(f"Settings, saving window geometry: size={self.settings.window_size}, position={self.settings.window_position}")
+                self.settings.window_size = (
+                    self.app_window.winfo_width(), self.app_window.winfo_height())
+                self.settings.window_position = (
+                    self.app_window.winfo_x(), self.app_window.winfo_y())
+                notifier.debug(
+                    f"Settings, saving window geometry: size={self.settings.window_size}, position={self.settings.window_position}")
 
                 # Save current theme
                 self.settings.theme = self.ui_manager.current_theme
-                notifier.debug(f"Settings, saving app theme: {self.settings.theme}")
-                
+                notifier.debug(
+                    f"Settings, saving app theme: {self.settings.theme}")
 
                 # Validate and save
                 self.settings.validate()
                 self.settings.save()
-                
+
             except Exception as e:
                 notifier.error("Error saving preferences", exception=e)
 
@@ -254,7 +265,7 @@ class PhotoTwinApp:
             )
             sys.exit(1)
 
-    def initiate_similarity_search(self):
+    def start_similarity_process(self):
         """
         Initiates the similarity search process using a background thread.
 
@@ -265,8 +276,8 @@ class PhotoTwinApp:
         # Prevent starting if already processing
         if self.is_processing:
             notifier.warning("Image comparison is already in progress.",
-                show_dialog=True
-            )
+                             show_dialog=True
+                             )
             return
 
         try:
@@ -275,7 +286,8 @@ class PhotoTwinApp:
                 return
 
             notifier.info("Starting similarity process...")
-            self.ui_manager.update_progress_status("Starting similarity process...")
+            self.ui_manager.update_progress_status(
+                "Starting similarity process...")
             self.image_hashes = {}
             self.is_processing = True
             self.process_state = 'comparing'  # Set state to comparing
@@ -286,7 +298,7 @@ class PhotoTwinApp:
                 self.ui_manager.stop_button.config(state='normal')
 
             # Start worker thread
-            self.launch_similarity_worker_analysis()
+            self.launch_similarity_analysis_worker()
 
         except Exception as e:
             self.is_processing = False
@@ -295,10 +307,10 @@ class PhotoTwinApp:
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='disabled')
             notifier.error("An error occurred while starting the finding process",
-                exception=e
-            )
+                           exception=e
+                           )
 
-    def launch_similarity_worker_analysis(self):
+    def launch_similarity_analysis_worker(self):
         """
         Launches a background worker thread to analyze and process duplicate images.
 
@@ -306,17 +318,17 @@ class PhotoTwinApp:
         the image similarity analysis in the background, ensuring the UI remains responsive.
         """
         # Create worker with callbacks (Phase 1: Non-blocking analysis)
-        self.comparison_worker = ImageSimilarityWorker(
+        self.similarity_analysis_worker = ImageSimilarityWorker(
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
             progress_callback=self._handle_progress_update,
-            duplicate_callback=None,  # No blocking callback in Phase 1
-            completion_callback=self._on_comparison_complete
+            similar_pair_callback=None,  # No blocking callback in Phase 1
+            completion_callback=self._on_similarity_analysis_complete
         )
 
         # Start the worker thread
-        self.comparison_worker.start()
+        self.similarity_analysis_worker.start()
         self.is_processing = True
         notifier.debug("Background analysis worker started (Phase 1)")
 
@@ -352,7 +364,8 @@ class PhotoTwinApp:
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            notifier.error("Error: Failed to retrieve image paths", exception=e)
+            notifier.error(
+                "Error: Failed to retrieve image paths", exception=e)
             return None
 
     # def _initialize_progress(self, total_images):
@@ -537,6 +550,7 @@ class PhotoTwinApp:
             total: Total number of images
         """
         notifier.debug("_handle_progress_update")
+
         def update_ui():
             self._refresh_progress_display(current, total)
 
@@ -585,14 +599,14 @@ class PhotoTwinApp:
         start_time = time.time()
         while result[0] is None and (time.time() - start_time) < timeout:
             # Check if worker was stopped
-            if self.comparison_worker and self.comparison_worker.is_stopped():
+            if self.similarity_analysis_worker and self.similarity_analysis_worker.is_stopped():
                 notifier.warning("Worker stopped during duplicate handling")
                 return False  # Stop processing
             time.sleep(0.1)
 
         return result[0] if result[0] is not None else False
 
-    def _on_comparison_complete(self):
+    def _on_similarity_analysis_complete(self):
         """
         Callback when the comparison worker completes.
 
@@ -601,10 +615,11 @@ class PhotoTwinApp:
         """
         def complete_ui():
             self.is_processing = False
-            notifier.debug("_on_comparison_complete: complete_ui called")
+            notifier.debug(
+                "_on_similarity_analysis_complete: complete_ui called")
 
             # Guard clause: verify worker exists
-            if not self.comparison_worker:
+            if not self.similarity_analysis_worker:
                 notifier.error(
                     "Comparison completed but worker is None",
                     show_dialog=True
@@ -615,9 +630,9 @@ class PhotoTwinApp:
                 return
 
             # Check for errors
-            if self.comparison_worker.error:
+            if self.similarity_analysis_worker.error:
                 notifier.error(
-                    f"An error occurred during analysis: {self.comparison_worker.error}",
+                    f"An error occurred during analysis: {self.similarity_analysis_worker.error}",
                     show_dialog=True
                 )
                 self.ui_manager.start_button.config(state='normal')
@@ -625,12 +640,12 @@ class PhotoTwinApp:
                     self.ui_manager.stop_button.config(state='disabled')
                 return
 
-            # Get duplicates found
-            duplicates = self.comparison_worker.duplicates_found
-            count = len(duplicates)
-            notifier.debug(f"Duplicates found: {count}")
+            # Get similar pairs found
+            similar_pairs = self.similarity_analysis_worker.similar_pairs_found
+            similar_pairs_count = len(similar_pairs)
+            notifier.debug(f"Similar pairs found: {similar_pairs_count}")
 
-            if count == 0:
+            if similar_pairs_count == 0:
                 notifier.success("No duplicates found")
                 self.ui_manager.update_progress_status(
                     "Search completed - No duplicates found"
@@ -641,35 +656,37 @@ class PhotoTwinApp:
                 return
 
             # Show success notification with toast
-            notifier.debug(f"About to show toast notification for {count} duplicates")
+            notifier.debug(
+                f"About to show toast notification for {similar_pairs_count} duplicates")
             notifier.success(
-                f"Analysis complete: {count} duplicate(s) found",
+                f"Analysis complete: {similar_pairs_count} duplicate(s) found",
                 show_toast=True
             )
 
             # Start Phase 2: Interactive review
             notifier.debug("Starting Phase 2: Interactive review")
-            self._start_interactive_review(duplicates)
+            self._start_interactive_review(similar_pairs)
             notifier.debug("Phase 2 started")
 
         # Schedule UI update on main thread
         self.app_window.after(0, complete_ui)
 
-    def _start_interactive_review(self, duplicates):
+    def _start_interactive_review(self, similar_pairs):
         """
-        Begins the interactive review of duplicates.
+        Begins the interactive review of similar image pairs.
 
         This method starts the interactive review process, allowing users to review
-        and handle duplicate images interactively.
+        and handle similar image pairs interactively.
 
         Args:
-            duplicates: List of (img1, img2, similarity) tuples
+            similar_pairs: List of (img1, img2, similarity) tuples
         """
-        notifier.debug(f"_start_interactive_review called with {len(duplicates)} duplicates")
+        notifier.debug(
+            f"_start_interactive_review called with {len(similar_pairs)} similar pairs")
 
         # Update status
         self.ui_manager.update_progress(
-            f"Interactive review: {len(duplicates)} duplicate(s) to process",
+            f"Interactive review: {len(similar_pairs)} duplicate(s) to process",
             0.0
         )
         notifier.debug("Status updated")
@@ -677,36 +694,36 @@ class PhotoTwinApp:
         # Store review state
         self.process_state = 'review'  # Set state to review
         self._review_index = 0
-        self._review_duplicates = duplicates
+        self._review_similar_pairs = similar_pairs
         self._review_stopped = False
         notifier.debug("Review state initialized")
 
         # Show first duplicate
         notifier.debug("About to show first duplicate")
-        self._display_next_duplicate()
-        notifier.debug("_display_next_duplicate called")
+        self._display_next_similar_pair()
+        notifier.debug("_display_next_similar_pair called")
 
-    def _display_next_duplicate(self):
+    def _display_next_similar_pair(self):
         """
-        Displays the next duplicate in review mode.
+        Displays the next similar image pair in review mode (Phase 2: Review).
 
-        This method shows the next duplicate image pair for the user to review
-        and handle.
+        This method shows the next similar image pair for the user to review
+        and handle interactively.
         """
         # Check if review was stopped
         if self._review_stopped:
             self._handle_review_stopped()
             return
 
-        if self._review_index >= len(self._review_duplicates):
+        if self._review_index >= len(self._review_similar_pairs):
             # Review complete
             self._complete_review_process()
             return
 
-        # Get current duplicate
-        img1, img2, similarity = self._review_duplicates[self._review_index]
+        # Get current similar pair
+        img1, img2, similarity = self._review_similar_pairs[self._review_index]
         current = self._review_index + 1
-        total = len(self._review_duplicates)
+        total = len(self._review_similar_pairs)
 
         # Update progress
         percentage = (current / total) * 100
@@ -722,12 +739,12 @@ class PhotoTwinApp:
         if choice is None:
             # Skip - continue to next
             self._review_index += 1
-            self.app_window.after(100, self._display_next_duplicate)
+            self.app_window.after(100, self._display_next_similar_pair)
         else:
             # Archive selected image
             self._move_image_to_archive(choice)
             self._review_index += 1
-            self.app_window.after(100, self._display_next_duplicate)
+            self.app_window.after(100, self._display_next_similar_pair)
 
     def _complete_review_process(self):
         """
@@ -744,8 +761,8 @@ class PhotoTwinApp:
 
         # Clean up review state
         self.process_state = 'idle'  # Reset state to idle
-        if hasattr(self, '_review_duplicates'):
-            delattr(self, '_review_duplicates')
+        if hasattr(self, '_review_similar_pairs'):
+            delattr(self, '_review_similar_pairs')
         if hasattr(self, '_review_index'):
             delattr(self, '_review_index')
         if hasattr(self, '_review_stopped'):
@@ -763,8 +780,9 @@ class PhotoTwinApp:
         This method updates the UI and performs necessary cleanup when the review
         process is stopped by the user.
         """
-        remaining = len(self._review_duplicates) - self._review_index
-        notifier.info(f"Review stopped - {remaining} duplicate(s) not processed")
+        remaining = len(self._review_similar_pairs) - self._review_index
+        notifier.info(
+            f"Review stopped - {remaining} duplicate(s) not processed")
         self.ui_manager.update_progress_status(
             f"Review stopped - {remaining} duplicate(s) remaining"
         )
@@ -772,7 +790,7 @@ class PhotoTwinApp:
         # Clean up review state
         self.process_state = 'idle'  # Reset state to idle
         delattr(self, '_review_stopped')
-        delattr(self, '_review_duplicates')
+        delattr(self, '_review_similar_pairs')
         delattr(self, '_review_index')
 
         # Re-enable start button
@@ -799,15 +817,17 @@ class PhotoTwinApp:
 
         elif self.process_state == 'comparing':
             # Stop worker thread if running
-            if self.comparison_worker and self.comparison_worker.is_alive():
+            if self.similarity_analysis_worker and self.similarity_analysis_worker.is_alive():
                 notifier.info("Stopping comparison worker...")
-                self.comparison_worker.stop()
-                self.ui_manager.update_progress_status("Stopping comparison...")
+                self.similarity_analysis_worker.stop()
+                self.ui_manager.update_progress_status(
+                    "Stopping comparison...")
                 self.process_state = 'stopping'
             return
 
         # Nothing is running
-        notifier.debug(f"No active process to stop (state: {self.process_state})")
+        notifier.debug(
+            f"No active process to stop (state: {self.process_state})")
 
     def _conclude_similarity_search(self):
         """

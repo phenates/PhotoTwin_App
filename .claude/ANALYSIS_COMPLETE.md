@@ -133,7 +133,7 @@ PhotoTwin_App/
    - Handles image display with multiple conditional paths
    - Location: [Lines 1072-1126](../src/ui/app_window_manager.py#L1072-L1126)
 
-3. **`main.py:_on_comparison_complete()` (~10 branches)**
+3. **`main.py:_on_similarity_analysis_complete()` (~10 branches)**
    - Processes completion with error checking and state transitions
    - Location: [Lines 595-645](../src/main.py#L595-L645)
 
@@ -193,7 +193,7 @@ PhotoTwin_App/
 3. **Event Scheduling Pattern**
    - `self.app_window.after(0, callback)` pattern repeated in:
      - `_handle_progress_update()` ([main.py:544](../src/main.py#L544))
-     - `_on_comparison_complete()` ([main.py:645](../src/main.py#L645))
+     - `_on_similarity_analysis_complete()` ([main.py:645](../src/main.py#L645))
      - `_display_next_duplicate()` ([main.py:714](../src/main.py#L714))
 
 **Recommendation**: Extract common UI patterns into helper methods.
@@ -467,7 +467,7 @@ ttkbootstrap uses Tkinter's event system instead of Qt's signals/slots:
 # Button binding (similar to Qt signal)
 self.start_button = ttk.Button(
     parent,
-    command=self.app.initiate_similarity_search
+    command=self.app.start_similarity_process
 )
 
 # Callback pattern (similar to slots)
@@ -849,7 +849,7 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
 
 1. **PhotoTwinApp**:
    - `__init__(app_window)` - Constructor
-   - `initiate_similarity_search()` - Start comparison
+   - `start_similarity_process()` - Start comparison
    - `stop_similarity_process()` - Stop processing
    - `on_app_window_closing()` - Cleanup
 
@@ -877,7 +877,7 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
   - Impact: High | Effort: 15 min
   - Create event once, reuse in loop
 
-- [x] **Add null check in `_on_comparison_complete()`** ([main.py:606-615](../src/main.py#L606-L615))
+- [x] **Add null check in `_on_similarity_analysis_complete()`** ([main.py:606-615](../src/main.py#L606-L615))
   - Impact: High | Effort: 10 min
   - Guard against `comparison_worker` being None
 

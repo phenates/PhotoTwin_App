@@ -30,7 +30,7 @@ class ImageSimilarityWorker(threading.Thread):
         hash_size (int): Hash resolution size. 
         progress_callback (Optional[Callable[[int, int], None]]): Called with (current, total) for
             progress updates.
-        duplicate_callback (Optional[Callable[[str, str, float], bool]]): Called with
+        similar_pair_callback (Optional[Callable[[str, str, float], bool]]): Called with
             (img1, img2, similarity) when a duplicate is found.
             Should return True to continue, False to stop.
         completion_callback (Optional[Callable[[], None]]): Called when the comparison is complete.
@@ -40,7 +40,7 @@ class ImageSimilarityWorker(threading.Thread):
         _compare_images(): Compares all images in the folder.
         _retrieve_image_file_paths(): Gets all image paths from the folder.
         _find_and_handle_duplicates_for_image(filename, image_hash, image_paths, hashes,
-            compared_pairs, current_index): Finds duplicates for a specific image.
+            analyzed_pairs, current_index): Finds duplicates for a specific image.
         stop(): Stops the worker thread.
         pause(): Pauses the worker thread.
         resume(): Resumes the worker thread.
@@ -54,7 +54,7 @@ class ImageSimilarityWorker(threading.Thread):
         threshold: float,
         hash_size: int,
         progress_callback: Optional[Callable[[int, int], None]] = None,
-        duplicate_callback: Optional[Callable[[str, str, float], bool]] = None,
+        similar_pair_callback: Optional[Callable[[str, str, float], bool]] = None,
         completion_callback: Optional[Callable[[], None]] = None
     ):
         """
@@ -65,7 +65,7 @@ class ImageSimilarityWorker(threading.Thread):
             threshold: Similarity threshold percentage
             hash_size: Hash resolution size
             progress_callback: Called with (current, total) for progress updates
-            duplicate_callback: Called with (img1, img2, similarity) when duplicate found.
+            similar_pair_callback: Called with (img1, img2, similarity) when duplicate found.
                                Should return True to continue, False to stop.
             completion_callback: Called when similarity comparison is complete
         """
@@ -76,7 +76,7 @@ class ImageSimilarityWorker(threading.Thread):
         self.hash_size = hash_size
 
         self.progress_callback = progress_callback
-        self.duplicate_callback = duplicate_callback
+        self.similar_pair_callback = similar_pair_callback
         self.completion_callback = completion_callback
 
         self.image_hash_processor = ImageHashProcessor()
@@ -86,13 +86,13 @@ class ImageSimilarityWorker(threading.Thread):
         self._paused_event = threading.Event()
 
         # Results
-        self.duplicates_found = []
+        self.similar_pairs_found = []
         self.error = None
 
     def run(self):
         """Main worker thread execution."""
         try:
-            self._compare_images()
+            self._analyze_image_similarity()
         except Exception as e:
             self.error = e
             notifier.error(
@@ -101,12 +101,12 @@ class ImageSimilarityWorker(threading.Thread):
             if self.completion_callback:
                 self.completion_callback()
 
-    def _compare_images(self):
+    def _analyze_image_similarity(self):
         """
-        Compares all images in the folder in the background.
+        Analyzes similarity of all images in the folder (Phase 1: Analysis).
 
-        This method retrieves all image paths, calculates their hashes, and compares them
-        to find duplicates. It updates the progress and handles pausing and stopping of
+        This method retrieves all image paths, calculates their hashes, and analyzes them
+        to find similar pairs. It updates the progress and handles pausing and stopping of
         the worker thread.
         """
         # Get all image paths
@@ -126,7 +126,7 @@ class ImageSimilarityWorker(threading.Thread):
         )
 
         # Compare images
-        compared_pairs = set()
+        analyzed_pairs = set()
 
         for i, filename in enumerate(image_paths):
             # Check if stopped
@@ -152,7 +152,7 @@ class ImageSimilarityWorker(threading.Thread):
                 image_hash,
                 image_paths,
                 hashes,
-                compared_pairs,
+                analyzed_pairs,
                 i
             )
 
@@ -186,7 +186,7 @@ class ImageSimilarityWorker(threading.Thread):
         image_hash,
         image_paths: List[str],
         hashes: dict,
-        compared_pairs: set,
+        analyzed_pairs: set,
         current_index: int
     ) -> bool:
         """
@@ -197,7 +197,7 @@ class ImageSimilarityWorker(threading.Thread):
             image_hash: Hash of the current image.
             image_paths (List[str]): List of all image file paths.
             hashes (dict): Dictionary of all image hashes.
-            compared_pairs (set): Set of already compared pairs.
+            analyzed_pairs (set): Set of already compared pairs.
             current_index (int): Index of the current image.
 
         Returns:
@@ -211,11 +211,11 @@ class ImageSimilarityWorker(threading.Thread):
                 return False
 
             # Skip if already compared
-            if (filename, existing_filename) in compared_pairs or \
-               (existing_filename, filename) in compared_pairs:
+            if (filename, existing_filename) in analyzed_pairs or \
+               (existing_filename, filename) in analyzed_pairs:
                 continue
 
-            compared_pairs.add((filename, existing_filename))
+            analyzed_pairs.add((filename, existing_filename))
             existing_hash = hashes.get(existing_filename)
 
             if existing_hash is None:
@@ -240,7 +240,7 @@ class ImageSimilarityWorker(threading.Thread):
                     f"{os.path.basename(filename)} with "
                     f"{os.path.basename(existing_filename)}"
                 )
-                self.duplicates_found.append(
+                self.similar_pairs_found.append(
                     (filename, existing_filename, similarity_score)
                 )
                 # Note: No callback during analysis phase for non-blocking workflow

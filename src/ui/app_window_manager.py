@@ -97,7 +97,8 @@ class UIManager:
         self.app_window.bind('<Configure>', self._on_window_resize)
 
         # Bind cleanup on window close
-        self.app_window.protocol("WM_DELETE_WINDOW", self._on_app_window_closing)
+        self.app_window.protocol(
+            "WM_DELETE_WINDOW", self._on_app_window_closing)
 
     # ═══════════════════════════════════════════════════════════
     # MENUBAR SECTION
@@ -113,9 +114,11 @@ class UIManager:
         # File menu
         file_menu = Menu(menubar, tearoff=0)
         menubar.add_cascade(label="File", menu=file_menu)
-        file_menu.add_command(label="Select Folder", command=self.select_folder)
+        file_menu.add_command(label="Select Folder",
+                              command=self.select_folder)
         file_menu.add_separator()
-        file_menu.add_command(label="Exit", command=self._on_app_window_closing)
+        file_menu.add_command(
+            label="Exit", command=self._on_app_window_closing)
 
         # Theme menu
         theme_menu = Menu(menubar, tearoff=0)
@@ -124,20 +127,30 @@ class UIManager:
         # Dark themes submenu
         dark_themes_menu = Menu(theme_menu, tearoff=0)
         theme_menu.add_cascade(label="Dark Themes", menu=dark_themes_menu)
-        dark_themes_menu.add_command(label="Darkly", command=lambda: self._apply_theme("darkly"))
-        dark_themes_menu.add_command(label="Cyborg", command=lambda: self._apply_theme("cyborg"))
-        dark_themes_menu.add_command(label="Superhero", command=lambda: self._apply_theme("superhero"))
-        dark_themes_menu.add_command(label="Solar", command=lambda: self._apply_theme("solar"))
+        dark_themes_menu.add_command(
+            label="Darkly", command=lambda: self._apply_theme("darkly"))
+        dark_themes_menu.add_command(
+            label="Cyborg", command=lambda: self._apply_theme("cyborg"))
+        dark_themes_menu.add_command(
+            label="Superhero", command=lambda: self._apply_theme("superhero"))
+        dark_themes_menu.add_command(
+            label="Solar", command=lambda: self._apply_theme("solar"))
 
         # Light themes submenu
         light_themes_menu = Menu(theme_menu, tearoff=0)
         theme_menu.add_cascade(label="Light Themes", menu=light_themes_menu)
-        light_themes_menu.add_command(label="Flatly", command=lambda: self._apply_theme("flatly"))
-        light_themes_menu.add_command(label="Litera", command=lambda: self._apply_theme("litera"))
-        light_themes_menu.add_command(label="Minty", command=lambda: self._apply_theme("minty"))
-        light_themes_menu.add_command(label="Pulse", command=lambda: self._apply_theme("pulse"))
-        light_themes_menu.add_command(label="Sandstone", command=lambda: self._apply_theme("sandstone"))
-        light_themes_menu.add_command(label="Yeti", command=lambda: self._apply_theme("yeti"))
+        light_themes_menu.add_command(
+            label="Flatly", command=lambda: self._apply_theme("flatly"))
+        light_themes_menu.add_command(
+            label="Litera", command=lambda: self._apply_theme("litera"))
+        light_themes_menu.add_command(
+            label="Minty", command=lambda: self._apply_theme("minty"))
+        light_themes_menu.add_command(
+            label="Pulse", command=lambda: self._apply_theme("pulse"))
+        light_themes_menu.add_command(
+            label="Sandstone", command=lambda: self._apply_theme("sandstone"))
+        light_themes_menu.add_command(
+            label="Yeti", command=lambda: self._apply_theme("yeti"))
 
     def _apply_theme(self, theme_name):
         """
@@ -178,7 +191,7 @@ class UIManager:
         style = ttk.Style()
         style.configure('TNotebook', tabposition='n')
         style.configure("TNotebook.Tab", width=100, anchor="center")
-       
+
     # ═══════════════════════════════════════════════════════════
     # Tab: WELCOME
     # ═══════════════════════════════════════════════════════════
@@ -220,8 +233,10 @@ class UIManager:
 
         # Configure grid weights
         similarity_frame.columnconfigure(1, weight=1)
-        similarity_frame.rowconfigure(1, weight=0)  # Top controls: fixed height
-        similarity_frame.rowconfigure(2, weight=1)  # Comparison panel: expandable
+        # Top controls: fixed height
+        similarity_frame.rowconfigure(1, weight=0)
+        # Comparison panel: expandable
+        similarity_frame.rowconfigure(2, weight=1)
 
         # Row 1: Top controls (folder + parameters)
         self._setup_similarity_controls(similarity_frame)
@@ -231,7 +246,7 @@ class UIManager:
 
     # CONTROLS SECTION (Similarity Tab)
     # ═══════════════════════════════════════════════════════════
-    
+
     def _setup_similarity_controls(self, parent):
         """
         Creates top controls for similarity search tab.
@@ -303,8 +318,6 @@ class UIManager:
 
         return section
 
-
-
     def _setup_similarity_actions_section(self, parent, row, column):
         """
         Actions section with parameters and buttons.
@@ -364,7 +377,7 @@ class UIManager:
             parent,
             text="Start Finding Similarity",
             bootstyle="success",
-            command=self.app.initiate_similarity_search,
+            command=self.app.start_similarity_process,
             state='disabled'
         )
         ToolTip(
@@ -372,7 +385,8 @@ class UIManager:
             text="Start analyzing images to find duplicates\n• Compares all images in the selected folder\n• Uses perceptual hashing algorithm\n• Can be stopped at any time",
             bootstyle="info"
         )
-        self.start_button.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
+        self.start_button.grid(
+            row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
 
         # Stop button (dynamic state - needs self.)
         self.stop_button = ttk.Button(
@@ -387,13 +401,15 @@ class UIManager:
             text="Stop the current similarity search\n• Safely interrupts the analysis\n• Progress is saved up to the current pair",
             bootstyle="info"
         )
-        self.stop_button.grid(row=2, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
+        self.stop_button.grid(row=2, column=3, columnspan=2,
+                              padx=5, pady=5, sticky='ew')
 
     def _setup_progress_tracking(self, parent):
         """Creates modern progress tracking with progress bar."""
         # Container for progress widget
         progress_container = ttk.Frame(parent)
-        progress_container.grid(row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
+        progress_container.grid(
+            row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
         progress_container.grid_columnconfigure(1, weight=1)
 
         # Floodgauge: Modern progress indicator with text inside
@@ -491,9 +507,11 @@ class UIManager:
         self.image_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
 
         # Configure grid weights for responsive layout
-        self.image_frame.columnconfigure(1, weight=1)  # Left column: expandable
+        self.image_frame.columnconfigure(
+            1, weight=1)  # Left column: expandable
         self.image_frame.columnconfigure(2, weight=0)  # Center column: fixed
-        self.image_frame.columnconfigure(3, weight=1)  # Right column: expandable
+        self.image_frame.columnconfigure(
+            3, weight=1)  # Right column: expandable
         self.image_frame.rowconfigure(1, weight=1)     # Images row: expandable
 
         self._setup_image_displays()
@@ -674,8 +692,8 @@ class UIManager:
 
         # Row 2: Rename interface placeholder
         self._setup_rename_interface(rename_frame)
-    
-    ## CONTROLS SECTION (Rename Tab)
+
+    # CONTROLS SECTION (Rename Tab)
     # ═══════════════════════════════════════════════════════════
 
     def _setup_rename_controls(self, parent):
@@ -730,7 +748,7 @@ class UIManager:
             bootstyle="info"
         )
 
-        # Example (Row 1, Col 3)        
+        # Example (Row 1, Col 3)
         example_time = datetime.now().strftime('%Y-%m-%d_%H-%M')
         self.example_label = ttk.Label(
             section,
@@ -740,7 +758,7 @@ class UIManager:
             justify="center"
         )
         self.example_label.grid(row=1, column=3, sticky='e')
-        
+
         # Button (Row 2, Col 2-3)
         self.execute_rename_button = ttk.Button(
             section,
@@ -754,7 +772,7 @@ class UIManager:
             bootstyle="warning"
         )
         self.execute_rename_button.grid(row=2, column=2, padx=5, pady=5)
-    
+
     def _setup_rename_interface(self, parent):
         """
         Creates the rename interface panel with full functionality.
@@ -848,7 +866,8 @@ class UIManager:
             return
 
         if not os.path.exists(folder):
-            notifier.error("The selected folder does not exist", show_dialog=True)
+            notifier.error("The selected folder does not exist",
+                           show_dialog=True)
             return
 
         # Rename images
@@ -864,7 +883,8 @@ class UIManager:
 
         for old_name, success, message in results:
             status = "✅" if success else "❌"
-            self.rename_results_text.insert(END, f"{status} {old_name}\t -> {message}\n")
+            self.rename_results_text.insert(
+                END, f"{status} {old_name}\t -> {message}\n")
 
         self.rename_results_text.see(END)
 
@@ -896,7 +916,8 @@ class UIManager:
 
         # Collapsible content frame
         self.log_content_frame = ttk.Frame(log_container)
-        self.log_content_frame.grid(row=2, column=1, sticky='nsew', padx=5, pady=(5, 0))
+        self.log_content_frame.grid(
+            row=2, column=1, sticky='nsew', padx=5, pady=(5, 0))
         self.log_content_frame.columnconfigure(1, weight=1)
         self.log_content_frame.rowconfigure(1, weight=1)
         self.log_content_frame.grid_remove()  # Initially collapsed
@@ -912,7 +933,8 @@ class UIManager:
         self.log_text.grid(row=1, column=1, sticky='nsew', padx=0, pady=0)
 
         # Add scrollbar
-        scrollbar = ttk.Scrollbar(self.log_content_frame, command=self.log_text.yview)
+        scrollbar = ttk.Scrollbar(
+            self.log_content_frame, command=self.log_text.yview)
         scrollbar.grid(row=1, column=2, sticky='ns', pady=2)
         self.log_text.config(yscrollcommand=scrollbar.set)
 
@@ -946,7 +968,8 @@ class UIManager:
                 # Update all folder path labels
                 if hasattr(self, 'folder_path_labels'):
                     for label in self.folder_path_labels:
-                        label.config(text=f"Folder selected: {self.settings.last_folder}")
+                        label.config(
+                            text=f"Folder selected: {self.settings.last_folder}")
                 self.start_button.config(state='normal')
 
     # ═══════════════════════════════════════════════════════════
@@ -981,7 +1004,8 @@ class UIManager:
             self.app_window.after_cancel(self._resize_after_id)
 
         # Schedule image update after 200ms of no resize activity
-        self._resize_after_id = self.app_window.after(200, self._update_image_display)
+        self._resize_after_id = self.app_window.after(
+            200, self._update_image_display)
 
     def _update_image_display(self):
         """
@@ -1059,12 +1083,14 @@ class UIManager:
             # Start from last folder if available
             initial_dir = self.app.image_folder if self.app.image_folder else None
 
-            self.app.image_folder = filedialog.askdirectory(initialdir=initial_dir)
+            self.app.image_folder = filedialog.askdirectory(
+                initialdir=initial_dir)
             if self.app.image_folder:
                 # Update all folder path labels
                 if hasattr(self, 'folder_path_labels'):
                     for label in self.folder_path_labels:
-                        label.config(text=f"Folder selected: {self.app.image_folder}")
+                        label.config(
+                            text=f"Folder selected: {self.app.image_folder}")
                 self.start_button.config(state='normal')
         except Exception as e:
             notifier.error("Failed to select folder", exception=e)
@@ -1109,7 +1135,8 @@ class UIManager:
         self.image_name_label1.config(text=os.path.basename(image_path1))
         self.image_name_label2.config(text=os.path.basename(image_path2))
 
-        self.info_label.config(text=f"Similarity Score: {similarity_score:.2f}%")
+        self.info_label.config(
+            text=f"Similarity Score: {similarity_score:.2f}%")
 
         # Display buttons
         self.archive_button1.grid()
@@ -1409,7 +1436,8 @@ class UIManager:
                         (self.tag,)
                     )
                 elif "Moving similar image" in str:
-                    parts = str.split("Moving similar image to archive_PhotoTwin: ")
+                    parts = str.split(
+                        "Moving similar image to archive_PhotoTwin: ")
                     self.widget.insert(END, parts[0], (self.tag,))
                     # Extract only the file name
                     image_name = os.path.basename(parts[1])

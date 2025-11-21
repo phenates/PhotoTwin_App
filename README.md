@@ -175,11 +175,11 @@ La recherche de similarité utilise une architecture multi-thread pour maintenir
 flowchart TD
     Start([User Clicks Start])
     UICallback["UIManager callback<br/>triggers PhotoTwinApp method"]
-    StartProcess["initiate_similarity_search()<br/>src/main.py:174"]
+    StartProcess["start_similarity_process()<br/>src/main.py:174"]
     Validate["Validate inputs<br/>src/main.py:188"]
     SetFlag["Set is_processing = True<br/>src/main.py:194"]
     DisableButtons["Disable/Enable buttons<br/>src/main.py:197-199"]
-    FindProcess["launch_similarity_worker_analysis()<br/>src/main.py:213"]
+    FindProcess["launch_similarity_analysis_worker()<br/>src/main.py:213"]
     CreateWorker["Create ImageSimilarityWorker<br/>with callbacks<br/>src/main.py:221-228"]
     StartWorker["Start worker thread<br/>src/main.py:231"]
     WorkerRun["ImageSimilarityWorker.run()<br/>src/core/image_similarity_worker.py:68"]
@@ -204,7 +204,7 @@ flowchart TD
     ArchiveImage["_move_image_to_archive()<br/>src/main.py:486"]
     SkipImage["Continue"]
     CheckMoreImages{"More Images?"}
-    CompleteCB["PhotoTwinApp._on_comparison_complete()<br/>src/main.py:505"]
+    CompleteCB["PhotoTwinApp._on_similarity_analysis_complete()<br/>src/main.py:505"]
     ScheduleComplete["Schedule UI update<br/>app_window.after()<br/>src/main.py:529"]
     Finalize["_conclude_similarity_search()<br/>src/main.py:513"]
     ReenableButtons["Re-enable buttons<br/>src/main.py:517-519"]
