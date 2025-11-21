@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.8.0] - 2025-11-21
+
+refactor: Extract similarity workflow to SimilarityProcessController
+
+Major refactoring to improve code maintainability and separation of concerns:
+
+Architecture Changes:
+- Create new SimilarityProcessController class (440 lines)
+- Extract entire similarity workflow from PhotoTwinApp
+- Reduce main.py from 834 lines to 335 lines (-499 lines, 60% reduction)
+
+Controller Features:
+- Phase 1: Analysis (background worker orchestration)
+- Phase 2: Review (interactive image pair review)
+- Clean state machine (idle/analyzing/reviewing/stopping)
+- Dependency injection pattern for better testability
+
+Cleanup:
+- Remove unused ImageHashProcessor initialization
+- Fix on_app_window_closing() to use controller reference
+- Remove obsolete image_hashes attribute
+- Update class docstrings
+
+Benefits:
+- Better separation of concerns (SRP)
+- Improved testability through dependency injection
+- Cleaner main application controller
+- No breaking changes (API remains identical)
+
+Files:
+- NEW: src/core/similarity_process_controller.py (440 lines)
+- MODIFIED: src/main.py (335 lines, was 834)
+- Total: 779 lines for similarity feature (cleanly separated)
+
 ## [1.7.0] - 2025-11-20
 
 ### Added

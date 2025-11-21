@@ -11,8 +11,8 @@ Format: MAJOR.MINOR.PATCH
 - PATCH: Bug fixes, small improvements
 """
 
-__version__ = "1.7.0"
-__version_info__ = (1, 7, 0)
+__version__ = "1.8.0"
+__version_info__ = (1, 8, 0)
 
 # Version history
 VERSION_HISTORY = {
@@ -29,6 +29,7 @@ VERSION_HISTORY = {
     "1.5.2": "feat: Add image metadata viewer with EXIF display",
     "1.6.0": "feat: UI ttkBootstrap migration",
     "1.7.0": "feat: add two phases (compare/review) for Similarity function",
+    "1.8.0": "refactor: Extract similarity workflow to SimilarityProcessController",
 }
 
 def get_version():
