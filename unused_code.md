@@ -38,7 +38,7 @@
   - `_complete_review_process`: 1 appel
   - `_handle_review_stopped`: 1 appel
   - `stop_similarity_process`: 1 appel
-  - `_conclude_similarity_search`: 1 appel
+  - `_conclude_similarity_process`: 1 appel
 
 #### `version.py`
 - `get_version`: 1 appel

@@ -206,7 +206,7 @@ flowchart TD
     CheckMoreImages{"More Images?"}
     CompleteCB["PhotoTwinApp._on_similarity_analysis_complete()<br/>src/main.py:505"]
     ScheduleComplete["Schedule UI update<br/>app_window.after()<br/>src/main.py:529"]
-    Finalize["_conclude_similarity_search()<br/>src/main.py:513"]
+    Finalize["_conclude_similarity_process()<br/>src/main.py:513"]
     ReenableButtons["Re-enable buttons<br/>src/main.py:517-519"]
     End([Process Complete])
 

@@ -3,8 +3,10 @@
 """
 PhotoTwinApp v1.0
 
-PhotoTwinApp is a user-friendly application designed to help users identify and manage similar images within a given folder.
-By utilizing image hashes to compare files, the application detects duplicate or highly similar images and moves them to a dedicated archive folder.
+PhotoTwinApp is a user-friendly application designed to help users identify and manage similar
+images within a given folder.
+By utilizing image hashes to compare files, the application detects duplicate or highly similar
+images and moves them to a dedicated archive folder.
 
 Key Features:
 - Graphical Interface: Easily select the image folder through an intuitive interface.
@@ -21,23 +23,19 @@ import importlib
 import os
 import sys
 from tkinter import PhotoImage
+
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
-from ttkbootstrap.dialogs import Messagebox
 
-from src.config.constants import (
-    VERSION,
-    APP_NAME,
-    REQUIRED_LIBRARIES,
-    SUPPORTED_IMAGE_FORMATS,
-    ARCHIVE_FOLDER_NAME
-)
+from src.config.constants import (APP_NAME, ARCHIVE_FOLDER_NAME,
+                                  REQUIRED_LIBRARIES, SUPPORTED_IMAGE_FORMATS,
+                                  VERSION)
 from src.config.settings_manager import SettingsManager
 from src.core.image_hash_processor import ImageHashProcessor
 from src.core.image_similarity_worker import ImageSimilarityWorker
-from src.utils.file_utils import FileUtils
-from src.utils.app_notifier import notifier
 from src.ui.app_window_manager import UIManager
+from src.utils.app_notifier import notifier
+from src.utils.file_utils import FileUtils
 
 
 class PhotoTwinApp:
@@ -51,7 +49,8 @@ class PhotoTwinApp:
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
         image_hashes (dict): A dictionary to store image hashes.
-        similarity_analysis_worker (ImageSimilarityWorker): Background worker thread for Phase 1 analysis.
+        similarity_analysis_worker (ImageSimilarityWorker): Background worker thread for Phase 1
+            analysis.
         is_processing (bool): Flag to track if analysis is currently running.
     """
 
@@ -182,8 +181,8 @@ class PhotoTwinApp:
                     notifier.debug(f"Loaded window icon from {icon_path}")
                 else:
                     notifier.debug("No icon file found, using default")
-        except Exception as e:
-            notifier.warning("Failed to set window icon", exception=e)
+        except Exception:
+            notifier.warning("Failed to set window icon")
 
         # Make window resizable
         self.app_window.resizable(True, True)
@@ -368,134 +367,6 @@ class PhotoTwinApp:
                 "Error: Failed to retrieve image paths", exception=e)
             return None
 
-    # def _initialize_progress(self, total_images):
-    #     """
-    #     Initializes the progress bar for the comparison process.
-
-    #     Args:
-    #         total_images (int): Total number of images to process
-    #     """
-    #     self.ui_manager.progress_bar.config(mode='determinate', maximum=total_images)
-    #     self.ui_manager.progress_bar.stop()
-    #     self.ui_manager.progress_bar['value'] = 0
-
-    # def _calculate_hashes(self, image_paths):
-    #     """
-    #     Calculates hashes for all images in parallel.
-
-    #     Args:
-    #         image_paths (list): List of image paths
-
-    #     Returns:
-    #         dict: Dictionary mapping image paths to their hashes
-    #     """
-    #     self.image_hashes = self.image_hash_processor.parallel_process_image_hashes(
-    #         image_paths,
-    #         self.hash_size
-    #     )
-    #     return self.image_hashes
-
-    # def _compare_and_process_duplicates(self, image_paths, hashes):
-    #     """
-    #     Compares images and processes duplicates.
-
-    #     Args:
-    #         image_paths (list): List of image paths
-    #         hashes (dict): Dictionary of image hashes
-    #     """
-    #     compared_pairs = set()
-    #     total_images = len(image_paths)
-
-    #     for i, filename in enumerate(image_paths):
-    #         if not filename.lower().endswith(SUPPORTED_IMAGE_FORMATS):
-    #             continue
-
-    #         image_hash = hashes.get(filename)
-    #         if image_hash is None:
-    #             continue
-
-    #         duplicate_found = self._find_and_handle_duplicate(
-    #             filename,
-    #             image_hash,
-    #             image_paths,
-    #             hashes,
-    #             compared_pairs,
-    #             i
-    #         )
-
-    #         if not duplicate_found:
-    #             self.image_hashes[filename] = image_hash
-
-    #         self._refresh_progress_display(i + 1, total_images)
-
-    # def _find_and_handle_duplicate(self, filename, image_hash, image_paths,
-    #                                hashes, compared_pairs, current_index):
-    #     """
-    #     Finds and handles a duplicate for the given image.
-
-    #     Args:
-    #         filename (str): Current image filename
-    #         image_hash: Hash of the current image
-    #         image_paths (list): All image paths
-    #         hashes (dict): All image hashes
-    #         compared_pairs (set): Set of already compared pairs
-    #         current_index (int): Index of current image
-
-    #     Returns:
-    #         bool: True if duplicate was found and handled, False otherwise
-    #     """
-    #     for j, existing_filename in enumerate(image_paths):
-    #         if j <= current_index:
-    #             continue
-
-    #         if (filename, existing_filename) in compared_pairs or \
-    #            (existing_filename, filename) in compared_pairs:
-    #             continue
-
-    #         compared_pairs.add((filename, existing_filename))
-    #         existing_hash = hashes.get(existing_filename)
-
-    #         similarity_score = self.image_hash_processor.determine_similarity_score(
-    #             image_hash,
-    #             existing_hash
-    #         )
-
-    #         notifier.info(
-    #             f"Comparing {filename} with {existing_filename}: "
-    #             f"Similarity Score = {similarity_score:.2f}%"
-    #         )
-
-    #         if similarity_score >= self.threshold:
-    #             if self._handle_duplicate_pair(filename, existing_filename, similarity_score):
-    #                 return True
-    #             else:
-    #                 return False  # User skipped
-
-    #     return False
-
-    # def _handle_duplicate_pair(self, image1, image2, similarity_score):
-    #     """
-    #     Handles a detected duplicate pair by showing images and archiving selected one.
-
-    #     Args:
-    #         image1 (str): Path to first image
-    #         image2 (str): Path to second image
-    #         similarity_score (float): Similarity percentage
-
-    #     Returns:
-    #         bool: True if image was archived, False if user skipped
-    #     """
-    #     choice = self.ui_manager.show_images(image1, image2, similarity_score)
-
-    #     if choice is None:
-    #         self.ui_manager.status_label.config(
-    #             text="Operation skipped. No files will be moved."
-    #         )
-    #         return False
-
-    #     self._move_image_to_archive(choice)
-    #     return True
-
     def _move_image_to_archive(self, file_path):
         """
         Archives an image by moving it to the archive folder.
@@ -557,55 +428,6 @@ class PhotoTwinApp:
         # Schedule UI update on main thread
         self.app_window.after(0, update_ui)
 
-    def _on_duplicate_found(self, image1: str, image2: str, similarity: float) -> bool:
-        """
-        Callback when a duplicate pair is found by the worker thread.
-
-        This method is called from the worker thread and uses app_window.after
-        to safely interact with the UI from the main thread.
-
-        Args:
-            image1: Path to first image
-            image2: Path to second image
-            similarity: Similarity percentage
-
-        Returns:
-            True to continue processing, False to stop
-        """
-        # Use a list to store the result (mutable container for closure)
-        result = [None]
-
-        def show_images_ui():
-            """Show images and get user choice (runs on main thread)"""
-            choice = self.ui_manager.show_images(image1, image2, similarity)
-
-            if choice is None:
-                # User skipped - continue to next pair
-                self.ui_manager.update_progress_status(
-                    "Operation skipped. Continuing to next pair..."
-                )
-                notifier.info("Operation skipped. Continuing to next pair...")
-                result[0] = True  # Continue processing (skip to next)
-            else:
-                self._move_image_to_archive(choice)
-                result[0] = True  # Continue processing
-
-        # Schedule UI interaction on main thread and wait for completion
-        self.app_window.after(0, show_images_ui)
-
-        # Wait for UI interaction to complete (with timeout)
-        import time
-        timeout = 60.0  # 60 seconds timeout
-        start_time = time.time()
-        while result[0] is None and (time.time() - start_time) < timeout:
-            # Check if worker was stopped
-            if self.similarity_analysis_worker and self.similarity_analysis_worker.is_stopped():
-                notifier.warning("Worker stopped during duplicate handling")
-                return False  # Stop processing
-            time.sleep(0.1)
-
-        return result[0] if result[0] is not None else False
-
     def _on_similarity_analysis_complete(self):
         """
         Callback when the comparison worker completes.
@@ -650,9 +472,8 @@ class PhotoTwinApp:
                 self.ui_manager.update_progress_status(
                     "Search completed - No duplicates found"
                 )
-                self.ui_manager.start_button.config(state='normal')
-                if hasattr(self.ui_manager, 'stop_button'):
-                    self.ui_manager.stop_button.config(state='disabled')
+                # Conclude the similarity process (Phase 1 only, no review needed)
+                self._conclude_similarity_process()
                 return
 
             # Show success notification with toast
@@ -748,10 +569,10 @@ class PhotoTwinApp:
 
     def _complete_review_process(self):
         """
-        Completes the review process.
+        Completes the review process (Phase 2).
 
-        This method finalizes the review process and updates the UI to reflect
-        that all duplicates have been processed.
+        This method finalizes the review process, cleans up review state,
+        and concludes the entire similarity workflow.
         """
         notifier.success("Review complete - All duplicates processed")
         self.ui_manager.update_progress(
@@ -760,7 +581,6 @@ class PhotoTwinApp:
         )
 
         # Clean up review state
-        self.process_state = 'idle'  # Reset state to idle
         if hasattr(self, '_review_similar_pairs'):
             delattr(self, '_review_similar_pairs')
         if hasattr(self, '_review_index'):
@@ -768,10 +588,8 @@ class PhotoTwinApp:
         if hasattr(self, '_review_stopped'):
             delattr(self, '_review_stopped')
 
-        # Re-enable start button
-        self.ui_manager.start_button.config(state='normal')
-        if hasattr(self.ui_manager, 'stop_button'):
-            self.ui_manager.stop_button.config(state='disabled')
+        # Conclude the entire similarity process (Phase 1 + Phase 2 complete)
+        self._conclude_similarity_process()
 
     def _handle_review_stopped(self):
         """
@@ -788,15 +606,12 @@ class PhotoTwinApp:
         )
 
         # Clean up review state
-        self.process_state = 'idle'  # Reset state to idle
         delattr(self, '_review_stopped')
         delattr(self, '_review_similar_pairs')
         delattr(self, '_review_index')
 
-        # Re-enable start button
-        self.ui_manager.start_button.config(state='normal')
-        if hasattr(self.ui_manager, 'stop_button'):
-            self.ui_manager.stop_button.config(state='disabled')
+        # Conclude the similarity process (stopped early)
+        self._conclude_similarity_process()
 
     def stop_similarity_process(self):
         """
@@ -829,16 +644,30 @@ class PhotoTwinApp:
         notifier.debug(
             f"No active process to stop (state: {self.process_state})")
 
-    def _conclude_similarity_search(self):
+    def _conclude_similarity_process(self):
         """
-        Concludes the similarity search process.
+        Concludes the entire similarity search process.
 
-        This method finalizes the similarity search process and updates the UI
-        to reflect that the process is complete.
+        This method finalizes the similarity process (Phase 1 only or Phase 1 + 2)
+        and updates the UI to reflect completion. This is the central exit point
+        for the similarity workflow.
+
+        Future enhancement: Could show a summary page with statistics:
+        - Total images analyzed
+        - Similar pairs found
+        - Images archived
+        - Processing time
         """
-        self.ui_manager.update_progress_status("Similarity search completed.")
         notifier.success("Similarity search completed")
-        self.process_state = 'idle'  # Reset state to idle
+        self.ui_manager.update_progress_status("Similarity search completed.")
+
+        # Reset process state
+        self.process_state = 'idle'
+
+        # Re-enable UI buttons
+        self.ui_manager.start_button.config(state='normal')
+        if hasattr(self.ui_manager, 'stop_button'):
+            self.ui_manager.stop_button.config(state='disabled')
 
 
 def main():

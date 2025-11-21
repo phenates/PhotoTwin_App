@@ -54,7 +54,9 @@ class ImageSimilarityWorker(threading.Thread):
         threshold: float,
         hash_size: int,
         progress_callback: Optional[Callable[[int, int], None]] = None,
-        similar_pair_callback: Optional[Callable[[str, str, float], bool]] = None,
+        # similar_pair_callback: UNUSED in current workflow
+        similar_pair_callback: Optional[Callable[[
+            str, str, float], bool]] = None,
         completion_callback: Optional[Callable[[], None]] = None
     ):
         """
