@@ -2,13 +2,16 @@
 
 ## [1.7.0] - 2025-11-20
 
-### feat
-- feat: add two phases (compare/review) for Similarity function
+### Added
+- Add two phases (compare/review) for Similarity function
+- Similarity process xith two phases
+  - Analysis (hashs calculation & comparaison)
+  - Review, user reviewing of similar image identified
 
 ## [1.6.0] - 2025-11-18
 
-### feat
-- feat: UI ttkBootstrap migration
+### Feat
+- UI ttkBootstrap migration
 
 ## [1.5.2] - 2025-11-15
 

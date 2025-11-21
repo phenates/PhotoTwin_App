@@ -8,8 +8,7 @@ Background worker thread for non-blocking image comparison.
 
 import os
 import threading
-from queue import Queue
-from typing import Callable, Optional, List, Tuple
+from typing import Callable, List, Optional
 
 from src.config.constants import SUPPORTED_IMAGE_FORMATS
 from src.core.image_hash_processor import ImageHashProcessor
@@ -28,17 +27,20 @@ class ImageSimilarityWorker(threading.Thread):
     Attributes:
         image_folder (str): Path to the folder containing images.
         threshold (float): Similarity threshold percentage.
-        hash_size (int): Hash resolution size.
-        progress_callback (Optional[Callable[[int, int], None]]): Called with (current, total) for progress updates.
-        duplicate_callback (Optional[Callable[[str, str, float], bool]]): Called with (img1, img2, similarity) when a duplicate is found.
-                                                                             Should return True to continue, False to stop.
+        hash_size (int): Hash resolution size. 
+        progress_callback (Optional[Callable[[int, int], None]]): Called with (current, total) for
+            progress updates.
+        duplicate_callback (Optional[Callable[[str, str, float], bool]]): Called with
+            (img1, img2, similarity) when a duplicate is found.
+            Should return True to continue, False to stop.
         completion_callback (Optional[Callable[[], None]]): Called when the comparison is complete.
 
     Methods:
         run(): Main worker thread execution.
         _compare_images(): Compares all images in the folder.
         _retrieve_image_file_paths(): Gets all image paths from the folder.
-        _find_and_handle_duplicates_for_image(filename, image_hash, image_paths, hashes, compared_pairs, current_index): Finds duplicates for a specific image.
+        _find_and_handle_duplicates_for_image(filename, image_hash, image_paths, hashes,
+            compared_pairs, current_index): Finds duplicates for a specific image.
         stop(): Stops the worker thread.
         pause(): Pauses the worker thread.
         resume(): Resumes the worker thread.
@@ -93,7 +95,8 @@ class ImageSimilarityWorker(threading.Thread):
             self._compare_images()
         except Exception as e:
             self.error = e
-            notifier.error("Error in similarity comparison worker thread", exception=e)
+            notifier.error(
+                "Error in similarity comparison worker thread", exception=e)
         finally:
             if self.completion_callback:
                 self.completion_callback()
@@ -103,7 +106,8 @@ class ImageSimilarityWorker(threading.Thread):
         Compares all images in the folder in the background.
 
         This method retrieves all image paths, calculates their hashes, and compares them
-        to find duplicates. It updates the progress and handles pausing and stopping of the worker thread.
+        to find duplicates. It updates the progress and handles pausing and stopping of
+        the worker thread.
         """
         # Get all image paths
         image_paths = self._retrieve_image_file_paths()
@@ -172,7 +176,7 @@ class ImageSimilarityWorker(threading.Thread):
                 if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
             ]
         except Exception as e:
-            notifier.error(f"Error getting image paths", exception=e)
+            notifier.error("Error getting image paths", exception=e)
             return []
 
     def _find_and_handle_duplicates_for_image(

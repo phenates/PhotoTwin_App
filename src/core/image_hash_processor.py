@@ -7,10 +7,10 @@ Handles image hash calculation and similarity comparison.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
-import imagehash
 
-from src.utils.exceptions import ImageHashError, ImageProcessingError
+import imagehash
+from PIL import Image
+
 from src.utils.app_notifier import notifier
 
 
@@ -23,8 +23,10 @@ class ImageHashProcessor:
 
     Methods:
         compute_image_hash(image_path, hash_size): Computes the hash of a given image.
-        determine_similarity_score(hash1, hash2): Determines the similarity score between two image hashes.
-        parallel_process_image_hashes(image_paths, hash_size, max_workers=None): Processes image hashes in parallel.
+        determine_similarity_score(hash1, hash2): Determines the similarity score between two image
+                                                    hashes.
+        parallel_process_image_hashes(image_paths, hash_size, max_workers=None): Processes image
+                                                                                hashes in parallel.
     """
 
     @staticmethod
@@ -42,14 +44,16 @@ class ImageHashProcessor:
         try:
             notifier.debug(f"Computing hash for: {image_path}")
             image = Image.open(image_path)
-            image = image.resize((hash_size, hash_size), Image.LANCZOS)
+            image = image.resize((hash_size, hash_size),
+                                 Image.Resampling.LANCZOS)
             image_hash = imagehash.phash(image)
             return image_path, image_hash
         except FileNotFoundError as e:
             notifier.error(f"Image file not found: {image_path}", exception=e)
             return image_path, None
         except Exception as e:
-            notifier.error(f"Error computing hash for {image_path}", exception=e)
+            notifier.error(
+                f"Error computing hash for {image_path}", exception=e)
             return image_path, None
 
     @staticmethod

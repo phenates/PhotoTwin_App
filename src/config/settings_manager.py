@@ -8,12 +8,14 @@ between application sessions.
 """
 
 import json
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from dataclasses import dataclass, asdict
 from typing import Optional
-from src.config.constants import DEFAULT_THRESHOLD, DEFAULT_HASH_SIZE, DEFAULT_THEME
-from src.utils.exceptions import ConfigurationError
+
+from src.config.constants import (DEFAULT_HASH_SIZE, DEFAULT_THEME,
+                                  DEFAULT_THRESHOLD)
 from src.utils.app_notifier import notifier
+from src.utils.exceptions import ConfigurationError
 
 
 @dataclass
