@@ -13,7 +13,7 @@ Key Features:
 - Similarity Detection: Utilizes image hashes and a similarity score to compare images.
 - Visualization and Choice: Displays similar images side by side for informed decision-making.
 - Automated Archiving: Moves selected images to an archive folder for better organization.
-- Customization: Adjust the similarity threshold according to your needs.
+- Customization: Adjust the similarity threshold according to your needs. 
 
 @author: phenates
 License: [License type, if applicable]
