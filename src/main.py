@@ -270,7 +270,8 @@ class PhotoTwinApp:
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
-            file_utils=self.file_utils
+            file_utils=self.file_utils,
+            use_kdtree_optimization=self.ui_manager.use_lsh_var.get()  # Renamed parameter
         )
 
         # Start the similarity process

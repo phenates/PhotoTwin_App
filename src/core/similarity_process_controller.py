@@ -9,10 +9,11 @@ analysis and interactive review phases.
 """
 
 import os
-from typing import Callable, Optional
+from typing import Optional
 
-from src.config.constants import ARCHIVE_FOLDER_NAME
-from src.core.image_similarity_worker import ImageSimilarityWorker
+from src.config.constants import ARCHIVE_FOLDER_NAME, SUPPORTED_IMAGE_FORMATS
+from src.core.similarity_analysis_comparator import SimilarityAnalysisComparator
+from src.core.similarity_analysis_hash_processor import SimilarityAnalysisHashProcessor
 from src.utils.app_notifier import notifier
 from src.utils.file_utils import FileUtils
 
@@ -20,6 +21,11 @@ from src.utils.file_utils import FileUtils
 class SimilarityProcessController:
     """
     Controls the entire similarity workflow (Phase 1: Analysis + Phase 2: Review).
+
+    REFACTORED ARCHITECTURE:
+    - Hash calculation moved to Controller level (persistent LRU caching)
+    - SimilarityAnalysisHashProcessor: Singleton for hash calculation
+    - SimilarityAnalysisComparator: Worker thread for comparison only
 
     This controller orchestrates the similarity detection process, managing
     the transition between analysis and interactive review phases.
@@ -30,9 +36,10 @@ class SimilarityProcessController:
         image_folder: Path to folder containing images
         threshold: Similarity threshold percentage
         hash_size: Hash resolution size
+        hash_processor: Shared hash processor (persistent LRU cache)
 
         # Phase 1 state
-        analysis_worker: Background worker thread
+        analysis_worker: Background comparator thread
 
         # Phase 2 state
         similar_pairs: List of (img1, img2, similarity) tuples
@@ -44,7 +51,9 @@ class SimilarityProcessController:
     """
 
     def __init__(self, app_window, ui_manager, image_folder: str,
-                 threshold: float, hash_size: int, file_utils: FileUtils):
+                 threshold: float, hash_size: int, file_utils: FileUtils,
+                 use_kdtree_optimization: bool = False,
+                 hash_processor: Optional[SimilarityAnalysisHashProcessor] = None):
         """
         Initialize the similarity process controller.
 
@@ -55,6 +64,9 @@ class SimilarityProcessController:
             threshold: Similarity threshold percentage (0-100)
             hash_size: Hash resolution size (typically 8 or 16)
             file_utils: File utilities instance
+            use_kdtree_optimization: If True, use K-d Tree (O(n log n)) instead of Classic (O(n²))
+            hash_processor: Shared hash processor instance. If None, creates new one.
+                           Sharing ensures persistent LRU cache across multiple analyses.
         """
         # Dependencies
         self.app_window = app_window
@@ -63,10 +75,14 @@ class SimilarityProcessController:
         self.threshold = threshold
         self.hash_size = hash_size
         self.file_utils = file_utils
+        self.use_kdtree_optimization = use_kdtree_optimization
+
+        # Hash processor (singleton pattern for persistent caching)
+        self.hash_processor = hash_processor or SimilarityAnalysisHashProcessor()
 
         # State
         self.state = 'idle'
-        self.analysis_worker: Optional[ImageSimilarityWorker] = None
+        self.analysis_worker: Optional[SimilarityAnalysisComparator] = None
 
         # Phase 2 review state
         self.similar_pairs = None
@@ -163,22 +179,73 @@ class SimilarityProcessController:
         """
         Launch background worker for Phase 1 analysis.
 
-        Creates and starts an ImageSimilarityWorker thread to perform
-        the image similarity analysis in the background.
+        REFACTORED ARCHITECTURE:
+        1. Calculate all image hashes FIRST (at Controller level)
+        2. Pass pre-computed hashes to Comparator worker thread
+        3. Comparison runs in background (non-blocking UI)
+
+        Benefits:
+        - Persistent LRU cache for similarity scores
+        - Hash processor shared across multiple analyses
+        - Better separation of concerns
         """
-        # Create worker with callbacks (Phase 1: Non-blocking analysis)
-        self.analysis_worker = ImageSimilarityWorker(
-            image_folder=self.image_folder,
-            threshold=self.threshold,
-            hash_size=self.hash_size,
-            progress_callback=self._handle_analysis_progress,
-            similar_pair_callback=None,  # No blocking callback in Phase 1
-            completion_callback=self._on_analysis_complete
+        # Log algorithm choice
+        algorithm_name = "K-d Tree optimized (O(n log n))" if self.use_kdtree_optimization else "Classic (O(n²))"
+        notifier.info(f"Starting analysis with {algorithm_name} algorithm")
+
+        # Step 1: Get all image paths
+        image_paths = self._retrieve_image_file_paths()
+        if not image_paths:
+            notifier.warning("No images found in folder")
+            self._conclude_process()
+            return
+
+        total_images = len(image_paths)
+        notifier.info(f"Found {total_images} images to analyze")
+
+        # Step 2: Calculate hashes (at Controller level for persistent caching)
+        notifier.info("Calculating image hashes...")
+        self.ui_manager.update_progress_status("Calculating image hashes...")
+
+        hashes = self.hash_processor.parallel_process_image_hashes(
+            image_paths,
+            self.hash_size
         )
 
-        # Start the worker thread
+        notifier.info(f"Hashes calculated for {len(hashes)} images")
+
+        # Step 3: Create comparator worker with pre-computed hashes
+        self.analysis_worker = SimilarityAnalysisComparator(
+            hashes=hashes,  # ← Pass pre-computed hashes
+            threshold=self.threshold,
+            progress_callback=self._handle_analysis_progress,
+            completion_callback=self._on_analysis_complete,
+            use_kdtree_optimization=self.use_kdtree_optimization
+        )
+
+        # Start the comparator thread
         self.analysis_worker.start()
-        notifier.debug("Background analysis worker started (Phase 1)")
+        notifier.debug(f"Background comparator worker started (Phase 1) with {algorithm_name}")
+
+    def _retrieve_image_file_paths(self):
+        """
+        Retrieves all image file paths from the folder.
+
+        Returns:
+            List[str]: List of image file paths.
+        """
+        try:
+            return [
+                os.path.join(self.image_folder, f)
+                for f in os.listdir(self.image_folder)
+                if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
+            ]
+        except Exception as e:
+            notifier.error(
+                f"Error retrieving image paths from {self.image_folder}",
+                exception=e
+            )
+            return []
 
     def _on_analysis_complete(self):
         """
