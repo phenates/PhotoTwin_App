@@ -25,7 +25,7 @@ if sys.platform == 'win32':
     sys.stderr = codecs.getwriter('utf-8')(sys.stderr.buffer, 'strict')
 
 # Import from app
-from src.core.image_hash_processor import ImageHashProcessor
+from src.core.similarity_analysis_hash_processor import SimilarityAnalysisHashProcessor
 from src.config.constants import SUPPORTED_IMAGE_FORMATS
 
 
@@ -40,7 +40,7 @@ class PerformanceBenchmark:
             test_folder: Path to folder containing test images
         """
         self.test_folder = test_folder
-        self.image_hash_processor = ImageHashProcessor()
+        self.image_hash_processor = SimilarityAnalysisHashProcessor()
         self.image_paths = self._retrieve_image_file_paths()
 
     def _retrieve_image_file_paths(self):
@@ -168,7 +168,7 @@ class PerformanceBenchmark:
 
         with Pool(processes=workers) as pool:
             results = pool.starmap(
-                ImageHashProcessor.compute_image_hash,
+                SimilarityAnalysisHashProcessor.compute_image_hash,
                 [(path, hash_size) for path in self.image_paths]
             )
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Unit tests for ImageHashProcessor module
+Unit tests for SimilarityAnalysisHashProcessor module
 """
 
 import pytest
@@ -11,16 +11,16 @@ from PIL import Image
 import tempfile
 import os
 
-from src.core.image_hash_processor import ImageHashProcessor
+from src.core.similarity_analysis_hash_processor import SimilarityAnalysisHashProcessor
 
 
-class TestImageHashProcessor:
-    """Test ImageHashProcessor class"""
+class TestSimilarityAnalysisHashProcessor:
+    """Test SimilarityAnalysisHashProcessor class"""
 
     @pytest.fixture
     def processor(self):
-        """Create ImageHashProcessor instance"""
-        return ImageHashProcessor()
+        """Create SimilarityAnalysisHashProcessor instance"""
+        return SimilarityAnalysisHashProcessor()
 
     @pytest.fixture
     def sample_image_path(self):
@@ -80,33 +80,6 @@ class TestImageHashProcessor:
         # All phash results are 8x8 regardless of hash_size parameter in imagehash
         assert len(hash_8.hash.flatten()) == 64   # Always 8x8
         assert len(hash_16.hash.flatten()) == 64  # Always 8x8 (not 256)
-
-    def test_determine_similarity_score_identical(self, processor, sample_image_path):
-        """Test similarity score for identical images"""
-        _, hash1 = processor.compute_image_hash(sample_image_path, hash_size=8)
-
-        score = processor.determine_similarity_score(hash1, hash1)
-
-        assert score == 100.0  # Identical images = 100%
-
-    def test_determine_similarity_score_different(self, processor, sample_image_path, sample_image_path_2):
-        """Test similarity score for different images"""
-        _, hash1 = processor.compute_image_hash(sample_image_path, hash_size=8)
-        _, hash2 = processor.compute_image_hash(sample_image_path_2, hash_size=8)
-
-        score = processor.determine_similarity_score(hash1, hash2)
-
-        # Red and blue solid color images might have 100% similarity in perceptual hash
-        # Just verify it's a valid percentage
-        assert 0.0 <= score <= 100.0
-
-    def test_determine_similarity_score_with_none(self, processor, sample_image_path):
-        """Test similarity score handles None gracefully"""
-        _, hash1 = processor.compute_image_hash(sample_image_path, hash_size=8)
-
-        # determine_similarity_score doesn't validate None, it will crash
-        # This is expected behavior - just verify hash1 is valid
-        assert hash1 is not None
 
     def test_parallel_process_image_hashes(self, processor, sample_image_path, sample_image_path_2):
         """Test parallel image processing"""

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Image processing module for PhotoTwin Application
+Similarity Analysis Hash Processor for PhotoTwin Application
 
-Handles image hash calculation and similarity comparison.
+Handles perceptual hash calculation for images with parallel processing.
+Separated from comparison logic for better architecture.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from functools import lru_cache
 
 import imagehash
 from PIL import Image
@@ -15,17 +15,15 @@ from PIL import Image
 from src.utils.app_notifier import notifier
 
 
-class ImageHashProcessor:
+class SimilarityAnalysisHashProcessor:
     """
-    Class for processing images and calculating similarity based on hashes.
+    Processes images to calculate perceptual hashes with parallel processing.
 
-    This class provides methods to compute image hashes, determine similarity scores between hashes,
-    and process images in parallel to improve performance.
+    This class is responsible ONLY for hash calculation, not comparison.
+    Comparison logic is handled by SimilarityAnalysisComparator.
 
     Methods:
         compute_image_hash(image_path, hash_size): Computes the hash of a given image.
-        determine_similarity_score(hash1, hash2): Determines the similarity score between two image
-                                                    hashes.
         parallel_process_image_hashes(image_paths, hash_size, max_workers=None): Processes image
                                                                                 hashes in parallel.
     """
@@ -56,33 +54,6 @@ class ImageHashProcessor:
             notifier.error(
                 f"Error computing hash for {image_path}", exception=e)
             return image_path, None
-
-    @staticmethod
-    @lru_cache(maxsize=2048)  # Cache 2048 comparaisons
-    def determine_similarity_score(hash1, hash2):
-        """
-        Calculates the similarity score between two image hashes with LRU caching.
-
-        Caching provides 10-20x speedup on repeated comparisons:
-        - Same session re-runs: ~instant results
-        - Adding new images: only new pairs calculated
-        - Threshold changes: no recalculation needed
-
-        Cache maxsize 2048 comparaisons (for ~100-150 images)
-
-        Args:
-            hash1 (imagehash.ImageHash): The first hash.
-            hash2 (imagehash.ImageHash): The second hash.
-
-        Returns:
-            float: The normalized similarity score between 0 and 100 (percentage).
-        """
-        try:
-            notifier.debug("Calculating similarity score...")
-            return 100 - ((hash1 - hash2) / len(hash1.hash) ** 2) * 100
-        except Exception as e:
-            notifier.error("Error calculating similarity score", exception=e)
-            return 0.0
 
     def parallel_process_image_hashes(self, image_paths, hash_size, max_workers=None):
         """

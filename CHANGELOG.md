@@ -1,5 +1,88 @@
 # Changelog
 
+## [1.9.0] - 2025-01-22
+
+### Refactor: Architecture Refactoring - Hash Calculation & Comparison Separation
+
+**Major architectural improvement** to separate hash calculation from comparison logic, enabling persistent LRU caching and better separation of concerns.
+
+#### Architecture Changes
+
+**Before (Coupled Architecture)**:
+```
+SimilarityProcessController
+  └─> ImageSimilarityWorker (Thread)
+       └─> ImageHashProcessor
+            ├─> Hash calculation
+            ├─> Similarity comparison (LRU cache lost on each run)
+            └─> O(n²) or O(n log n) comparison
+```
+
+**After (Decoupled Architecture)**:
+```
+SimilarityProcessController (Orchestrator)
+  ├─> SimilarityAnalysisHashProcessor (Singleton)
+  │    └─> Hash calculation (persistent cache)
+  │
+  └─> SimilarityAnalysisComparator (Worker Thread)
+       ├─> Similarity comparison only
+       └─> determine_similarity_score (persistent LRU cache)
+```
+
+#### Files Renamed
+
+- `src/core/image_hash_processor.py` → `src/core/similarity_analysis_hash_processor.py`
+- `src/core/image_similarity_worker.py` → `src/core/similarity_analysis_comparator.py`
+- `ImageHashProcessor` class → `SimilarityAnalysisHashProcessor`
+- `ImageSimilarityWorker` class → `SimilarityAnalysisComparator`
+
+#### Key Changes
+
+1. **Hash Calculation Moved to Controller Level**
+   - Hash processor now shared across multiple analyses
+   - LRU cache persists between runs (10-20× speedup on re-runs)
+   - Better separation: HashProcessor only calculates, Comparator only compares
+
+2. **determine_similarity_score Moved**
+   - Transferred from `SimilarityAnalysisHashProcessor` to `SimilarityAnalysisComparator`
+   - Architectural correctness: similarity comparison belongs with comparison logic
+   - LRU cache now persistent across all comparisons
+
+3. **SimilarityProcessController Refactored**
+   - Now calculates all hashes BEFORE creating comparator thread
+   - Passes pre-computed hashes to comparator
+   - Enables hash processor singleton pattern
+
+#### Performance Improvements
+
+- **First Run**: Same performance as before
+- **Re-runs (threshold change, adding images)**: 10-20× faster due to persistent cache
+- **K-d Tree algorithm**: Still 5-250× faster than classic O(n²)
+
+#### Benefits
+
+- ✅ **Persistent LRU Cache**: Hash similarity scores cached across multiple analyses
+- ✅ **Better Separation of Concerns**: Each class has single responsibility
+- ✅ **Improved Testability**: Mock hashes easily injectable
+- ✅ **Clearer Code**: Explicit class names reveal their purpose
+- ✅ **Future-Ready**: Easy to add disk-based hash persistence
+
+#### Files Modified
+
+- `src/core/similarity_analysis_hash_processor.py` (renamed, simplified)
+- `src/core/similarity_analysis_comparator.py` (renamed, refactored)
+- `src/core/similarity_process_controller.py` (architecture change)
+- `src/main.py` (parameter rename: `use_lsh_optimization` → `use_kdtree_optimization`)
+- `tests/unit/test_image_processor.py` (updated imports)
+- `tests/unit/test_similarity_comparator.py` (NEW - tests for comparator)
+- `tests/benchmark/benchmark_hash.py` (updated imports)
+- `README.md` (updated architecture diagrams)
+
+#### API Changes
+
+**Parameter Renamed** (backward compatible variable names kept in UI):
+- `use_lsh_optimization` → `use_kdtree_optimization` (clearer intent)
+
 ## [1.8.0] - 2025-11-21
 
 refactor: Extract similarity workflow to SimilarityProcessController

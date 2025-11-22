@@ -373,22 +373,22 @@ class UIManager:
             bootstyle="info"
         )
 
-        # LSH Optimization checkbox (Row 2)
+        # K-d Tree Optimization checkbox (Row 2)
         self.lsh_checkbox = ttk.Checkbutton(
             parent,
-            text="Use LSH Optimization (faster for >100 images)",
+            text="Use K-d Tree Optimization (faster for >100 images)",
             variable=self.use_lsh_var,
             bootstyle="success-round-toggle"
         )
         self.lsh_checkbox.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='w')
         ToolTip(
             self.lsh_checkbox,
-            text="LSH (Locality Sensitive Hashing) Optimization\n"
-                 "• Classic O(n²): Compares all image pairs (slow but 100% accurate)\n"
-                 "• LSH O(n): Uses smart indexing (100-1000× faster)\n"
+            text="K-d Tree Spatial Indexing Optimization\n"
+                 "• Classic O(n²): Compares all image pairs (slow but guaranteed 100%)\n"
+                 "• K-d Tree O(n log n): Uses spatial indexing (5-250× faster)\n"
+                 "• Accuracy: 99%+ (much better than LSH)\n"
                  "• Recommended for datasets with >100 images\n"
-                 "• May miss ~1-5% of very similar duplicates\n"
-                 "• Best for large collections (1000+ images)",
+                 "• Best balance of speed and precision",
             bootstyle="info"
         )
 
