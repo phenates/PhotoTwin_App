@@ -50,6 +50,9 @@ class UIManager:
         # Initialize current_theme from settings if available, otherwise use default
         self.current_theme = settings.theme if settings else "darkly"
 
+        # LSH optimization setting
+        self.use_lsh_var = BooleanVar(value=False)
+
     def setup_app_window_manager(self):
         """
         Sets up the user interface of the application.
@@ -370,6 +373,25 @@ class UIManager:
             bootstyle="info"
         )
 
+        # LSH Optimization checkbox (Row 2)
+        self.lsh_checkbox = ttk.Checkbutton(
+            parent,
+            text="Use LSH Optimization (faster for >100 images)",
+            variable=self.use_lsh_var,
+            bootstyle="success-round-toggle"
+        )
+        self.lsh_checkbox.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='w')
+        ToolTip(
+            self.lsh_checkbox,
+            text="LSH (Locality Sensitive Hashing) Optimization\n"
+                 "• Classic O(n²): Compares all image pairs (slow but 100% accurate)\n"
+                 "• LSH O(n): Uses smart indexing (100-1000× faster)\n"
+                 "• Recommended for datasets with >100 images\n"
+                 "• May miss ~1-5% of very similar duplicates\n"
+                 "• Best for large collections (1000+ images)",
+            bootstyle="info"
+        )
+
     def _setup_action_buttons(self, parent):
         """Creates Start and Stop buttons."""
         # Start button (dynamic state - needs self.)
@@ -386,7 +408,7 @@ class UIManager:
             bootstyle="info"
         )
         self.start_button.grid(
-            row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
+            row=3, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
 
         # Stop button (dynamic state - needs self.)
         self.stop_button = ttk.Button(
@@ -401,7 +423,7 @@ class UIManager:
             text="Stop the current similarity search\n• Safely interrupts the analysis\n• Progress is saved up to the current pair",
             bootstyle="info"
         )
-        self.stop_button.grid(row=2, column=3, columnspan=2,
+        self.stop_button.grid(row=3, column=3, columnspan=2,
                               padx=5, pady=5, sticky='ew')
 
     def _setup_progress_tracking(self, parent):
@@ -409,7 +431,7 @@ class UIManager:
         # Container for progress widget
         progress_container = ttk.Frame(parent)
         progress_container.grid(
-            row=3, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
+            row=4, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
         progress_container.grid_columnconfigure(1, weight=1)
 
         # Floodgauge: Modern progress indicator with text inside

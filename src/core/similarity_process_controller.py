@@ -9,7 +9,7 @@ analysis and interactive review phases.
 """
 
 import os
-from typing import Callable, Optional
+from typing import Optional
 
 from src.config.constants import ARCHIVE_FOLDER_NAME
 from src.core.image_similarity_worker import ImageSimilarityWorker
@@ -44,7 +44,8 @@ class SimilarityProcessController:
     """
 
     def __init__(self, app_window, ui_manager, image_folder: str,
-                 threshold: float, hash_size: int, file_utils: FileUtils):
+                 threshold: float, hash_size: int, file_utils: FileUtils,
+                 use_lsh_optimization: bool = False):
         """
         Initialize the similarity process controller.
 
@@ -55,6 +56,7 @@ class SimilarityProcessController:
             threshold: Similarity threshold percentage (0-100)
             hash_size: Hash resolution size (typically 8 or 16)
             file_utils: File utilities instance
+            use_lsh_optimization: If True, use LSH optimization (O(n) instead of O(n²))
         """
         # Dependencies
         self.app_window = app_window
@@ -63,6 +65,7 @@ class SimilarityProcessController:
         self.threshold = threshold
         self.hash_size = hash_size
         self.file_utils = file_utils
+        self.use_lsh_optimization = use_lsh_optimization
 
         # State
         self.state = 'idle'
@@ -166,6 +169,10 @@ class SimilarityProcessController:
         Creates and starts an ImageSimilarityWorker thread to perform
         the image similarity analysis in the background.
         """
+        # Log algorithm choice
+        algorithm_name = "LSH-optimized (O(n))" if self.use_lsh_optimization else "Classic (O(n²))"
+        notifier.info(f"Starting analysis with {algorithm_name} algorithm")
+
         # Create worker with callbacks (Phase 1: Non-blocking analysis)
         self.analysis_worker = ImageSimilarityWorker(
             image_folder=self.image_folder,
@@ -173,12 +180,13 @@ class SimilarityProcessController:
             hash_size=self.hash_size,
             progress_callback=self._handle_analysis_progress,
             similar_pair_callback=None,  # No blocking callback in Phase 1
-            completion_callback=self._on_analysis_complete
+            completion_callback=self._on_analysis_complete,
+            use_lsh_optimization=self.use_lsh_optimization
         )
 
         # Start the worker thread
         self.analysis_worker.start()
-        notifier.debug("Background analysis worker started (Phase 1)")
+        notifier.debug(f"Background analysis worker started (Phase 1) with {algorithm_name}")
 
     def _on_analysis_complete(self):
         """

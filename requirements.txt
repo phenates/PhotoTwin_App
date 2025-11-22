@@ -3,3 +3,4 @@ imagehash>=4.3.1
 ttkbootstrap>=1.10.1
 exifread>=3.0.0
 markdown>=3.5.1
+datasketch>=1.7.0
