@@ -30,7 +30,7 @@ from ttkbootstrap.constants import *
 from src.config.constants import APP_NAME, REQUIRED_LIBRARIES, VERSION
 from src.config.settings_manager import SettingsManager
 from src.core.similarity_process_controller import SimilarityProcessController
-from src.ui.app_window_manager import UIManager
+from src.ui.ui_controller import UIController
 from src.utils.app_notifier import notifier
 from src.utils.file_utils import FileUtils
 
@@ -46,7 +46,7 @@ class PhotoTwinApp:
         required_libraries (dict): The libraries required for the application.
         image_folder (str): The path to the folder containing images.
         similarity_controller (SimilarityProcessController): Controller for similarity workflow.
-        ui_manager (UIManager): UI manager for layout and interactions.
+        ui_controller (UIController): UI controller for orchestrating the interface.
         file_utils (FileUtils): Utility for file operations.
     """
 
@@ -91,18 +91,18 @@ class PhotoTwinApp:
         self.verify_required_libraries()
 
         # INITIALIZE CORE COMPONENTS
-        self.ui_manager = UIManager(self.app_window, self, self.settings)
+        self.ui_controller = UIController(self.app_window, self, self.settings)
         self.file_utils = FileUtils()
 
-        # INITIALIZE SIMILARITY CONTROLLER (after UI manager)
+        # INITIALIZE SIMILARITY CONTROLLER (after UI controller)
         self.similarity_controller = None  # Will be initialized when needed
 
         # BUILD USER INTERFACE
-        self.ui_manager.setup_app_window_manager()
+        self.ui_controller.setup_ui()
 
         # CONNECT NOTIFIER AND EVENT HANDLERS
         # Connect notifier to UI log widget for live logging
-        notifier.set_ui_widget(self.ui_manager.log_text, self.app_window)
+        notifier.set_ui_widget(self.ui_controller.log_manager.log_text, self.app_window)
 
         # Register cleanup handler for window close event
         self.app_window.protocol(
@@ -195,12 +195,14 @@ class PhotoTwinApp:
                 self.settings.last_folder = self.image_folder if self.image_folder else ""
                 notifier.debug(
                     f"Settings, saving last_folder: {self.settings.last_folder}")
-                self.settings.threshold = float(
-                    self.ui_manager.threshold_entry.get())
-                self.settings.hash_size = int(
-                    self.ui_manager.hash_size_entry.get())
-                notifier.debug(
-                    f"Settings, saving similarity parameters: threshold={self.settings.threshold}, hash_size={self.settings.hash_size}")
+
+                # Get similarity frame to retrieve threshold and hash_size
+                similarity_frame = self.ui_controller.get_frame('similarity')
+                if similarity_frame:
+                    self.settings.threshold = float(similarity_frame.threshold_entry.get())
+                    self.settings.hash_size = int(similarity_frame.hash_size_entry.get())
+                    notifier.debug(
+                        f"Settings, saving similarity parameters: threshold={self.settings.threshold}, hash_size={self.settings.hash_size}")
 
                 # Save window size and position
                 self.settings.window_size = (
@@ -210,8 +212,7 @@ class PhotoTwinApp:
                 notifier.debug(
                     f"Settings, saving window geometry: size={self.settings.window_size}, position={self.settings.window_position}")
 
-                # Save current theme
-                self.settings.theme = self.ui_manager.current_theme
+                # Theme is already saved in settings by SettingsFrame
                 notifier.debug(
                     f"Settings, saving app theme: {self.settings.theme}")
 
@@ -263,15 +264,18 @@ class PhotoTwinApp:
         if not self._check_user_inputs():
             return
 
+        # Get similarity frame
+        similarity_frame = self.ui_controller.get_frame('similarity')
+
         # Initialize controller with current settings
         self.similarity_controller = SimilarityProcessController(
             app_window=self.app_window,
-            ui_manager=self.ui_manager,
+            ui_manager=similarity_frame,  # Pass similarity frame as ui_manager
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
             file_utils=self.file_utils,
-            use_kdtree_optimization=self.ui_manager.use_lsh_var.get()  # Renamed parameter
+            use_kdtree_optimization=similarity_frame.use_lsh_var.get()  # Renamed parameter
         )
 
         # Start the similarity process
@@ -285,9 +289,14 @@ class PhotoTwinApp:
         and returns True if the inputs are valid, otherwise False.
         """
         try:
-            self.threshold = float(self.ui_manager.threshold_entry.get())
-            self.hash_size = int(self.ui_manager.hash_size_entry.get())
-            return True
+            similarity_frame = self.ui_controller.get_frame('similarity')
+            if similarity_frame:
+                self.threshold = float(similarity_frame.threshold_entry.get())
+                self.hash_size = int(similarity_frame.hash_size_entry.get())
+                return True
+            else:
+                notifier.error("Similarity frame not found", show_dialog=True)
+                return False
         except ValueError:
             notifier.error(
                 "Invalid Input: Please enter valid numbers for the threshold and hash size.",
