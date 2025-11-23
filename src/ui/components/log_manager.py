@@ -44,7 +44,8 @@ class LogManager:
         """Creates the collapsible log widget."""
         # Container for log section
         self.log_container = ttk.Frame(self.parent)
-        self.log_container.grid(row=3, column=1, padx=10, pady=(0, 10), sticky='ew')
+        self.log_container.grid(row=3, column=1, padx=10,
+                                pady=(0, 10), sticky='ew')
         self.log_container.columnconfigure(1, weight=1)
 
         # Collapse toggle button
@@ -55,11 +56,12 @@ class LogManager:
             command=self.toggle_visibility,
             bootstyle="toolbutton"
         )
-        log_toggle_btn.grid(row=1, column=1, sticky='w', padx=5)
+        log_toggle_btn.grid(row=1, column=1, sticky='e', padx=5)
 
         # Collapsible content frame
         self.log_content_frame = ttk.Frame(self.log_container)
-        self.log_content_frame.grid(row=2, column=1, sticky='nsew', padx=5, pady=(5, 0))
+        self.log_content_frame.grid(
+            row=2, column=1, sticky='nsew', padx=5, pady=(5, 0))
         self.log_content_frame.columnconfigure(1, weight=1)
         self.log_content_frame.rowconfigure(1, weight=1)
         self.log_content_frame.grid_remove()  # Initially collapsed
@@ -193,7 +195,8 @@ class LogManager:
                         (self.tag,)
                     )
                 elif "Moving similar image" in str:
-                    parts = str.split("Moving similar image to archive_PhotoTwin: ")
+                    parts = str.split(
+                        "Moving similar image to archive_PhotoTwin: ")
                     self.widget.insert(END, parts[0], (self.tag,))
                     # Extract only the file name
                     image_name = os.path.basename(parts[1])

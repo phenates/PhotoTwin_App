@@ -31,27 +31,21 @@ class WelcomeFrame(ttk.Frame):
         super().__init__(parent)
         self.controller = controller
 
-        # Configure grid
+        # Configure grid and padding
         self.columnconfigure(1, weight=1)
-        self.rowconfigure(1, weight=1)
-        self.rowconfigure(2, weight=1)
+        self.rowconfigure(1, weight=0)  # Dashboard: fixed
+        self.rowconfigure(2, weight=1)  # Help: expandable
+        self.configure(padding=20)
 
         self._setup_ui()
 
     def _setup_ui(self):
         """Sets up the UI components."""
-        # Main container with padding
-        main_container = ttk.Frame(self, padding=20)
-        main_container.grid(row=1, column=1, sticky='nsew')
-        main_container.columnconfigure(1, weight=1)
-        main_container.rowconfigure(1, weight=0)
-        main_container.rowconfigure(2, weight=1)
-
         # Row 1: Dashboard section
-        self._setup_dashboard_section(main_container)
+        self._setup_dashboard_section(self)
 
         # Row 2: Help section
-        self._setup_help_section(main_container)
+        self._setup_help_section(self)
 
     def _setup_dashboard_section(self, parent):
         """
@@ -155,6 +149,7 @@ class WelcomeFrame(ttk.Frame):
             padding=15
         )
         help_frame.grid(row=2, column=1, sticky='nsew')
+        help_frame.rowconfigure(1, weight=1)
         help_frame.columnconfigure(1, weight=1)
 
         # Features description
@@ -195,7 +190,7 @@ PhotoTwin is a powerful image management tool with the following features:
             help_frame,
             wrap='word',
             height=20,
-            font=("Helvetica", 10)
+            font=("Helvetica", 12)
         )
         text_widget.grid(row=1, column=1, sticky='nsew')
         text_widget.insert('1.0', features_text.strip())

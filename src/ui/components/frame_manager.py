@@ -37,7 +37,8 @@ class FrameManager:
 
         # Create container for frames
         self.container = ttk.Frame(parent)
-        self.container.grid(row=2, column=1, sticky='nsew', padx=10, pady=(0, 5))
+        self.container.grid(row=2, column=1, sticky='nsew',
+                            padx=10, pady=(0, 5))
         self.container.columnconfigure(1, weight=1)
         self.container.rowconfigure(1, weight=1)
 

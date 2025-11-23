@@ -163,7 +163,8 @@ class UIController:
             size = size_pos[0].split('x')
             self.settings.window_size = (int(size[0]), int(size[1]))
             if len(size_pos) == 3:
-                self.settings.window_position = (int(size_pos[1]), int(size_pos[2]))
+                self.settings.window_position = (
+                    int(size_pos[1]), int(size_pos[2]))
 
         # Call controller's close handler
         if hasattr(self.controller, 'close_app'):
