@@ -9,15 +9,16 @@ Frame for the similarity detection functionality.
 import os
 import subprocess
 import sys
-from tkinter import END, BooleanVar, filedialog
-from PIL import Image, ImageTk
+from tkinter import BooleanVar, filedialog
+
 import ttkbootstrap as ttk
+from PIL import Image, ImageTk
 from ttkbootstrap.constants import *
 from ttkbootstrap.tooltip import ToolTip
 from ttkbootstrap.validation import *
 
-from src.utils.metadata_viewer import MetadataViewer
 from src.utils.app_notifier import notifier
+from src.utils.metadata_viewer import MetadataViewer
 
 
 class SimilarityFrame(ttk.Frame):
@@ -49,6 +50,9 @@ class SimilarityFrame(ttk.Frame):
 
         # LSH optimization setting
         self.use_lsh_var = BooleanVar(value=False)
+
+        # Font size for classic tkinter widget not configured via style
+        self.font_size = controller.settings.font_size
 
         # Configure grid
         self.columnconfigure(1, weight=1)
@@ -104,9 +108,10 @@ class SimilarityFrame(ttk.Frame):
         self.folder_path_label = ttk.Label(
             section,
             text="No folder selected",
-            wraplength=350
+            wraplength=550
         )
-        self.folder_path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
+        self.folder_path_label.grid(
+            row=2, column=1, padx=5, pady=5, sticky='ew')
 
     def _setup_parameters_section(self, parent, row, column):
         """Creates parameters and actions section."""
@@ -129,7 +134,8 @@ class SimilarityFrame(ttk.Frame):
         ttk.Label(parent, text="Similarity Threshold (%):").grid(
             row=1, column=1, padx=5, pady=5, sticky='e'
         )
-        self.threshold_entry = ttk.Entry(parent)
+
+        self.threshold_entry = ttk.Entry(parent, width=5)
         self.threshold_entry.insert(0, str(self.controller.threshold))
         self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
         add_range_validation(self.threshold_entry, 50, 100, when='focus')
@@ -143,7 +149,8 @@ class SimilarityFrame(ttk.Frame):
         ttk.Label(parent, text="Comparison Resolution:").grid(
             row=1, column=3, padx=5, pady=5, sticky='e'
         )
-        self.hash_size_entry = ttk.Entry(parent)
+
+        self.hash_size_entry = ttk.Entry(parent, width=5)
         self.hash_size_entry.insert(0, str(self.controller.hash_size))
         self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
         add_range_validation(self.hash_size_entry, 8, 16, when='focus')
@@ -156,11 +163,11 @@ class SimilarityFrame(ttk.Frame):
         # K-d Tree Optimization checkbox
         self.lsh_checkbox = ttk.Checkbutton(
             parent,
-            text="Use K-d Tree Optimization (faster for >100 images)",
-            variable=self.use_lsh_var,
-            bootstyle="success-round-toggle"
+            text="Use K-d Tree Optimization ",
+            variable=self.use_lsh_var
         )
-        self.lsh_checkbox.grid(row=2, column=1, columnspan=2, padx=5, pady=5, sticky='w')
+        self.lsh_checkbox.grid(
+            row=1, column=5, columnspan=1, padx=5, pady=5, sticky='w')
         ToolTip(
             self.lsh_checkbox,
             text="K-d Tree Spatial Indexing Optimization\n"
@@ -187,7 +194,8 @@ class SimilarityFrame(ttk.Frame):
             text="Start analyzing images to find duplicates\n• Compares all images in the selected folder\n• Uses perceptual hashing algorithm\n• Can be stopped at any time",
             bootstyle="info"
         )
-        self.start_button.grid(row=3, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
+        self.start_button.grid(
+            row=2, column=1, columnspan=2, padx=5, pady=5, sticky='ew')
 
         # Stop button
         self.stop_button = ttk.Button(
@@ -202,20 +210,24 @@ class SimilarityFrame(ttk.Frame):
             text="Stop the current similarity search\n• Safely interrupts the analysis\n• Progress is saved up to the current pair",
             bootstyle="info"
         )
-        self.stop_button.grid(row=3, column=3, columnspan=2, padx=5, pady=5, sticky='ew')
+        self.stop_button.grid(
+            row=2, column=4, columnspan=2, padx=5, pady=5, sticky='ew')
 
     def _setup_progress_tracking(self, parent):
         """Creates progress tracking with progress bar."""
         progress_container = ttk.Frame(parent)
-        progress_container.grid(row=4, column=1, columnspan=4, padx=5, pady=5, sticky='ew')
+        progress_container.grid(
+            row=3, column=1, columnspan=5, padx=5, pady=5, sticky='ew')
         progress_container.grid_columnconfigure(1, weight=1)
+
+        # font_size = self.controller.settings.font_size
 
         # Floodgauge: Modern progress indicator
         self.progress_bar = ttk.Floodgauge(
             progress_container,
             bootstyle="info",
-            font=("Helvetica", 10, "bold"),
-            thickness=16,
+            font=("Helvetica", self.font_size, "bold"),
+            thickness=20,
             mode='determinate',
             maximum=100,
             value=0,
@@ -256,8 +268,7 @@ class SimilarityFrame(ttk.Frame):
         """Creates filename and similarity labels."""
         self.image_name_label1 = ttk.Label(
             self.image_frame,
-            font=("Helvetica", 10, "bold"),
-            foreground="blue"
+            style="TLabel"
         )
         self.image_name_label1.grid(row=2, column=1, padx=0, pady=5)
 
@@ -266,8 +277,7 @@ class SimilarityFrame(ttk.Frame):
 
         self.image_name_label2 = ttk.Label(
             self.image_frame,
-            font=("Helvetica", 10, "bold"),
-            foreground="blue"
+            style="TLabel"
         )
         self.image_name_label2.grid(row=2, column=3, padx=0, pady=5)
 
@@ -368,15 +378,18 @@ class SimilarityFrame(ttk.Frame):
         Args:
             window: Main window to bind shortcuts to
         """
-        window.bind('<Left>', lambda _: self.set_archive_choice(self.current_image_path1))
-        window.bind('<Right>', lambda _: self.set_archive_choice(self.current_image_path2))
+        window.bind('<Left>', lambda _: self.set_archive_choice(
+            self.current_image_path1))
+        window.bind('<Right>', lambda _: self.set_archive_choice(
+            self.current_image_path2))
         window.bind('<Down>', lambda _: self.skip_operation())
 
     def select_folder(self):
         """Opens dialog to select folder containing images."""
         try:
             initial_dir = self.controller.image_folder if self.controller.image_folder else None
-            self.controller.image_folder = filedialog.askdirectory(initialdir=initial_dir)
+            self.controller.image_folder = filedialog.askdirectory(
+                initialdir=initial_dir)
             if self.controller.image_folder:
                 self.folder_path_label.config(
                     text=f"Folder selected: {self.controller.image_folder}"
@@ -457,7 +470,8 @@ class SimilarityFrame(ttk.Frame):
         # Update labels
         self.image_name_label1.config(text=os.path.basename(image_path1))
         self.image_name_label2.config(text=os.path.basename(image_path2))
-        self.info_label.config(text=f"Similarity Score: {similarity_score:.2f}%")
+        self.info_label.config(
+            text=f"Similarity Score: {similarity_score:.2f}%")
 
         # Display buttons
         self.archive_button1.grid()
@@ -493,7 +507,8 @@ class SimilarityFrame(ttk.Frame):
         """Display metadata information for an image."""
         try:
             if not image_path or not os.path.exists(image_path):
-                notifier.error("Image file not found or not selected.", show_dialog=True)
+                notifier.error(
+                    "Image file not found or not selected.", show_dialog=True)
                 return
 
             viewer = MetadataViewer(self.winfo_toplevel(), image_path)

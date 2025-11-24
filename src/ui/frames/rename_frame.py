@@ -9,6 +9,7 @@ Frame for batch renaming images by date.
 import os
 from datetime import datetime
 from tkinter import END, filedialog
+
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from ttkbootstrap.tooltip import ToolTip
@@ -37,6 +38,9 @@ class RenameFrame(ttk.Frame):
         """
         super().__init__(parent)
         self.controller = controller
+
+        # Font size for classic tkinter widget not configured via style
+        self.font_size = controller.settings.font_size
 
         # Configure grid
         self.columnconfigure(1, weight=1)
@@ -92,9 +96,10 @@ class RenameFrame(ttk.Frame):
         self.folder_path_label = ttk.Label(
             section,
             text="No folder selected",
-            wraplength=350
+            wraplength=550
         )
-        self.folder_path_label.grid(row=2, column=1, padx=5, pady=5, sticky='ew')
+        self.folder_path_label.grid(
+            row=2, column=1, padx=5, pady=5, sticky='ew')
 
     def _setup_parameters_section(self, parent, row, column):
         """Creates parameters and actions section."""
@@ -188,7 +193,7 @@ class RenameFrame(ttk.Frame):
             results_frame,
             wrap="word",
             height=12,
-            font=("Consolas", 12)
+            font=("Consolas", self.font_size)
         )
         self.rename_results_text.grid(row=1, column=1, sticky='nsew')
 
@@ -224,7 +229,8 @@ class RenameFrame(ttk.Frame):
             return
 
         if not os.path.exists(folder):
-            notifier.error("The selected folder does not exist", show_dialog=True)
+            notifier.error("The selected folder does not exist",
+                           show_dialog=True)
             return
 
         # Rename images
@@ -249,10 +255,12 @@ class RenameFrame(ttk.Frame):
         """Opens dialog to select folder containing images."""
         try:
             initial_dir = self.controller.image_folder if self.controller.image_folder else None
-            self.controller.image_folder = filedialog.askdirectory(initialdir=initial_dir)
+            self.controller.image_folder = filedialog.askdirectory(
+                initialdir=initial_dir)
             if self.controller.image_folder:
                 self.folder_path_label.config(
                     text=f"Folder selected: {self.controller.image_folder}"
+                    # text="Folder selected:\n" + self.controller.image_folder
                 )
         except Exception as e:
             notifier.error("Failed to select folder", exception=e)

@@ -9,6 +9,8 @@ Dashboard and help/description frame for the PhotoTwin application.
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 
+from src.config.constants import VERSION
+
 
 class WelcomeFrame(ttk.Frame):
     """
@@ -30,6 +32,9 @@ class WelcomeFrame(ttk.Frame):
         """
         super().__init__(parent)
         self.controller = controller
+
+        # Font size for classic tkinter widget not configured via style
+        self.font_size = controller.settings.font_size
 
         # Configure grid and padding
         self.columnconfigure(1, weight=1)
@@ -65,10 +70,11 @@ class WelcomeFrame(ttk.Frame):
         dashboard_frame.columnconfigure(3, weight=1)
 
         # Welcome title
+        # app_version = self.controller.settings.version if self.controller.settings else "v..."
         title_label = ttk.Label(
             dashboard_frame,
-            text="Welcome to PhotoTwin!",
-            font=("Helvetica", 18, "bold")
+            text=f"! Welcome to PhotoTwin {VERSION} !",
+            style="Title.TLabel"
         )
         title_label.grid(row=1, column=1, columnspan=3, pady=(0, 15))
 
@@ -78,7 +84,7 @@ class WelcomeFrame(ttk.Frame):
             row=2, column=1,
             title="Images Analyzed",
             value="0",
-            icon="🖼️"
+            icon="📷"
         )
 
         self._create_stat_card(
@@ -116,7 +122,7 @@ class WelcomeFrame(ttk.Frame):
         icon_label = ttk.Label(
             card,
             text=icon,
-            font=("Helvetica", 24)
+            style="Title.TLabel"
         )
         icon_label.pack(pady=(10, 5))
 
@@ -124,15 +130,14 @@ class WelcomeFrame(ttk.Frame):
         value_label = ttk.Label(
             card,
             text=value,
-            font=("Helvetica", 20, "bold")
+            style="Subtitle.TLabel"
         )
         value_label.pack()
 
         # Title
         title_label = ttk.Label(
             card,
-            text=title,
-            font=("Helvetica", 10)
+            text=title
         )
         title_label.pack(pady=(5, 10))
 
@@ -190,7 +195,7 @@ PhotoTwin is a powerful image management tool with the following features:
             help_frame,
             wrap='word',
             height=20,
-            font=("Helvetica", 12)
+            font=("Helvetica", self.font_size)
         )
         text_widget.grid(row=1, column=1, sticky='nsew')
         text_widget.insert('1.0', features_text.strip())

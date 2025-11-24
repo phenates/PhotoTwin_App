@@ -7,6 +7,7 @@ Frame for application settings and preferences.
 """
 
 from tkinter import filedialog
+
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from ttkbootstrap.tooltip import ToolTip
@@ -40,26 +41,27 @@ class SettingsFrame(ttk.Frame):
         super().__init__(parent)
         self.controller = controller
 
+        # Font size for classic tkinter widget not configured via style
+        self.font_size = controller.settings.font_size
+
         # Configure grid
         self.columnconfigure(1, weight=1)
-        self.rowconfigure(1, weight=1)
+        self.rowconfigure(2, weight=1)
+        self.rowconfigure(1, weight=0)
+        self.rowconfigure(3, weight=0)
 
         self._setup_ui()
 
     def _setup_ui(self):
         """Sets up the UI components."""
-        # Main container with padding
-        main_container = ttk.Frame(self, padding=20)
-        main_container.grid(row=1, column=1, sticky='nsew')
-        main_container.columnconfigure(1, weight=1)
-        main_container.rowconfigure(1, weight=0)
-        main_container.rowconfigure(2, weight=0)
-        main_container.rowconfigure(3, weight=1)
+       # Row 1: Apparence section
+        self._setup_appearance_section(self)
 
-        # Settings sections
-        self._setup_appearance_section(main_container)
-        self._setup_paths_section(main_container)
-        self._setup_actions_section(main_container)
+        # Row 1: Default Path section
+        self._setup_paths_section(self)
+
+        # Row 1: Buttons section
+        self._setup_actions_section(self)
 
     def _setup_appearance_section(self, parent):
         """
@@ -71,6 +73,7 @@ class SettingsFrame(ttk.Frame):
         appearance_frame = ttk.Labelframe(
             parent,
             text=" ⚙️ Appearance ",
+            # bootstyle=INFO,
             padding=15
         )
         appearance_frame.grid(row=1, column=1, sticky='ew', pady=(0, 10))
@@ -81,59 +84,92 @@ class SettingsFrame(ttk.Frame):
         ttk.Label(
             appearance_frame,
             text="Theme:",
-            font=("Helvetica", 11, "bold")
+            style="Subtitle.TLabel"
         ).grid(row=1, column=1, sticky='w', pady=(0, 10), columnspan=2)
 
         # Dark themes section
-        dark_frame = ttk.Labelframe(appearance_frame, text=" Dark Themes ", padding=10)
+        dark_frame = ttk.Labelframe(
+            appearance_frame,
+            text=" 🌙 Dark Themes ",
+            padding=10
+        )
         dark_frame.grid(row=2, column=1, sticky='nsew', padx=(0, 5), pady=5)
 
         for idx, theme in enumerate(self.DARK_THEMES):
             btn = ttk.Button(
                 dark_frame,
                 text=theme.capitalize(),
-                bootstyle="dark-outline",
+                bootstyle="info-outline",
                 command=lambda t=theme: self._on_theme_change(t)
             )
-            btn.grid(row=idx, column=1, pady=3, sticky='ew')
+            btn.grid(row=1, column=idx, padx=3, sticky='ew')
             ToolTip(btn, text=f"Apply {theme} theme", bootstyle="info")
 
         # Light themes section
-        light_frame = ttk.Labelframe(appearance_frame, text=" Light Themes ", padding=10)
+        light_frame = ttk.Labelframe(
+            appearance_frame,
+            text=" 🔆 Light Themes ",
+            # bootstyle=INFO,
+            padding=10
+        )
         light_frame.grid(row=2, column=2, sticky='nsew', padx=(5, 0), pady=5)
 
         for idx, theme in enumerate(self.LIGHT_THEMES):
             btn = ttk.Button(
                 light_frame,
                 text=theme.capitalize(),
-                bootstyle="light-outline",
+                bootstyle="info-outline",
                 command=lambda t=theme: self._on_theme_change(t)
             )
-            btn.grid(row=idx, column=1, pady=3, sticky='ew')
+            btn.grid(row=1, column=idx, padx=3, sticky='ew')
             ToolTip(btn, text=f"Apply {theme} theme", bootstyle="info")
 
         # Current theme indicator
         self.current_theme_label = ttk.Label(
             appearance_frame,
-            text=f"Current theme: {self.controller.settings.theme}",
-            font=("Helvetica", 10, "italic")
+            text=f"Current theme: {self.controller.settings.theme}"
         )
-        self.current_theme_label.grid(row=3, column=1, columnspan=2, pady=(10, 0))
+        self.current_theme_label.grid(
+            row=3, column=1, columnspan=2, pady=(10, 0))
 
-        # Font size (placeholder for future implementation)
+        # Font size control
         ttk.Label(
             appearance_frame,
-            text="Font Size:",
-            font=("Helvetica", 11, "bold")
+            text="Font Size:"
         ).grid(row=4, column=1, sticky='w', pady=(20, 5), columnspan=2)
 
-        font_info = ttk.Label(
-            appearance_frame,
-            text="Coming soon: Adjustable font size",
-            font=("Helvetica", 10, "italic"),
-            foreground="gray"
+        # Font size slider
+        font_size_frame = ttk.Frame(appearance_frame)
+        font_size_frame.grid(row=5, column=1, columnspan=2,
+                             sticky='ew', pady=(0, 5))
+        font_size_frame.columnconfigure(1, weight=1)
+
+        current_font_size = self.controller.settings.font_size if self.controller.settings else 10
+
+        self.font_size_var = ttk.IntVar(value=current_font_size)
+
+        font_size_slider = ttk.Scale(
+            font_size_frame,
+            from_=8,
+            to=16,
+            orient='horizontal',
+            variable=self.font_size_var,
+            command=self._on_font_size_change
         )
-        font_info.grid(row=5, column=1, columnspan=2, sticky='w', pady=(0, 5))
+        font_size_slider.grid(row=1, column=1, sticky='ew', padx=(0, 10))
+
+        self.font_size_label = ttk.Label(
+            font_size_frame,
+            text=f"{current_font_size}pt",
+            width=6
+        )
+        self.font_size_label.grid(row=1, column=2)
+
+        ToolTip(
+            font_size_slider,
+            text="Adjust the base font size for all UI elements (8-16pt)\nChanges apply immediately",
+            bootstyle="info"
+        )
 
     def _setup_paths_section(self, parent):
         """
@@ -145,6 +181,7 @@ class SettingsFrame(ttk.Frame):
         paths_frame = ttk.Labelframe(
             parent,
             text=" 📁 Default Paths ",
+            # bootstyle=INFO,
             padding=15
         )
         paths_frame.grid(row=2, column=1, sticky='ew', pady=(0, 10))
@@ -153,18 +190,18 @@ class SettingsFrame(ttk.Frame):
         # Default folder path
         ttk.Label(
             paths_frame,
-            text="Default Image Folder:",
-            font=("Helvetica", 10)
+            text="Default Image Folder:"
         ).grid(row=1, column=1, sticky='w', padx=(0, 10))
 
         self.default_folder_label = ttk.Label(
             paths_frame,
             text=self.controller.settings.last_folder or "Not set",
-            wraplength=400,
+            wraplength=800,
             relief="sunken",
             padding=5
         )
-        self.default_folder_label.grid(row=1, column=2, sticky='ew', padx=(0, 10))
+        self.default_folder_label.grid(
+            row=1, column=2, sticky='ew', padx=(0, 10))
 
         change_folder_btn = ttk.Button(
             paths_frame,
@@ -241,7 +278,29 @@ class SettingsFrame(ttk.Frame):
 
             notifier.info(f"Theme changed to '{theme_name}'")
         except Exception as e:
-            notifier.error(f"Failed to apply theme '{theme_name}'", exception=e)
+            notifier.error(
+                f"Failed to apply theme '{theme_name}'", exception=e)
+
+    def _on_font_size_change(self, value):
+        """
+        Handles font size change event.
+
+        Args:
+            value: New font size value (as string from slider)
+        """
+        try:
+            font_size = int(float(value))
+
+            # Update label
+            self.font_size_label.config(text=f"{font_size}pt")
+
+            # Apply font size globally via UIController
+            ui_controller = self.controller.ui_controller
+            if ui_controller:
+                ui_controller.apply_font_size(font_size)
+                notifier.info(f"Font size changed to {font_size}pt")
+        except Exception as e:
+            notifier.error("Failed to apply font size", exception=e)
 
     def _change_default_folder(self):
         """Opens dialog to change default folder."""
@@ -271,7 +330,8 @@ class SettingsFrame(ttk.Frame):
             else:
                 notifier.error("Failed to save settings", show_dialog=True)
         except Exception as e:
-            notifier.error("Error saving settings", exception=e, show_dialog=True)
+            notifier.error("Error saving settings",
+                           exception=e, show_dialog=True)
 
     def _on_reset_settings(self):
         """Resets settings to defaults."""
@@ -305,7 +365,8 @@ class SettingsFrame(ttk.Frame):
 
                 notifier.info("Settings reset to defaults", show_dialog=True)
         except Exception as e:
-            notifier.error("Error resetting settings", exception=e, show_dialog=True)
+            notifier.error("Error resetting settings",
+                           exception=e, show_dialog=True)
 
     def on_show(self):
         """Called when the frame is displayed."""

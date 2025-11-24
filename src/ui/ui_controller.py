@@ -6,8 +6,9 @@ UI Controller for PhotoTwin Application
 Orchestrates the main window and UI components.
 """
 
-from src.ui.components import TopButtonBarManager, FrameManager, LogManager
-from src.ui.frames import WelcomeFrame, SimilarityFrame, RenameFrame, SettingsFrame
+from src.ui.components import FrameManager, LogManager, TopButtonBarManager
+from src.ui.frames import (RenameFrame, SettingsFrame, SimilarityFrame,
+                           WelcomeFrame)
 
 
 class UIController:
@@ -42,6 +43,63 @@ class UIController:
 
         # Track frames that need log widget
         self.frames_with_log = ['similarity', 'rename']
+
+        # Configure global styles
+        self._configure_global_styles()
+
+    def _configure_global_styles(self):
+        """
+        Configures global styles for the application.
+
+        This allows centralized control over:
+        - Font sizes (configurable from settings)
+        - Labelframe default bootstyle
+        - Other global UI preferences
+        """
+        style = self.app_window.style
+
+        # Get font size from settings (default: 10)
+        base_font_size = getattr(
+            self.settings, 'font_size', 10) if self.settings else 10
+
+        # Define font tuple
+        base_font = ('Helvetica', base_font_size)
+
+        # Configure global font sizes
+        # Default fonts for various widget types
+        style.configure('TLabel', font=base_font)
+        style.configure('TButton', font=base_font)
+        style.configure('TEntry', font=base_font)
+        style.configure('TCheckbutton', font=base_font)
+
+        # CRITICAL FIX for TEntry:
+        # ttkbootstrap doesn't respect font configurations for Entry widgets
+        # We need to use tkinter's option_add to set default fonts globally
+        self.app_window.option_add('*TEntry*Font', base_font)
+        self.app_window.option_add('*Entry.font', base_font)
+
+        # Also configure Entry bootstyle variants used by ttkbootstrap
+        bootstyles = [
+            'primary', 'secondary', 'success', 'info',
+            'warning', 'danger', 'light', 'dark'
+        ]
+
+        # Configure Entry variants
+        for bootstyle in bootstyles:
+            style.configure(f'{bootstyle}.TEntry', font=base_font)
+
+        # Note: Text widget is a classic tkinter widget, not ttk, so we can't configure it via style
+
+        # Labelframe with default INFO bootstyle
+        style.configure('TLabelframe', borderwidth=2)
+        style.configure('TLabelframe.Label', font=(
+            'Helvetica', base_font_size + 1, 'bold'))
+
+        # Title fonts (for headers)
+        style.configure('Title.TLabel', font=(
+            'Helvetica', base_font_size + 8, 'bold'))
+        style.configure('Subtitle.TLabel', font=(
+            'Helvetica', base_font_size + 2, 'bold'))
 
     def setup_ui(self):
         """Sets up the main user interface."""
@@ -188,3 +246,22 @@ class UIController:
         except Exception as e:
             from src.utils.app_notifier import notifier
             notifier.error("Failed to exit fullscreen", exception=e)
+
+    def apply_font_size(self, font_size):
+        """
+        Applies a new font size to all UI elements.
+
+        This method can be called from SettingsFrame when the user changes font size.
+
+        Args:
+            font_size (int): New base font size (recommended: 8-16)
+        """
+        # Update settings
+        if self.settings:
+            self.settings.font_size = font_size
+
+        # Reconfigure styles with new font size
+        self._configure_global_styles()
+
+        # Force UI refresh
+        self.app_window.update_idletasks()
