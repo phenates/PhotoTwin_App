@@ -67,7 +67,7 @@ class SimilarityFrame(ttk.Frame):
         self._setup_controls()
 
         # Row 2: Image comparison panel
-        self._setup_comparison_panel()
+        self._setup_review_panel()
 
     def _setup_controls(self):
         """Creates top controls for similarity search."""
@@ -239,98 +239,54 @@ class SimilarityFrame(ttk.Frame):
         self._progress_status = "Status: Idle"
         self._progress_value = 0.0
 
-    def _setup_comparison_panel(self):
-        """Creates the image comparison panel."""
+    def _setup_review_panel(self):
+        """Creates the image comparison panel with compact layout."""
         self.image_frame = ttk.Labelframe(self, text=" Image Comparison ")
         self.image_frame.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
 
-        # Configure grid
-        self.image_frame.columnconfigure(1, weight=1)  # Left: expandable
-        self.image_frame.columnconfigure(2, weight=0)  # Center: fixed
-        self.image_frame.columnconfigure(3, weight=1)  # Right: expandable
-        self.image_frame.rowconfigure(1, weight=1)     # Images: expandable
+        # Configure grid - compact 2-column layout
+        self.image_frame.columnconfigure(1, weight=1)  # Left image: expandable
+        self.image_frame.columnconfigure(
+            2, weight=1)  # Right image: expandable
+        # Images: expandable (maximum space)
+        self.image_frame.rowconfigure(1, weight=0)     # Info line: fixed
+        self.image_frame.rowconfigure(2, weight=1)     # age: expandable
+        self.image_frame.rowconfigure(3, weight=0)     # Controls line: fixed
 
+        self._setup_info_line()
         self._setup_image_displays()
-        self._setup_image_labels()
-        self._setup_archive_controls()
-        self._setup_metadata_controls()
-        self._setup_open_button()
+        self._setup_compact_controls()
 
-    def _setup_image_displays(self):
-        """Creates image display labels."""
-        self.image_label1 = ttk.Label(self.image_frame)
-        self.image_label1.grid(row=1, column=1, padx=0, pady=5)
+    def _setup_info_line(self):
+        """Creates compact info line: filename1 (Metadata) | similarity | (Metadata) filename2."""
+        info_container = ttk.Frame(self.image_frame)
+        info_container.grid(row=1, column=1, columnspan=2,
+                            sticky='ew', pady=(5, 0))
 
-        self.image_label2 = ttk.Label(self.image_frame)
-        self.image_label2.grid(row=1, column=3, padx=0, pady=5)
+        # Configure grid for 5-column layout
+        info_container.columnconfigure(1, weight=1)  # Left filename
+        # Left Metadata button (fixed)
+        info_container.columnconfigure(2, weight=1)
+        info_container.columnconfigure(
+            3, weight=0)  # Center similarity (fixed)
+        # Right Metadata button (fixed)
+        info_container.columnconfigure(4, weight=1)
+        info_container.columnconfigure(5, weight=1)  # Right filename
 
-    def _setup_image_labels(self):
-        """Creates filename and similarity labels."""
+        # Column 1: Left filename
         self.image_name_label1 = ttk.Label(
-            self.image_frame,
-            style="TLabel"
+            info_container,
+            text="",
+            style="TLabel",
+            anchor='e'
         )
-        self.image_name_label1.grid(row=2, column=1, padx=0, pady=5)
+        self.image_name_label1.grid(row=1, column=1, padx=(5, 2), sticky='e')
 
-        self.info_label = ttk.Label(self.image_frame, text="")
-        self.info_label.grid(row=2, column=1, columnspan=3, pady=5)
-
-        self.image_name_label2 = ttk.Label(
-            self.image_frame,
-            style="TLabel"
-        )
-        self.image_name_label2.grid(row=2, column=3, padx=0, pady=5)
-
-    def _setup_archive_controls(self):
-        """Creates Archive and Skip buttons."""
-        self.archive_button1 = ttk.Button(
-            self.image_frame,
-            text="Archive Image (◀)",
-            bootstyle="warning",
-            command=lambda: self.set_archive_choice(self.current_image_path1)
-        )
-        ToolTip(
-            self.archive_button1,
-            text="Archive the LEFT image (move to 'archived' subfolder)\n• Keyboard shortcut: ← (Left Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
-            bootstyle="info"
-        )
-        self.archive_button1.grid(row=3, column=1, pady=5)
-        self.archive_button1.grid_remove()
-
-        self.skip_button = ttk.Button(
-            self.image_frame,
-            text="Skip (▼)",
-            bootstyle="primary",
-            command=self.skip_operation
-        )
-        ToolTip(
-            self.skip_button,
-            text="Skip this pair and move to the next comparison\n• Keyboard shortcut: ↓ (Down Arrow)\n• No action will be taken on these images\n• You can review them later if needed",
-            bootstyle="info"
-        )
-        self.skip_button.grid(row=3, column=2, pady=5)
-        self.skip_button.grid_remove()
-
-        self.archive_button2 = ttk.Button(
-            self.image_frame,
-            text="Archive Image (▶)",
-            bootstyle="warning",
-            command=lambda: self.set_archive_choice(self.current_image_path2)
-        )
-        ToolTip(
-            self.archive_button2,
-            text="Archive the RIGHT image (move to 'archived' subfolder)\n• Keyboard shortcut: → (Right Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
-            bootstyle="info"
-        )
-        self.archive_button2.grid(row=3, column=3, pady=5)
-        self.archive_button2.grid_remove()
-
-    def _setup_metadata_controls(self):
-        """Creates Show Metadata buttons."""
+        # Column 2: Left Metadata button (link style)
         self.metadata_button1 = ttk.Button(
-            self.image_frame,
-            text="Show Metadata",
-            bootstyle="info-outline",
+            info_container,
+            text="(Metadata)",
+            bootstyle="info-link",
             command=lambda: self.show_metadata(self.current_image_path1)
         )
         ToolTip(
@@ -338,13 +294,33 @@ class SimilarityFrame(ttk.Frame):
             text="Display detailed EXIF metadata for the LEFT image\n• Camera settings, GPS location, date/time\n• File properties and dimensions\n• Helps decide which image to keep",
             bootstyle="info"
         )
-        self.metadata_button1.grid(row=4, column=1, pady=5)
+        self.metadata_button1.grid(row=1, column=2, padx=2, sticky='w')
         self.metadata_button1.grid_remove()
 
+        # Column 3: Center - Similarity score
+        self.info_label = ttk.Label(
+            info_container,
+            text="",
+            style="TLabel",
+            bootstyle="success",
+            anchor='center'
+        )
+        self.info_label.grid(row=1, column=3, padx=15)
+
+        # Column 4: Right filename
+        self.image_name_label2 = ttk.Label(
+            info_container,
+            text="",
+            style="TLabel",
+            anchor='w'
+        )
+        self.image_name_label2.grid(row=1, column=4, padx=(2, 5), sticky='e')
+
+        # Column 5: Right Metadata button (link style)
         self.metadata_button2 = ttk.Button(
-            self.image_frame,
-            text="Show Metadata",
-            bootstyle="info-outline",
+            info_container,
+            text="(Metadata)",
+            bootstyle="info-link",
             command=lambda: self.show_metadata(self.current_image_path2)
         )
         ToolTip(
@@ -352,14 +328,37 @@ class SimilarityFrame(ttk.Frame):
             text="Display detailed EXIF metadata for the RIGHT image\n• Camera settings, GPS location, date/time\n• File properties and dimensions\n• Helps decide which image to keep",
             bootstyle="info"
         )
-        self.metadata_button2.grid(row=4, column=3, pady=5)
+        self.metadata_button2.grid(row=1, column=5, padx=2, sticky='w')
         self.metadata_button2.grid_remove()
 
-    def _setup_open_button(self):
-        """Creates Open Images button."""
+    def _setup_image_displays(self):
+        """Creates image display labels in 2-column layout."""
+        self.image_label1 = ttk.Label(self.image_frame)
+        self.image_label1.grid(row=2, column=1, padx=5, pady=5, sticky='nsew')
+
+        self.image_label2 = ttk.Label(self.image_frame)
+        self.image_label2.grid(row=2, column=2, padx=5, pady=5, sticky='nsew')
+
+    def _setup_compact_controls(self):
+        """Creates control buttons matching keyboard arrow layout."""
+        controls_container = ttk.Frame(self.image_frame)
+        controls_container.grid(
+            row=3, column=1, columnspan=2, sticky='ew', pady=5)
+
+        # Configure grid: 6 columns for keyboard-style layout
+        # Layout mirrors keyboard arrows:
+        #           | Previous (↑) |
+        # | Archive L (←) | Skip (↓) | Archive R (→) |
+        # Plus: Open and Rotate on the right
+        for i in range(1, 7):
+            controls_container.columnconfigure(i, weight=1)
+
+        # === KEYBOARD-STYLE CONTROLS (matching arrow key layout) ===
+
+        # Column 1: Open Images
         self.open_button = ttk.Button(
-            self.image_frame,
-            text="Open Images",
+            controls_container,
+            text="Open",
             bootstyle="info",
             command=self.open_images
         )
@@ -368,12 +367,101 @@ class SimilarityFrame(ttk.Frame):
             text="Open both images in your default image viewer\n• Allows closer inspection at full resolution\n• Opens in separate windows for side-by-side comparison",
             bootstyle="info"
         )
-        self.open_button.grid(row=4, column=2, pady=5)
+        self.open_button.grid(row=1, column=1, padx=2, sticky='we')
         self.open_button.grid_remove()
+
+        # Column 2: Archive Image 1 (Left Arrow ←)
+        self.archive_button1 = ttk.Button(
+            controls_container,
+            text="Archive Left ◀",
+            bootstyle="warning",
+            command=lambda: self.set_archive_choice(self.current_image_path1)
+        )
+        ToolTip(
+            self.archive_button1,
+            text="Archive the LEFT image (move to 'archived' subfolder)\n• Keyboard shortcut: ← (Left Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
+            bootstyle="info"
+        )
+        self.archive_button1.grid(row=1, column=2, padx=2, sticky='we')
+        self.archive_button1.grid_remove()
+
+        # Column 3: Previous (Up Arrow ↑)
+        self.previous_button = ttk.Button(
+            controls_container,
+            text="Previous ▲",
+            bootstyle="secondary-outline",
+            state='disabled',
+            command=self._placeholder_previous
+        )
+        ToolTip(
+            self.previous_button,
+            text="Go back to previous comparison pair\n• Keyboard shortcut: ↑ (Up Arrow)\n• Feature coming soon\n• Will allow reviewing previous decisions",
+            bootstyle="info"
+        )
+        self.previous_button.grid(row=1, column=3, padx=2, sticky='we')
+        self.previous_button.grid_remove()
+
+        # Column 4: Skip (Down Arrow ↓)
+        self.skip_button = ttk.Button(
+            controls_container,
+            text="Skip ▼",
+            bootstyle="primary",
+            command=self.skip_operation
+        )
+        ToolTip(
+            self.skip_button,
+            text="Skip this pair and move to the next comparison\n• Keyboard shortcut: ↓ (Down Arrow)\n• No action will be taken on these images\n• You can review them later if needed",
+            bootstyle="info"
+        )
+        self.skip_button.grid(row=1, column=4, padx=2, sticky='we')
+        self.skip_button.grid_remove()
+
+        # Column 5: Archive Image 2 (Right Arrow →)
+        self.archive_button2 = ttk.Button(
+            controls_container,
+            text="Archive Right ▶",
+            bootstyle="warning",
+            command=lambda: self.set_archive_choice(self.current_image_path2)
+        )
+        ToolTip(
+            self.archive_button2,
+            text="Archive the RIGHT image (move to 'archived' subfolder)\n• Keyboard shortcut: → (Right Arrow)\n• The image will be moved, not deleted\n• Can be restored manually from the archive folder",
+            bootstyle="info"
+        )
+        self.archive_button2.grid(row=1, column=5, padx=2, sticky='we')
+        self.archive_button2.grid_remove()
+
+        # Column 6: Rotate (future feature - placeholder)
+        self.rotate_button = ttk.Button(
+            controls_container,
+            text="Rotate ↻",
+            bootstyle="secondary-outline",
+            state='disabled',
+            command=self._placeholder_rotate
+        )
+        ToolTip(
+            self.rotate_button,
+            text="Rotate images 90° clockwise\n• Feature coming soon\n• Will help compare images with different orientations",
+            bootstyle="info"
+        )
+        self.rotate_button.grid(row=1, column=6, padx=2, sticky='we')
+        self.rotate_button.grid_remove()
+
+    def _placeholder_previous(self):
+        """Placeholder for future Previous feature."""
+        notifier.info("Previous comparison feature is not yet implemented.")
+
+    def _placeholder_rotate(self):
+        """Placeholder for future Rotate feature."""
+        notifier.info("Image rotation feature is not yet implemented.")
 
     def setup_keyboard_shortcuts(self, window):
         """
-        Binds keyboard shortcuts.
+        Binds keyboard shortcuts matching keyboard arrow layout.
+
+        Keyboard schema:
+                |   Up (↑)   |
+        | Left (←) | Down (↓) | Right (→) |
 
         Args:
             window: Main window to bind shortcuts to
@@ -383,6 +471,7 @@ class SimilarityFrame(ttk.Frame):
         window.bind('<Right>', lambda _: self.set_archive_choice(
             self.current_image_path2))
         window.bind('<Down>', lambda _: self.skip_operation())
+        window.bind('<Up>', lambda _: self._placeholder_previous())
 
     def select_folder(self):
         """Opens dialog to select folder containing images."""
@@ -467,19 +556,23 @@ class SimilarityFrame(ttk.Frame):
         self.image_label1.config(image=self.img1_tk)
         self.image_label2.config(image=self.img2_tk)
 
-        # Update labels
+        # Update labels and info line
         self.image_name_label1.config(text=os.path.basename(image_path1))
         self.image_name_label2.config(text=os.path.basename(image_path2))
         self.info_label.config(
-            text=f"Similarity Score: {similarity_score:.2f}%")
+            text=f"Similarity: {similarity_score:.2f}%")
 
-        # Display buttons
-        self.archive_button1.grid()
-        self.archive_button2.grid()
-        self.skip_button.grid()
+        # Display Metadata buttons (in info line)
         self.metadata_button1.grid()
         self.metadata_button2.grid()
+
+        # Display control buttons (keyboard layout)
+        self.archive_button1.grid()
+        self.previous_button.grid()
+        self.skip_button.grid()
+        self.archive_button2.grid()
         self.open_button.grid()
+        self.rotate_button.grid()
 
         self.choice_var = BooleanVar()
         self.winfo_toplevel().wait_variable(self.choice_var)
