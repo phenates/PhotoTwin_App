@@ -41,7 +41,7 @@ class SimilarityAnalysisHashProcessor:
             tuple: (image_path, imagehash.ImageHash) or (image_path, None) if error.
         """
         try:
-            notifier.debug(f"Computing hash for: {image_path}")
+            # notifier.debug(f"Computing hash for: {image_path}")
             image = Image.open(image_path)
             image = image.resize((hash_size, hash_size),
                                  Image.Resampling.LANCZOS)
@@ -75,7 +75,7 @@ class SimilarityAnalysisHashProcessor:
             dict: A dictionary of image paths and their hashes.
         """
         try:
-            notifier.debug(f"Processes in parallel images: {image_paths}")
+            # notifier.debug(f"Processes in parallel images: {image_paths}")
             hashes = {}
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 results = executor.map(

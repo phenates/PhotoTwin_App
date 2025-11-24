@@ -9,6 +9,7 @@ Separated from hash calculation for better architecture and persistent caching.
 
 import os
 import threading
+import time
 from functools import lru_cache
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -78,6 +79,9 @@ class SimilarityAnalysisComparator(threading.Thread):
         self.similar_pairs_found = []
         self.error = None
 
+        # Performance metrics
+        self.analysis_time = 0.0
+
     @staticmethod
     @lru_cache(maxsize=2048)
     def determine_similarity_score(hash1, hash2):
@@ -102,7 +106,7 @@ class SimilarityAnalysisComparator(threading.Thread):
             float: Normalized similarity score between 0 and 100 (percentage)
         """
         try:
-            notifier.debug("Calculating similarity score...")
+            # notifier.debug("Calculating similarity score...")
             return 100 - ((hash1 - hash2) / len(hash1.hash) ** 2) * 100
         except Exception as e:
             notifier.error("Error calculating similarity score", exception=e)
@@ -111,15 +115,21 @@ class SimilarityAnalysisComparator(threading.Thread):
     def run(self):
         """Main worker thread execution."""
         try:
+            # Measure analysis time
+            start_time = time.time()
+
             # Choose algorithm based on optimization flag
             if self.use_kdtree_optimization:
                 notifier.info(
-                    "Using K-d Tree optimized similarity analysis (O(n log n) complexity)")
+                    "Analysis using K-d Tree optimized algorithm")
                 self._analyze_kdtree()
             else:
                 notifier.info(
-                    "Using classic similarity analysis (O(n²) complexity)")
+                    "Analysis using classic algorithm")
                 self._analyze_classic()
+
+            self.analysis_time = time.time() - start_time
+
         except Exception as e:
             self.error = e
             notifier.error(
@@ -150,7 +160,8 @@ class SimilarityAnalysisComparator(threading.Thread):
         filenames = list(self.hashes.keys())
         total_images = len(filenames)
 
-        notifier.info(f"Classic O(n²) comparison: Processing {total_images} images")
+        notifier.debug(
+            f"Similarity analysing (Classic comparison): {total_images} images")
 
         # Compare all pairs
         analyzed_pairs = set()
@@ -185,8 +196,19 @@ class SimilarityAnalysisComparator(threading.Thread):
             if self.progress_callback:
                 self.progress_callback(i + 1, total_images)
 
+        # Calculate theoretical comparisons
+        theoretical_comparisons = (total_images * (total_images - 1)) // 2
+
         notifier.success(
             f"Classic analysis complete: Found {len(self.similar_pairs_found)} duplicate(s)"
+        )
+        notifier.debug(
+            f"Classic O(n²) Algorithm Performance:\n"
+            f"  - Total images: {total_images}\n"
+            f"  - Theoretical comparisons: {theoretical_comparisons:,}\n"
+            f"  - Duplicates found: {len(self.similar_pairs_found)}\n"
+            f"  - Analysis time: {self.analysis_time:.2f}s\n"
+            f"  - Time per comparison: {self.analysis_time / theoretical_comparisons * 1000:.2f}ms"
         )
 
     def _compare_with_all_images(
@@ -234,11 +256,11 @@ class SimilarityAnalysisComparator(threading.Thread):
                 other_hash
             )
 
-            notifier.debug(
-                f"Comparing: {os.path.basename(filename)} vs "
-                f"{os.path.basename(other_filename)}: "
-                f"{similarity_score:.2f}%"
-            )
+            # notifier.debug(
+            #     f"Comparing: {os.path.basename(filename)} vs "
+            #     f"{os.path.basename(other_filename)}: "
+            #     f"{similarity_score:.2f}%"
+            # )
 
             # If similar enough, store for batch processing
             if similarity_score >= self.threshold:
@@ -281,7 +303,8 @@ class SimilarityAnalysisComparator(threading.Thread):
         filenames = list(self.hashes.keys())
         total_images = len(filenames)
 
-        notifier.info(f"K-d Tree optimization: Processing {total_images} images")
+        notifier.debug(
+            f"K-d Tree optimization: Processing {total_images} images")
 
         # Step 1: Build K-d Tree index
         if self._stop_event.is_set():
@@ -344,8 +367,20 @@ class SimilarityAnalysisComparator(threading.Thread):
             if self.progress_callback:
                 self.progress_callback(i + 1, total_images)
 
+        # Calculate theoretical classic comparisons for comparison
+        theoretical_classic_comparisons = (
+            total_images * (total_images - 1)) // 2
+
         notifier.success(
             f"K-d Tree analysis complete: Found {len(self.similar_pairs_found)} duplicate(s)"
+        )
+        notifier.debug(
+            f"K-d Tree O(n log n) Algorithm Performance:\n"
+            f"  - Total images: {total_images}\n"
+            f"  - Classic O(n²) comparisons: {theoretical_classic_comparisons:,}\n"
+            f"  - Duplicates found: {len(self.similar_pairs_found)}\n"
+            f"  - Analysis time: {self.analysis_time:.2f}s\n"
+            f"  - Speedup vs Classic: ~{theoretical_classic_comparisons / (total_images * 10):.1f}x (estimated)"
         )
 
     def _build_kdtree_index(self) -> Tuple[cKDTree, np.ndarray, List[str]]:
@@ -443,11 +478,11 @@ class SimilarityAnalysisComparator(threading.Thread):
                 neighbor_hash
             )
 
-            notifier.debug(
-                f"K-d Tree neighbor: {os.path.basename(filename)} vs "
-                f"{os.path.basename(neighbor_filename)}: "
-                f"{similarity_score:.2f}%"
-            )
+            # notifier.debug(
+            #     f"K-d Tree neighbor: {os.path.basename(filename)} vs "
+            #     f"{os.path.basename(neighbor_filename)}: "
+            #     f"{similarity_score:.2f}%"
+            # )
 
             # If similar enough, store for batch processing
             if similarity_score >= self.threshold:

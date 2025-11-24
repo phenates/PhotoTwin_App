@@ -238,6 +238,7 @@ class SimilarityFrame(ttk.Frame):
         # Internal state
         self._progress_status = "Status: Idle"
         self._progress_value = 0.0
+        self._show_percentage = True  # Controls if percentage is displayed
 
     def _setup_review_panel(self):
         """Creates the image comparison panel with compact layout."""
@@ -487,25 +488,38 @@ class SimilarityFrame(ttk.Frame):
         except Exception as e:
             notifier.error("Failed to select folder", exception=e)
 
-    def update_progress_status(self, text: str):
-        """Updates the status text of the progress bar."""
+    def update_progress_status(self, text: str, show_percentage: bool = True):
+        """
+        Updates the status text of the progress bar.
+
+        Args:
+            text: Status text to display
+            show_percentage: If True, shows percentage. If False, shows only text (for blocking operations).
+        """
         self._progress_status = text
+        self._show_percentage = show_percentage
         self._refresh_progress_display()
 
     def update_progress_value(self, percentage: float):
         """Updates the progress value (0-100%)."""
         self._progress_value = percentage
+        self._show_percentage = True  # Always show percentage when updating value
         self._refresh_progress_display()
 
     def update_progress(self, text: str, percentage: float):
         """Updates both status text and progress value."""
         self._progress_status = text
         self._progress_value = percentage
+        self._show_percentage = True  # Always show percentage when both are updated
         self._refresh_progress_display()
 
     def _refresh_progress_display(self):
         """Internal method to update the Floodgauge display."""
-        combined_text = f"{self._progress_status} - {self._progress_value:.1f}%"
+        # Combine text based on _show_percentage flag
+        if self._show_percentage:
+            combined_text = f"{self._progress_status} - {self._progress_value:.1f}%"
+        else:
+            combined_text = self._progress_status
 
         if self._progress_value >= 100:
             bootstyle = "success"
