@@ -94,6 +94,12 @@ class SimilarityProcessController:
         self._hash_calculation_time = 0.0
         self._analysis_time = 0.0
 
+        # Process statistics
+        self._total_images_analyzed = 0
+        self._total_duplicates_found = 0
+        self._images_archived = 0
+        self._start_time = 0.0
+
     # ==================== PUBLIC API ====================
 
     def start(self):
@@ -112,9 +118,19 @@ class SimilarityProcessController:
 
         try:
             notifier.info("Starting similarity process...")
+
+            # Clear any previous summary page
+            self.ui_manager.clear_summary()
+
             # Reset progress to 0% and show percentage
             self.ui_manager.update_progress(
                 "Starting similarity process...", 0.0)
+
+            # Reset statistics
+            self._start_time = time.time()
+            self._total_images_analyzed = 0
+            self._total_duplicates_found = 0
+            self._images_archived = 0
 
             # Update state
             self.state = 'analyzing'
@@ -210,6 +226,7 @@ class SimilarityProcessController:
             return
 
         total_images = len(image_paths)
+        self._total_images_analyzed = total_images
         notifier.info(f"Found {total_images} images to analyze")
 
         # Step 2: Calculate hashes (at Controller level for persistent caching)
@@ -303,6 +320,7 @@ class SimilarityProcessController:
             # Get similar pairs found
             similar_pairs = self.analysis_worker.similar_pairs_found
             similar_pairs_count = len(similar_pairs)
+            self._total_duplicates_found = similar_pairs_count
             notifier.debug(f"Similar pairs found: {similar_pairs_count}")
 
             # Get analysis time from worker
@@ -515,6 +533,7 @@ class SimilarityProcessController:
                 os.path.basename(file_path)
             )
             self.file_utils.move_file(file_path, archive_path)
+            self._images_archived += 1  # Track archived images
             notifier.success(
                 f"Image '{os.path.basename(file_path)}' moved to archive folder"
             )
@@ -531,16 +550,33 @@ class SimilarityProcessController:
         Finalizes the similarity process (Phase 1 only or Phase 1 + 2)
         and updates the UI to reflect completion. This is the central exit point
         for the similarity workflow.
-
-        Future enhancement: Could show a summary page with statistics:
-        - Total images analyzed
-        - Similar pairs found
-        - Images archived
-        - Processing time
         """
         notifier.success("Similarity search completed !!!")
         self.ui_manager.update_progress_status(
             "Similarity search completed !!!", show_percentage=False)
+
+        # Calculate total time
+        total_time = time.time() - self._start_time
+
+        # Prepare statistics for summary page
+        algorithm_name = (
+            "K-d Tree O(n log n)"
+            if self.use_kdtree_optimization
+            else "Classic O(n²)"
+        )
+
+        stats = {
+            'total_images': self._total_images_analyzed,
+            'duplicates_found': self._total_duplicates_found,
+            'images_archived': self._images_archived,
+            'hash_time': self._hash_calculation_time,
+            'analysis_time': self._analysis_time,
+            'total_time': total_time,
+            'algorithm': algorithm_name
+        }
+
+        # Display summary page
+        self.ui_manager.show_summary(stats)
 
         # Reset process state
         self.state = 'idle'

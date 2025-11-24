@@ -636,8 +636,171 @@ class SimilarityFrame(ttk.Frame):
         except Exception as e:
             notifier.error("Failed to open images", exception=e)
 
+    def show_summary(self, stats: dict):
+        """
+        Display a summary page of the similarity process.
+
+        Args:
+            stats: Dictionary with statistics:
+                - total_images: Total images analyzed
+                - duplicates_found: Number of duplicate pairs found
+                - images_archived: Number of images archived
+                - hash_time: Time for hash calculation (seconds)
+                - analysis_time: Time for analysis (seconds)
+                - total_time: Total time (seconds)
+                - algorithm: Algorithm used (Classic O(n²) or K-d Tree)
+        """
+        # Clear current images
+        self.image_label1.config(image='')
+        self.image_label2.config(image='')
+        self.image_name_label1.config(text='')
+        self.image_name_label2.config(text='')
+        self.info_label.config(text='')
+
+        # Hide all control buttons
+        self.metadata_button1.grid_remove()
+        self.metadata_button2.grid_remove()
+        self.archive_button1.grid_remove()
+        self.previous_button.grid_remove()
+        self.skip_button.grid_remove()
+        self.archive_button2.grid_remove()
+        self.open_button.grid_remove()
+        self.rotate_button.grid_remove()
+
+        # Create summary frame in the image comparison area
+        summary_frame = ttk.Frame(self.image_frame)
+        summary_frame.grid(row=2, column=1, columnspan=2,
+                           padx=20, pady=20, sticky='nsew')
+
+        # Title
+        title_label = ttk.Label(
+            summary_frame,
+            text="✓ Similarity Analysis Complete",
+            font=("Helvetica", self.font_size + 4, "bold"),
+            bootstyle="success"
+        )
+        title_label.pack(pady=(0, 20))
+
+        # Statistics cards
+        stats_container = ttk.Frame(summary_frame)
+        stats_container.pack(fill='both', expand=True)
+
+        # Configure 2x2 grid for statistics
+        for i in range(2):
+            stats_container.columnconfigure(i, weight=1)
+            stats_container.rowconfigure(i, weight=1)
+
+        # Card 1: Images Analyzed
+        self._create_stat_card(
+            stats_container,
+            "Images Analyzed",
+            str(stats.get('total_images', 0)),
+            "📁",
+            row=0, column=0
+        )
+
+        # Card 2: Duplicates Found
+        self._create_stat_card(
+            stats_container,
+            "Duplicates Found",
+            str(stats.get('duplicates_found', 0)),
+            "🔍",
+            row=0, column=1
+        )
+
+        # Card 3: Images Archived
+        self._create_stat_card(
+            stats_container,
+            "Images Archived",
+            str(stats.get('images_archived', 0)),
+            "📦",
+            row=1, column=0
+        )
+
+        # Card 4: Total Time
+        total_time = stats.get('total_time', 0)
+        time_text = f"{total_time:.1f}s"
+        if total_time >= 60:
+            minutes = int(total_time // 60)
+            seconds = int(total_time % 60)
+            time_text = f"{minutes}m {seconds}s"
+
+        self._create_stat_card(
+            stats_container,
+            "Processing Time",
+            time_text,
+            "⏱️",
+            row=1, column=1
+        )
+
+        # Performance details
+        details_frame = ttk.Labelframe(summary_frame, text=" Performance Details ")
+        details_frame.pack(fill='x', pady=(20, 0))
+
+        algorithm = stats.get('algorithm', 'Unknown')
+        hash_time = stats.get('hash_time', 0)
+        analysis_time = stats.get('analysis_time', 0)
+
+        details_text = (
+            f"Algorithm: {algorithm}\n"
+            f"Hash Calculation: {hash_time:.2f}s\n"
+            f"Analysis/Comparison: {analysis_time:.2f}s"
+        )
+
+        details_label = ttk.Label(
+            details_frame,
+            text=details_text,
+            justify='left',
+            padding=10
+        )
+        details_label.pack()
+
+        # Store reference to remove later
+        self._summary_frame = summary_frame
+
+    def _create_stat_card(self, parent, title, value, icon, row, column):
+        """Create a statistics card."""
+        card = ttk.Frame(parent, bootstyle="light")
+        card.grid(row=row, column=column, padx=10, pady=10, sticky='nsew')
+
+        # Icon + Value (large)
+        value_frame = ttk.Frame(card)
+        value_frame.pack(pady=(10, 5))
+
+        icon_label = ttk.Label(
+            value_frame,
+            text=icon,
+            font=("Segoe UI Emoji", self.font_size + 6)
+        )
+        icon_label.pack(side='left', padx=5)
+
+        value_label = ttk.Label(
+            value_frame,
+            text=value,
+            font=("Helvetica", self.font_size + 8, "bold"),
+            bootstyle="info"
+        )
+        value_label.pack(side='left', padx=5)
+
+        # Title (small)
+        title_label = ttk.Label(
+            card,
+            text=title,
+            font=("Helvetica", self.font_size - 1)
+        )
+        title_label.pack(pady=(0, 10))
+
+    def clear_summary(self):
+        """Clear the summary page if displayed."""
+        if hasattr(self, '_summary_frame') and self._summary_frame:
+            self._summary_frame.destroy()
+            self._summary_frame = None
+
     def on_show(self):
         """Called when the frame is displayed."""
+        # Clear any previous summary
+        self.clear_summary()
+
         # Restore folder path if available
         if self.controller.image_folder:
             self.folder_path_label.config(
