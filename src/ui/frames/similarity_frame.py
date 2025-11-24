@@ -734,7 +734,8 @@ class SimilarityFrame(ttk.Frame):
         )
 
         # Performance details
-        details_frame = ttk.Labelframe(summary_frame, text=" Performance Details ")
+        details_frame = ttk.Labelframe(
+            summary_frame, text=" Performance Details ")
         details_frame.pack(fill='x', pady=(20, 0))
 
         algorithm = stats.get('algorithm', 'Unknown')
@@ -760,7 +761,7 @@ class SimilarityFrame(ttk.Frame):
 
     def _create_stat_card(self, parent, title, value, icon, row, column):
         """Create a statistics card."""
-        card = ttk.Frame(parent, bootstyle="light")
+        card = ttk.Frame(parent)
         card.grid(row=row, column=column, padx=10, pady=10, sticky='nsew')
 
         # Icon + Value (large)
@@ -770,7 +771,7 @@ class SimilarityFrame(ttk.Frame):
         icon_label = ttk.Label(
             value_frame,
             text=icon,
-            font=("Segoe UI Emoji", self.font_size + 6)
+            font=("Segoe UI Emoji", self.font_size + 20)
         )
         icon_label.pack(side='left', padx=5)
 
@@ -786,7 +787,7 @@ class SimilarityFrame(ttk.Frame):
         title_label = ttk.Label(
             card,
             text=title,
-            font=("Helvetica", self.font_size - 1)
+            font=("Helvetica", self.font_size)
         )
         title_label.pack(pady=(0, 10))
 
