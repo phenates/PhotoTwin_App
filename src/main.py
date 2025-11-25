@@ -102,13 +102,12 @@ class PhotoTwinApp:
 
         # CONNECT NOTIFIER AND EVENT HANDLERS
         # Connect notifier to UI log widget for live logging
-        notifier.set_ui_widget(self.ui_controller.log_manager.log_text, self.app_window)
+        notifier.set_ui_widget(
+            self.ui_controller.log_manager.log_text, self.app_window)
 
         # Register cleanup handler for window close event
         self.app_window.protocol(
             "WM_DELETE_WINDOW", self.on_app_window_closing)
-
-        notifier.success("message", False, True)
 
     def _configure_app_window(self):
         """
@@ -199,8 +198,10 @@ class PhotoTwinApp:
                 # Get similarity frame to retrieve threshold and hash_size
                 similarity_frame = self.ui_controller.get_frame('similarity')
                 if similarity_frame:
-                    self.settings.threshold = float(similarity_frame.threshold_entry.get())
-                    self.settings.hash_size = int(similarity_frame.hash_size_entry.get())
+                    self.settings.threshold = float(
+                        similarity_frame.threshold_entry.get())
+                    self.settings.hash_size = int(
+                        similarity_frame.hash_size_entry.get())
                     notifier.debug(
                         f"Settings, saving similarity parameters: threshold={self.settings.threshold}, hash_size={self.settings.hash_size}")
 
