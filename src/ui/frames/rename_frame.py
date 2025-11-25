@@ -73,33 +73,51 @@ class RenameFrame(ttk.Frame):
         self._setup_parameters_section(controls_frame, row=1, column=2)
 
     def _setup_folder_section(self, parent, row, column):
-        """Creates folder selection section."""
-        section = ttk.Labelframe(parent, text=" Folder: ")
+        """Creates folder selection section with stats display."""
+        section = ttk.Labelframe(parent, text=" Root Folder: ")
         section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
         section.columnconfigure(1, weight=1)
 
         # Button
         select_btn = ttk.Button(
             section,
-            text="Select Image Folder",
+            text="Select Root Folder",
             bootstyle="primary",
             command=self.select_folder
         )
         ToolTip(
             select_btn,
-            text="Select the folder containing images to rename",
+            text="Select the root folder containing images to rename (searches recursively)",
             bootstyle="info"
         )
-        select_btn.grid(row=1, column=1, pady=5, padx=5)
+        select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='w')
 
         # Path label
         self.folder_path_label = ttk.Label(
             section,
             text="No folder selected",
-            wraplength=550
+            wraplength=450
         )
         self.folder_path_label.grid(
-            row=2, column=1, padx=5, pady=5, sticky='ew')
+            row=2, column=1, padx=5, pady=(0, 5), sticky='w')
+
+        # Stats container (initially hidden)
+        self.stats_frame = ttk.Frame(section)
+        self.stats_frame.grid(row=3, column=1, padx=5, pady=(0, 5), sticky='w')
+        self.stats_frame.grid_remove()  # Hide initially
+
+        # Stats labels (using icons + text in columns)
+        self.subfolders_label = ttk.Label(
+            self.stats_frame,
+            text="📁 Subfolders: 0"
+        )
+        self.subfolders_label.grid(row=1, column=1, padx=(0, 10), sticky='w')
+
+        self.images_label = ttk.Label(
+            self.stats_frame,
+            text="🖼️ Images: 0"
+        )
+        self.images_label.grid(row=1, column=2, padx=(0, 10), sticky='w')
 
     def _setup_parameters_section(self, parent, row, column):
         """Creates parameters and actions section."""
@@ -252,23 +270,62 @@ class RenameFrame(ttk.Frame):
         self.rename_results_text.see(END)
 
     def select_folder(self):
-        """Opens dialog to select folder containing images."""
+        """Opens dialog to select folder containing images and displays stats."""
         try:
             initial_dir = self.controller.image_folder if self.controller.image_folder else None
             self.controller.image_folder = filedialog.askdirectory(
                 initialdir=initial_dir)
             if self.controller.image_folder:
+                # Update path label
                 self.folder_path_label.config(
-                    text=f"Folder selected: {self.controller.image_folder}"
-                    # text="Folder selected:\n" + self.controller.image_folder
+                    text=f"📂 {self.controller.image_folder}"
                 )
+
+                # Calculate and display folder statistics
+                self._update_folder_stats()
         except Exception as e:
             notifier.error("Failed to select folder", exception=e)
 
+    def _update_folder_stats(self):
+        """Calculate and display folder statistics (subfolders and images count)."""
+        try:
+            from src.config.constants import SUPPORTED_IMAGE_FORMATS
+
+            subfolders = set()
+            images_count = 0
+
+            for root, dirs, files in os.walk(self.controller.image_folder):
+                # Skip archive folders
+                dirs[:] = [d for d in dirs if d != '_archive_twins']
+
+                # Count subdirectories
+                for d in dirs:
+                    subfolders.add(os.path.join(root, d))
+
+                # Count images
+                for f in files:
+                    if f.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+                        images_count += 1
+
+            # Update stats labels
+            self.subfolders_label.config(
+                text=f"📁 Subfolders: {len(subfolders)}"
+            )
+            self.images_label.config(
+                text=f"🖼️ Images: {images_count}"
+            )
+
+            # Show stats frame
+            self.stats_frame.grid()
+
+        except Exception as e:
+            notifier.error("Failed to calculate folder statistics", exception=e)
+
     def on_show(self):
         """Called when the frame is displayed."""
-        # Restore folder path if available
+        # Restore folder path and stats if available
         if self.controller.image_folder:
             self.folder_path_label.config(
-                text=f"Folder selected: {self.controller.image_folder}"
+                text=f"📂 {self.controller.image_folder}"
             )
+            self._update_folder_stats()

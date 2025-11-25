@@ -94,33 +94,51 @@ class SimilarityFrame(ttk.Frame):
         self._setup_parameters_section(controls_frame, row=1, column=2)
 
     def _setup_folder_section(self, parent, row, column):
-        """Creates folder selection section."""
-        section = ttk.Labelframe(parent, text=" Folder: ")
+        """Creates folder selection section with stats display."""
+        section = ttk.Labelframe(parent, text=" Root Folder: ")
         section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
         section.columnconfigure(1, weight=1)
 
         # Button
         select_btn = ttk.Button(
             section,
-            text="Select Image Folder",
+            text="Select Root Folder",
             bootstyle="primary",
             command=self.select_folder
         )
         ToolTip(
             select_btn,
-            text="Select the folder containing images to analyze",
+            text="Select the root folder containing images to analyze (searches recursively)",
             bootstyle="info"
         )
-        select_btn.grid(row=1, column=1, pady=5, padx=5)
+        select_btn.grid(row=1, column=1, pady=5, padx=5, sticky='w')
 
         # Path label
         self.folder_path_label = ttk.Label(
             section,
             text="No folder selected",
-            wraplength=550
+            wraplength=450
         )
         self.folder_path_label.grid(
-            row=2, column=1, padx=5, pady=5, sticky='ew')
+            row=2, column=1, padx=5, pady=(0, 5), sticky='w')
+
+        # Stats container (initially hidden)
+        self.stats_frame = ttk.Frame(section)
+        self.stats_frame.grid(row=3, column=1, padx=5, pady=(0, 5), sticky='w')
+        self.stats_frame.grid_remove()  # Hide initially
+
+        # Stats labels (using icons + text in columns)
+        self.subfolders_label = ttk.Label(
+            self.stats_frame,
+            text="📁 Subfolders: 0"
+        )
+        self.subfolders_label.grid(row=1, column=1, padx=(0, 10), sticky='w')
+
+        self.images_label = ttk.Label(
+            self.stats_frame,
+            text="🖼️ Images: 0"
+        )
+        self.images_label.grid(row=1, column=2, padx=(0, 10), sticky='w')
 
     def _setup_parameters_section(self, parent, row, column):
         """Creates parameters and actions section."""
@@ -523,18 +541,70 @@ class SimilarityFrame(ttk.Frame):
         window.bind('<R>', lambda _: self.rotate_images())
 
     def select_folder(self):
-        """Opens dialog to select folder containing images."""
+        """Opens dialog to select folder containing images and displays stats."""
         try:
             initial_dir = self.app_controller.image_folder if self.app_controller.image_folder else None
             self.app_controller.image_folder = filedialog.askdirectory(
                 initialdir=initial_dir)
             if self.app_controller.image_folder:
+                # Update path label
                 self.folder_path_label.config(
-                    text=f"Folder selected: {self.app_controller.image_folder}"
+                    text=f"📂 {self.app_controller.image_folder}"
                 )
+
+                # Calculate and display folder statistics
+                self._update_folder_stats()
+
                 self.start_button.config(state='normal')
         except Exception as e:
             notifier.error("Failed to select folder", exception=e)
+
+    def _update_folder_stats(self):
+        """Calculate and display folder statistics (subfolders and images count)."""
+        try:
+            # We need a temporary controller instance to calculate stats
+            # Use process_controller if available, otherwise calculate directly
+            if self.process_controller:
+                stats = self.process_controller.get_folder_stats()
+            else:
+                # Fallback: calculate stats directly (simplified version)
+                from src.config.constants import SUPPORTED_IMAGE_FORMATS, ARCHIVE_FOLDER_NAME
+                import os
+
+                subfolders = set()
+                images_count = 0
+
+                for root, dirs, files in os.walk(self.app_controller.image_folder):
+                    # Skip archive folders
+                    dirs[:] = [d for d in dirs if d != ARCHIVE_FOLDER_NAME]
+
+                    # Count subdirectories
+                    for d in dirs:
+                        subfolders.add(os.path.join(root, d))
+
+                    # Count images
+                    for f in files:
+                        if f.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+                            images_count += 1
+
+                stats = {
+                    'subfolders_count': len(subfolders),
+                    'images_count': images_count
+                }
+
+            # Update stats labels
+            self.subfolders_label.config(
+                text=f"📁 Subfolders: {stats['subfolders_count']}"
+            )
+            self.images_label.config(
+                text=f"🖼️ Images: {stats['images_count']}"
+            )
+
+            # Show stats frame
+            self.stats_frame.grid()
+
+        except Exception as e:
+            notifier.error("Failed to calculate folder statistics", exception=e)
 
     def update_progress_status(self, text: str, show_percentage: bool = True):
         """
@@ -803,6 +873,11 @@ class SimilarityFrame(ttk.Frame):
             row=1, column=1
         )
 
+        # Archive folders section (if any archives were created)
+        archive_folders = stats.get('archive_folders', {})
+        if archive_folders:
+            self._create_archive_folders_section(summary_frame, archive_folders)
+
         # Performance details
         details_frame = ttk.Labelframe(
             summary_frame, text=" Performance Details ")
@@ -828,6 +903,72 @@ class SimilarityFrame(ttk.Frame):
 
         # Store reference to remove later
         self._summary_frame = summary_frame
+
+    def _create_archive_folders_section(self, parent, archive_folders: dict):
+        """
+        Create a section showing archive folders with clickable links.
+
+        Args:
+            parent: Parent widget
+            archive_folders: Dictionary {archive_folder_path: images_count}
+        """
+        archive_frame = ttk.Labelframe(
+            parent, text=" 📦 Archive Folders ")
+        archive_frame.pack(fill='x', pady=(20, 0))
+
+        # Info text
+        info_label = ttk.Label(
+            archive_frame,
+            text=f"Images were archived in {len(archive_folders)} folder(s). Click to open:",
+            padding=(10, 5, 10, 5)
+        )
+        info_label.pack(anchor='w')
+
+        # List of archive folders with clickable links
+        links_container = ttk.Frame(archive_frame)
+        links_container.pack(fill='x', padx=10, pady=(0, 10))
+
+        for idx, (folder_path, count) in enumerate(sorted(archive_folders.items())):
+            # Create a frame for each archive folder
+            folder_frame = ttk.Frame(links_container)
+            folder_frame.pack(fill='x', pady=2, anchor='w')
+
+            # Clickable link button
+            folder_name = os.path.basename(os.path.dirname(folder_path))  # Parent folder name
+            if not folder_name:
+                folder_name = "Root"
+
+            link_text = f"📁 {folder_name}/_archive_twins/ ({count} image{'s' if count > 1 else ''})"
+
+            folder_link = ttk.Button(
+                folder_frame,
+                text=link_text,
+                bootstyle="info-link",
+                command=lambda path=folder_path: self._open_folder(path)
+            )
+            folder_link.pack(side='left')
+
+            ToolTip(
+                folder_link,
+                text=f"Open folder: {folder_path}",
+                bootstyle="info"
+            )
+
+    def _open_folder(self, folder_path: str):
+        """
+        Open a folder in the file explorer.
+
+        Args:
+            folder_path: Path to the folder to open
+        """
+        try:
+            if sys.platform == "win32":
+                os.startfile(folder_path)
+            else:
+                opener = "open" if sys.platform == "darwin" else "xdg-open"
+                subprocess.run([opener, folder_path])
+        except Exception as e:
+            notifier.error(f"Failed to open folder: {folder_path}", exception=e)
 
     def _create_stat_card(self, parent, title, value, icon, row, column):
         """Create a statistics card."""
@@ -872,9 +1013,10 @@ class SimilarityFrame(ttk.Frame):
         # Clear any previous summary
         self.clear_summary()
 
-        # Restore folder path if available
+        # Restore folder path and stats if available
         if self.app_controller.image_folder:
             self.folder_path_label.config(
-                text=f"Folder selected: {self.app_controller.image_folder}"
+                text=f"📂 {self.app_controller.image_folder}"
             )
+            self._update_folder_stats()
             self.start_button.config(state='normal')

@@ -86,21 +86,34 @@ class ImageRenamer:
     @staticmethod
     def _rename_images_in_folder(folder_path, suffix=""):
         """
-        Renames all images in a folder.
+        Renames all images in a folder recursively.
+
+        Scans the root folder and all subdirectories for images to rename.
+        Archive folders (_archive_twins) are automatically skipped.
 
         Args:
-            folder_path (str): Path to the folder containing images
+            folder_path (str): Path to the root folder containing images
             suffix (str): Optional suffix to add to all filenames
 
         Returns:
             list: List of tuples (filename, success, message) for each processed file
         """
         results = []
-        notifier.info(f"Start renaming images: {folder_path}")
-        for filename in os.listdir(folder_path):
-            if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp')):
-                image_path = os.path.join(folder_path, filename)
-                success, message = ImageRenamer._rename_image_with_date(
-                    image_path, suffix)
-                results.append((filename, success, message))
+        notifier.info(f"Start renaming images recursively: {folder_path}")
+
+        # Walk through all directories recursively
+        for root, dirs, files in os.walk(folder_path):
+            # Skip archive folders
+            dirs[:] = [d for d in dirs if d != '_archive_twins']
+
+            # Process all image files in this directory
+            for filename in files:
+                if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp')):
+                    image_path = os.path.join(root, filename)
+                    success, message = ImageRenamer._rename_image_with_date(
+                        image_path, suffix)
+                    # Store relative path for better tracking
+                    relative_path = os.path.relpath(image_path, folder_path)
+                    results.append((relative_path, success, message))
+
         return results

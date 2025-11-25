@@ -106,6 +106,9 @@ class SimilarityProcessController:
         self._images_archived = 0
         self._start_time = 0.0
 
+        # Archive tracking (for summary with clickable links)
+        self._archive_folders = {}  # {archive_path: count}
+
     # ==================== PUBLIC API ====================
 
     def cleanup(self):
@@ -171,6 +174,7 @@ class SimilarityProcessController:
             self._total_images_analyzed = 0
             self._total_duplicates_found = 0
             self._images_archived = 0
+            self._archive_folders = {}  # Reset archive tracking
 
             # Update state
             self.state = 'analyzing'
@@ -338,23 +342,71 @@ class SimilarityProcessController:
 
     def _retrieve_image_file_paths(self):
         """
-        Retrieves all image file paths from the folder.
+        Retrieves all image file paths from the folder recursively.
+
+        Scans the root folder and all subdirectories for supported image formats.
 
         Returns:
-            List[str]: List of image file paths.
+            List[str]: List of image file paths (absolute paths).
         """
         try:
-            return [
-                os.path.join(self.image_folder, f)
-                for f in os.listdir(self.image_folder)
-                if f.lower().endswith(SUPPORTED_IMAGE_FORMATS)
-            ]
+            image_paths = []
+            for root, dirs, files in os.walk(self.image_folder):
+                # Skip archive folders
+                dirs[:] = [d for d in dirs if d != ARCHIVE_FOLDER_NAME]
+
+                # Add all supported images from this directory
+                for f in files:
+                    if f.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+                        image_paths.append(os.path.join(root, f))
+
+            return image_paths
         except Exception as e:
             notifier.error(
                 f"Error retrieving image paths from {self.image_folder}",
                 exception=e
             )
             return []
+
+    def get_folder_stats(self):
+        """
+        Calculate statistics for the selected root folder.
+
+        Returns:
+            dict: Statistics containing:
+                - subfolders_count: Number of subdirectories (excluding archive folders)
+                - images_count: Total number of images found recursively
+        """
+        try:
+            subfolders = set()
+            images_count = 0
+
+            for root, dirs, files in os.walk(self.image_folder):
+                # Skip archive folders
+                dirs[:] = [d for d in dirs if d != ARCHIVE_FOLDER_NAME]
+
+                # Count subdirectories
+                for d in dirs:
+                    subfolders.add(os.path.join(root, d))
+
+                # Count images
+                for f in files:
+                    if f.lower().endswith(SUPPORTED_IMAGE_FORMATS):
+                        images_count += 1
+
+            return {
+                'subfolders_count': len(subfolders),
+                'images_count': images_count
+            }
+        except Exception as e:
+            notifier.error(
+                f"Error calculating folder stats for {self.image_folder}",
+                exception=e
+            )
+            return {
+                'subfolders_count': 0,
+                'images_count': 0
+            }
 
     def _on_analysis_complete(self):
         """
@@ -595,12 +647,19 @@ class SimilarityProcessController:
 
     def _move_image_to_archive(self, file_path: str):
         """
-        Archive an image by moving it to the archive folder.
+        Archive an image by moving it to the archive folder in its source directory.
+
+        The archive folder is created in the same directory as the image (source folder),
+        not in the root folder. This allows for organized archiving per folder.
 
         Args:
             file_path: Path to the image to archive
         """
-        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
+        # Get the source folder (parent directory of the image)
+        source_folder = os.path.dirname(file_path)
+
+        # Create archive folder in the source folder
+        archive_folder = os.path.join(source_folder, ARCHIVE_FOLDER_NAME)
         os.makedirs(archive_folder, exist_ok=True)
 
         try:
@@ -610,6 +669,12 @@ class SimilarityProcessController:
             )
             self.file_utils.move_file(file_path, archive_path)
             self._images_archived += 1  # Track archived images
+
+            # Track archive folder for summary
+            if archive_folder not in self._archive_folders:
+                self._archive_folders[archive_folder] = 0
+            self._archive_folders[archive_folder] += 1
+
             notifier.success(
                 f"Image '{os.path.basename(file_path)}' moved to archive folder"
             )
@@ -621,15 +686,19 @@ class SimilarityProcessController:
 
     def _restore_image_from_archive(self, file_path: str):
         """
-        Restore an archived image back to the main folder.
+        Restore an archived image back to its source folder.
 
         This is used when the user goes back to a previous comparison
         and the image needs to be unarchived.
 
         Args:
-            file_path: Original path of the image (in main folder, not archive)
+            file_path: Original path of the image (in source folder, not archive)
         """
-        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
+        # Get the source folder (parent directory of the original image)
+        source_folder = os.path.dirname(file_path)
+
+        # Construct archive path
+        archive_folder = os.path.join(source_folder, ARCHIVE_FOLDER_NAME)
         archive_path = os.path.join(
             archive_folder,
             os.path.basename(file_path)
@@ -646,6 +715,13 @@ class SimilarityProcessController:
             # Move it back to the original location
             self.file_utils.move_file(archive_path, file_path)
             self._images_archived -= 1  # Decrement archived count
+
+            # Update archive folder tracking
+            if archive_folder in self._archive_folders:
+                self._archive_folders[archive_folder] -= 1
+                if self._archive_folders[archive_folder] <= 0:
+                    del self._archive_folders[archive_folder]
+
             notifier.success(
                 f"Image '{os.path.basename(file_path)}' restored from archive"
             )
@@ -684,7 +760,8 @@ class SimilarityProcessController:
             'hash_time': self._hash_calculation_time,
             'analysis_time': self._analysis_time,
             'total_time': total_time,
-            'algorithm': algorithm_name
+            'algorithm': algorithm_name,
+            'archive_folders': self._archive_folders  # Dict {folder_path: count}
         }
 
         # Display summary page
