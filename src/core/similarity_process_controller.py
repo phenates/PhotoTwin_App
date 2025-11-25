@@ -9,6 +9,7 @@ analysis and interactive review phases.
 """
 
 import os
+import time
 from typing import Optional
 
 from src.config.constants import ARCHIVE_FOLDER_NAME, SUPPORTED_IMAGE_FORMATS
@@ -89,6 +90,16 @@ class SimilarityProcessController:
         self.review_index = 0
         self.review_stopped = False
 
+        # Performance metrics
+        self._hash_calculation_time = 0.0
+        self._analysis_time = 0.0
+
+        # Process statistics
+        self._total_images_analyzed = 0
+        self._total_duplicates_found = 0
+        self._images_archived = 0
+        self._start_time = 0.0
+
     # ==================== PUBLIC API ====================
 
     def start(self):
@@ -107,8 +118,19 @@ class SimilarityProcessController:
 
         try:
             notifier.info("Starting similarity process...")
-            self.ui_manager.update_progress_status(
-                "Starting similarity process...")
+
+            # Clear any previous summary page
+            self.ui_manager.clear_summary()
+
+            # Reset progress to 0% and show percentage
+            self.ui_manager.update_progress(
+                "Starting similarity process...", 0.0)
+
+            # Reset statistics
+            self._start_time = time.time()
+            self._total_images_analyzed = 0
+            self._total_duplicates_found = 0
+            self._images_archived = 0
 
             # Update state
             self.state = 'analyzing'
@@ -117,6 +139,9 @@ class SimilarityProcessController:
             self.ui_manager.start_button.config(state='disabled')
             if hasattr(self.ui_manager, 'stop_button'):
                 self.ui_manager.stop_button.config(state='normal')
+
+            # Force UI update before starting analysis
+            self.app_window.update_idletasks()
 
             # Start worker thread
             self._launch_analysis()
@@ -190,8 +215,8 @@ class SimilarityProcessController:
         - Better separation of concerns
         """
         # Log algorithm choice
-        algorithm_name = "K-d Tree optimized (O(n log n))" if self.use_kdtree_optimization else "Classic (O(n²))"
-        notifier.info(f"Starting analysis with {algorithm_name} algorithm")
+        # algorithm_name = "K-d Tree optimized (O(n log n))" if self.use_kdtree_optimization else "Classic (O(n²))"
+        # notifier.info(f"Starting analysis with {algorithm_name} algorithm")
 
         # Step 1: Get all image paths
         image_paths = self._retrieve_image_file_paths()
@@ -201,18 +226,31 @@ class SimilarityProcessController:
             return
 
         total_images = len(image_paths)
+        self._total_images_analyzed = total_images
         notifier.info(f"Found {total_images} images to analyze")
 
         # Step 2: Calculate hashes (at Controller level for persistent caching)
         notifier.info("Calculating image hashes...")
-        self.ui_manager.update_progress_status("Calculating image hashes...")
+        # Show status WITHOUT percentage (blocking operation)
+        self.ui_manager.update_progress_status(
+            "Calculating image hashes...", show_percentage=False)
 
+        # Force UI update before blocking hash calculation
+        self.app_window.update_idletasks()
+
+        # Measure hash calculation time
+        hash_start_time = time.time()
         hashes = self.hash_processor.parallel_process_image_hashes(
             image_paths,
             self.hash_size
         )
+        self._hash_calculation_time = time.time() - hash_start_time
 
-        notifier.info(f"Hashes calculated for {len(hashes)} images")
+        notifier.debug(
+            f"Hashes calculated for {len(hashes)} images in "
+            f"{self._hash_calculation_time:.2f}s "
+            f"({self._hash_calculation_time / len(hashes):.3f}s per image)"
+        )
 
         # Step 3: Create comparator worker with pre-computed hashes
         self.analysis_worker = SimilarityAnalysisComparator(
@@ -225,7 +263,6 @@ class SimilarityProcessController:
 
         # Start the comparator thread
         self.analysis_worker.start()
-        notifier.debug(f"Background comparator worker started (Phase 1) with {algorithm_name}")
 
     def _retrieve_image_file_paths(self):
         """
@@ -283,12 +320,37 @@ class SimilarityProcessController:
             # Get similar pairs found
             similar_pairs = self.analysis_worker.similar_pairs_found
             similar_pairs_count = len(similar_pairs)
+            self._total_duplicates_found = similar_pairs_count
             notifier.debug(f"Similar pairs found: {similar_pairs_count}")
+
+            # Get analysis time from worker
+            self._analysis_time = self.analysis_worker.analysis_time
+
+            # Log complete performance summary
+            algorithm_name = (
+                "K-d Tree O(n log n)"
+                if self.use_kdtree_optimization
+                else "Classic O(n²)"
+            )
+            total_time = self._hash_calculation_time + self._analysis_time
+            notifier.debug(
+                f"\n{'='*60}\n"
+                f"PERFORMANCE SUMMARY\n"
+                f"{'='*60}\n"
+                f"Algorithm: {algorithm_name}\n"
+                f"Phase 1 - Hash Calculation: {self._hash_calculation_time:.2f}s "
+                f"({self._hash_calculation_time / total_time * 100:.1f}%)\n"
+                f"Phase 2 - Analysis/Comparison: {self._analysis_time:.2f}s "
+                f"({self._analysis_time / total_time * 100:.1f}%)\n"
+                f"Total Time: {total_time:.2f}s\n"
+                f"Duplicates Found: {similar_pairs_count}\n"
+                f"{'='*60}"
+            )
 
             if similar_pairs_count == 0:
                 notifier.success("No duplicates found")
                 self.ui_manager.update_progress_status(
-                    "Search completed - No duplicates found"
+                    "Search completed - No duplicates found", show_percentage=False
                 )
                 # Conclude the similarity process (Phase 1 only, no review needed)
                 self._conclude_process()
@@ -321,12 +383,11 @@ class SimilarityProcessController:
             current: Current image being processed
             total: Total number of images
         """
-        notifier.debug("_handle_analysis_progress")
 
         def update_ui():
             percentage = (current / total) * 100
             self.ui_manager.update_progress(
-                f"Processing image {current}/{total}",
+                f"Analysing image {current}/{total}",
                 percentage
             )
             self.app_window.update_idletasks()
@@ -393,7 +454,7 @@ class SimilarityProcessController:
         # Update progress
         percentage = (current / total) * 100
         self.ui_manager.update_progress(
-            f"Reviewing duplicate {current}/{total}",
+            f"Reviewing similare {current}/{total}",
             percentage
         )
 
@@ -472,6 +533,7 @@ class SimilarityProcessController:
                 os.path.basename(file_path)
             )
             self.file_utils.move_file(file_path, archive_path)
+            self._images_archived += 1  # Track archived images
             notifier.success(
                 f"Image '{os.path.basename(file_path)}' moved to archive folder"
             )
@@ -488,15 +550,33 @@ class SimilarityProcessController:
         Finalizes the similarity process (Phase 1 only or Phase 1 + 2)
         and updates the UI to reflect completion. This is the central exit point
         for the similarity workflow.
-
-        Future enhancement: Could show a summary page with statistics:
-        - Total images analyzed
-        - Similar pairs found
-        - Images archived
-        - Processing time
         """
-        notifier.success("Similarity search completed")
-        self.ui_manager.update_progress_status("Similarity search completed.")
+        notifier.success("Similarity search completed !!!")
+        self.ui_manager.update_progress_status(
+            "Similarity search completed !!!", show_percentage=False)
+
+        # Calculate total time
+        total_time = time.time() - self._start_time
+
+        # Prepare statistics for summary page
+        algorithm_name = (
+            "K-d Tree O(n log n)"
+            if self.use_kdtree_optimization
+            else "Classic O(n²)"
+        )
+
+        stats = {
+            'total_images': self._total_images_analyzed,
+            'duplicates_found': self._total_duplicates_found,
+            'images_archived': self._images_archived,
+            'hash_time': self._hash_calculation_time,
+            'analysis_time': self._analysis_time,
+            'total_time': total_time,
+            'algorithm': algorithm_name
+        }
+
+        # Display summary page
+        self.ui_manager.show_summary(stats)
 
         # Reset process state
         self.state = 'idle'

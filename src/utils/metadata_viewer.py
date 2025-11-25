@@ -8,16 +8,17 @@ camera settings, and location information.
 """
 
 import os
-from pathlib import Path
 from datetime import datetime
-from tkinter import Toplevel, ttk, BOTH, LEFT, RIGHT, X, Y
-from typing import Dict, Any, Optional
+from pathlib import Path
+from tkinter import BOTH, LEFT, RIGHT, Toplevel, X, Y, ttk
+from typing import Any, Dict, Optional
 
-from PIL import Image
 import exifread
+from PIL import Image
+
+from src.utils.app_notifier import notifier
 
 from .exceptions import ExifReadError
-from src.utils.app_notifier import notifier
 
 
 class MetadataViewer:
@@ -140,7 +141,8 @@ class MetadataViewer:
             camera_info['Lens'] = str(lens)
 
         # Software
-        software = exif_data.get('Image Software', exif_data.get('EXIF Software'))
+        software = exif_data.get(
+            'Image Software', exif_data.get('EXIF Software'))
         if software:
             camera_info['Software'] = str(software)
 
@@ -252,7 +254,8 @@ class MetadataViewer:
         gps_date = exif_data.get('GPS GPSDate')
         gps_time = exif_data.get('GPS GPSTimeStamp')
         if gps_date or gps_time:
-            location_info['GPS Timestamp'] = f"{gps_date or ''} {gps_time or ''}".strip()
+            location_info['GPS Timestamp'] = f"{gps_date or ''} {gps_time or ''}".strip(
+            )
 
         return location_info if location_info else {'Status': 'No GPS data'}
 
@@ -342,7 +345,7 @@ class MetadataViewer:
         scrollbar.pack(side=RIGHT, fill=Y)
 
         # Text widget for displaying metadata
-        from tkinter import Text, END
+        from tkinter import END, Text
         text = Text(
             text_frame,
             wrap='word',

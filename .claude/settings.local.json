@@ -6,7 +6,10 @@
       "Bash(venv/Scripts/python.exe:*)",
       "Bash(timeout /t 3)",
       "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile ui/main_window.py)",
-      "Bash(git mv:*)"
+      "Bash(git mv:*)",
+      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\":*)",
+      "Bash(\"venv\\Scripts\\python.exe\" -m src.main)",
+      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/ui/frames/similarity_frame.py)"
     ],
     "deny": [],
     "ask": []

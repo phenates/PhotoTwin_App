@@ -29,26 +29,20 @@ Usage:
 
 import logging
 from enum import IntEnum
-from typing import Optional, Callable
 from tkinter import Text
+from typing import Optional
+
 from ttkbootstrap.dialogs import Messagebox
 from ttkbootstrap.toast import ToastNotification
 
-from src.config.constants import (
-    APP_NAME,
-    DEFAULT_LOG_LEVEL,
-    LOG_FILE_ENABLED,
-    LOG_FILE_MAX_BYTES,
-    LOG_FILE_BACKUP_COUNT,
-    UI_LOG_ENABLED,
-    UI_LOG_MIN_LEVEL,
-    DIALOG_AUTO_SHOW_WARNING,
-    DIALOG_AUTO_SHOW_ERROR,
-    DIALOG_AUTO_SHOW_CRITICAL,
-    TOAST_ENABLED,
-    TOAST_DURATION_MS,
-    TOAST_POSITION
-)
+from src.config.constants import (APP_NAME, DEFAULT_LOG_LEVEL,
+                                  DIALOG_AUTO_SHOW_CRITICAL,
+                                  DIALOG_AUTO_SHOW_ERROR,
+                                  DIALOG_AUTO_SHOW_WARNING,
+                                  LOG_FILE_BACKUP_COUNT, LOG_FILE_ENABLED,
+                                  LOG_FILE_MAX_BYTES, TOAST_DURATION_MS,
+                                  TOAST_ENABLED, TOAST_POSITION,
+                                  UI_LOG_ENABLED, UI_LOG_MIN_LEVEL)
 
 
 class LogLevel(IntEnum):
@@ -152,10 +146,14 @@ class AppNotifier:
         if widget:
             widget.tag_configure("DEBUG", foreground="gray")
             widget.tag_configure("INFO", foreground="white")
-            widget.tag_configure("SUCCESS", foreground="#28a745", font=("Consolas", 9, "bold"))
-            widget.tag_configure("WARNING", foreground="#ffc107", font=("Consolas", 9, "bold"))
-            widget.tag_configure("ERROR", foreground="#dc3545", font=("Consolas", 9, "bold"))
-            widget.tag_configure("CRITICAL", foreground="#dc3545", font=("Consolas", 10, "bold"))
+            widget.tag_configure(
+                "SUCCESS", foreground="#28a745", font=("Consolas", 9, "bold"))
+            widget.tag_configure(
+                "WARNING", foreground="#ffc107", font=("Consolas", 9, "bold"))
+            widget.tag_configure("ERROR", foreground="#dc3545",
+                                 font=("Consolas", 9, "bold"))
+            widget.tag_configure(
+                "CRITICAL", foreground="#dc3545", font=("Consolas", 10, "bold"))
 
     def _write_to_ui(self, level: LogLevel, message: str):
         """
@@ -342,7 +340,8 @@ class AppNotifier:
             self._show_toast(LogLevel.SUCCESS, message, "Success")
 
         if show_dialog:
-            self._show_dialog(LogLevel.SUCCESS, message, title="Success", force=True)
+            self._show_dialog(LogLevel.SUCCESS, message,
+                              title="Success", force=True)
 
     def warning(self, message: str, show_dialog: bool = None):
         """

@@ -883,7 +883,7 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
 
 ### Priority 2: Code Quality (Week 1)
 
-- [ ] **Refactor UIManager into component managers**
+- [x] **Refactor UIManager into component managers**
   - Impact: High | Effort: 3 hours
   - Split SimilarityTab, RenameTab into separate classes
 
@@ -915,7 +915,7 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
 
 ### Priority 4: Features (Month 1)
 
-- [ ] **Add configuration UI dialog**
+- [x] **Add configuration UI dialog**
   - Impact: Medium | Effort: 3 hours
   - Allow users to adjust settings without files
 

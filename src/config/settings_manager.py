@@ -32,6 +32,7 @@ class SettingsManager:
         window_size (tuple): Window size as (width, height) tuple
         window_position (tuple): Window position as (x, y) tuple, or None for system default
         theme (str): UI theme name
+        font_size (int): Base font size for UI elements (8-16, default: 10)
     """
     threshold: float = DEFAULT_THRESHOLD
     hash_size: int = DEFAULT_HASH_SIZE
@@ -39,6 +40,7 @@ class SettingsManager:
     window_size: tuple = (1200, 800)
     window_position: Optional[tuple] = None
     theme: str = DEFAULT_THEME
+    font_size: int = 10
 
     @classmethod
     def _get_settings_file_path(cls) -> Path:
@@ -148,6 +150,12 @@ class SettingsManager:
                 f"Hash size must be between 1 and 32, got {self.hash_size}"
             )
 
+        # Validate font_size
+        if not 8 <= self.font_size <= 16:
+            notifier.warning(
+                f"Font size must be between 8 and 16, resetting to 10")
+            self.font_size = 10
+
         # Validate last_folder exists (if specified)
         if self.last_folder and not Path(self.last_folder).exists():
             notifier.warning(
@@ -165,4 +173,5 @@ class SettingsManager:
         self.window_size = defaults.window_size
         self.window_position = defaults.window_position
         self.theme = defaults.theme
+        self.font_size = defaults.font_size
         notifier.info("Reset settings to defaults")
