@@ -271,13 +271,16 @@ class PhotoTwinApp:
         # Initialize controller with current settings
         self.similarity_controller = SimilarityProcessController(
             app_window=self.app_window,
-            ui_manager=similarity_frame,  # Pass similarity frame as ui_manager
+            ui_frame=similarity_frame,  # Pass similarity frame as ui_frame
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
             file_utils=self.file_utils,
-            use_kdtree_optimization=similarity_frame.use_lsh_var.get()  # Renamed parameter
+            use_kdtree_optimization=similarity_frame.use_lsh_var.get()
         )
+
+        # Inject the controller into the similarity frame for direct access
+        similarity_frame.process_controller = self.similarity_controller
 
         # Start the similarity process
         self.similarity_controller.start()

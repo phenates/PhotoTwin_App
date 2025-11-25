@@ -38,10 +38,16 @@ class SimilarityFrame(ttk.Frame):
 
         Args:
             parent: Parent widget
-            controller: Application controller
+            controller: MainApp instance (application orchestrator)
         """
         super().__init__(parent)
-        self.controller = controller
+        # Main application controller (for settings and global coordination)
+        self.app_controller = controller
+
+        # Process controller (will be injected by MainApp after creation)
+        self.process_controller = None
+
+        # Current image state
         self.current_image_path1 = ""
         self.current_image_path2 = ""
         self.choice = None
@@ -139,7 +145,7 @@ class SimilarityFrame(ttk.Frame):
         )
 
         self.threshold_entry = ttk.Entry(parent, width=5)
-        self.threshold_entry.insert(0, str(self.controller.threshold))
+        self.threshold_entry.insert(0, str(self.app_controller.threshold))
         self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
         add_range_validation(self.threshold_entry, 50, 100, when='focus')
         ToolTip(
@@ -154,7 +160,7 @@ class SimilarityFrame(ttk.Frame):
         )
 
         self.hash_size_entry = ttk.Entry(parent, width=5)
-        self.hash_size_entry.insert(0, str(self.controller.hash_size))
+        self.hash_size_entry.insert(0, str(self.app_controller.hash_size))
         self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
         add_range_validation(self.hash_size_entry, 8, 16, when='focus')
         ToolTip(
@@ -189,7 +195,7 @@ class SimilarityFrame(ttk.Frame):
             parent,
             text="Start Finding Similarity",
             bootstyle="success",
-            command=self.controller.start_similarity_process,
+            command=self.app_controller.start_similarity_process,
             state='disabled'
         )
         ToolTip(
@@ -205,7 +211,7 @@ class SimilarityFrame(ttk.Frame):
             parent,
             text="Stop",
             bootstyle="danger-outline",
-            command=self.controller.stop_similarity_process,
+            command=self.app_controller.stop_similarity_process,
             state='disabled'
         )
         ToolTip(
@@ -454,14 +460,13 @@ class SimilarityFrame(ttk.Frame):
         """
         Go back to the previous image pair.
 
-        Notifies the controller to move back one step in the review process.
+        Calls the process controller directly to move back one step in review.
         If the previous action was archiving an image, it will be restored.
         """
-        if hasattr(self.controller, 'go_to_previous_pair'):
-            self.controller.go_to_previous_pair()
+        if self.process_controller:
+            self.process_controller.go_to_previous_pair()
         else:
-            notifier.warning(
-                "Previous functionality not available in controller")
+            notifier.warning("Process controller not initialized")
 
     def rotate_images(self):
         """
@@ -485,17 +490,15 @@ class SimilarityFrame(ttk.Frame):
 
         The button is enabled only if there's history to go back to.
         """
-        # Access the similarity controller through main controller
-        if (hasattr(self.controller, 'similarity_controller') and
-            self.controller.similarity_controller and
-                hasattr(self.controller.similarity_controller, 'review_history')):
+        # Direct access to process controller (no traversal!)
+        if self.process_controller and hasattr(self.process_controller, 'review_history'):
             # Enable button if there's history
-            if len(self.controller.similarity_controller.review_history) > 0:
+            if len(self.process_controller.review_history) > 0:
                 self.previous_button.config(state='normal')
             else:
                 self.previous_button.config(state='disabled')
         else:
-            # No similarity controller or no history tracking
+            # Process controller not initialized or no history tracking
             self.previous_button.config(state='disabled')
 
     def setup_keyboard_shortcuts(self, window):
@@ -522,12 +525,12 @@ class SimilarityFrame(ttk.Frame):
     def select_folder(self):
         """Opens dialog to select folder containing images."""
         try:
-            initial_dir = self.controller.image_folder if self.controller.image_folder else None
-            self.controller.image_folder = filedialog.askdirectory(
+            initial_dir = self.app_controller.image_folder if self.app_controller.image_folder else None
+            self.app_controller.image_folder = filedialog.askdirectory(
                 initialdir=initial_dir)
-            if self.controller.image_folder:
+            if self.app_controller.image_folder:
                 self.folder_path_label.config(
-                    text=f"Folder selected: {self.controller.image_folder}"
+                    text=f"Folder selected: {self.app_controller.image_folder}"
                 )
                 self.start_button.config(state='normal')
         except Exception as e:
@@ -870,8 +873,8 @@ class SimilarityFrame(ttk.Frame):
         self.clear_summary()
 
         # Restore folder path if available
-        if self.controller.image_folder:
+        if self.app_controller.image_folder:
             self.folder_path_label.config(
-                text=f"Folder selected: {self.controller.image_folder}"
+                text=f"Folder selected: {self.app_controller.image_folder}"
             )
             self.start_button.config(state='normal')
