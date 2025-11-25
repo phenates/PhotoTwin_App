@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.13.0] - 2025-11-25
+
+### perf
+- perf: add LRU cache for image hash calculation
+
 ## [1.12.0] - 2025-11-25
 
 ### feat
