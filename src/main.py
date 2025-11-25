@@ -271,13 +271,16 @@ class PhotoTwinApp:
         # Initialize controller with current settings
         self.similarity_controller = SimilarityProcessController(
             app_window=self.app_window,
-            ui_manager=similarity_frame,  # Pass similarity frame as ui_manager
+            ui_frame=similarity_frame,  # Pass similarity frame as ui_frame
             image_folder=self.image_folder,
             threshold=self.threshold,
             hash_size=self.hash_size,
             file_utils=self.file_utils,
-            use_kdtree_optimization=similarity_frame.use_lsh_var.get()  # Renamed parameter
+            use_kdtree_optimization=similarity_frame.use_lsh_var.get()
         )
+
+        # Inject the controller into the similarity frame for direct access
+        similarity_frame.process_controller = self.similarity_controller
 
         # Start the similarity process
         self.similarity_controller.start()
@@ -305,6 +308,17 @@ class PhotoTwinApp:
             )
             return False
 
+    def go_to_previous_pair(self):
+        """
+        Go back to the previous image pair in review mode.
+
+        Delegates to the SimilarityProcessController to handle going back.
+        """
+        if hasattr(self, 'similarity_controller') and self.similarity_controller:
+            self.similarity_controller.go_to_previous_pair()
+        else:
+            notifier.warning("No active similarity process")
+
     def stop_similarity_process(self):
         """
         Stops the background comparison process or review.
@@ -316,6 +330,20 @@ class PhotoTwinApp:
             self.similarity_controller.stop()
         else:
             notifier.debug("No active similarity process to stop")
+
+    def close_app(self):
+        """
+        Clean up resources and close the application.
+
+        Called when the user closes the window. Ensures proper cleanup
+        of background processes and pending callbacks.
+        """
+        # Clean up similarity controller (cancel pending callbacks)
+        if hasattr(self, 'similarity_controller') and self.similarity_controller:
+            self.similarity_controller.cleanup()
+
+        # Destroy the window
+        self.app_window.destroy()
 
 
 def main():

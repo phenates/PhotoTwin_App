@@ -38,15 +38,24 @@ class SimilarityFrame(ttk.Frame):
 
         Args:
             parent: Parent widget
-            controller: Application controller
+            controller: MainApp instance (application orchestrator)
         """
         super().__init__(parent)
-        self.controller = controller
+        # Main application controller (for settings and global coordination)
+        self.app_controller = controller
+
+        # Process controller (will be injected by MainApp after creation)
+        self.process_controller = None
+
+        # Current image state
         self.current_image_path1 = ""
         self.current_image_path2 = ""
         self.choice = None
         self._resize_after_id = None
         self._is_closing = False
+
+        # Image rotation state (temporary, display only)
+        self.rotation_angle = 0  # 0, 90, 180, 270 degrees
 
         # LSH optimization setting
         self.use_lsh_var = BooleanVar(value=False)
@@ -136,7 +145,7 @@ class SimilarityFrame(ttk.Frame):
         )
 
         self.threshold_entry = ttk.Entry(parent, width=5)
-        self.threshold_entry.insert(0, str(self.controller.threshold))
+        self.threshold_entry.insert(0, str(self.app_controller.threshold))
         self.threshold_entry.grid(row=1, column=2, padx=5, pady=5, sticky='w')
         add_range_validation(self.threshold_entry, 50, 100, when='focus')
         ToolTip(
@@ -151,7 +160,7 @@ class SimilarityFrame(ttk.Frame):
         )
 
         self.hash_size_entry = ttk.Entry(parent, width=5)
-        self.hash_size_entry.insert(0, str(self.controller.hash_size))
+        self.hash_size_entry.insert(0, str(self.app_controller.hash_size))
         self.hash_size_entry.grid(row=1, column=4, padx=5, pady=5, sticky='w')
         add_range_validation(self.hash_size_entry, 8, 16, when='focus')
         ToolTip(
@@ -186,7 +195,7 @@ class SimilarityFrame(ttk.Frame):
             parent,
             text="Start Finding Similarity",
             bootstyle="success",
-            command=self.controller.start_similarity_process,
+            command=self.app_controller.start_similarity_process,
             state='disabled'
         )
         ToolTip(
@@ -202,7 +211,7 @@ class SimilarityFrame(ttk.Frame):
             parent,
             text="Stop",
             bootstyle="danger-outline",
-            command=self.controller.stop_similarity_process,
+            command=self.app_controller.stop_similarity_process,
             state='disabled'
         )
         ToolTip(
@@ -390,13 +399,13 @@ class SimilarityFrame(ttk.Frame):
         self.previous_button = ttk.Button(
             controls_container,
             text="Previous ▲",
-            bootstyle="secondary-outline",
+            bootstyle="primary",
             state='disabled',
-            command=self._placeholder_previous
+            command=self.go_to_previous
         )
         ToolTip(
             self.previous_button,
-            text="Go back to previous comparison pair\n• Keyboard shortcut: ↑ (Up Arrow)\n• Feature coming soon\n• Will allow reviewing previous decisions",
+            text="Go back to previous comparison pair\n• Keyboard shortcut: ↑ (Up Arrow)\n• Undoes archiving action if applicable\n• Allows reviewing previous decisions",
             bootstyle="info"
         )
         self.previous_button.grid(row=1, column=3, padx=2, sticky='we')
@@ -432,29 +441,65 @@ class SimilarityFrame(ttk.Frame):
         self.archive_button2.grid(row=1, column=5, padx=2, sticky='we')
         self.archive_button2.grid_remove()
 
-        # Column 6: Rotate (future feature - placeholder)
+        # Column 6: Rotate
         self.rotate_button = ttk.Button(
             controls_container,
             text="Rotate ↻",
-            bootstyle="secondary-outline",
-            state='disabled',
-            command=self._placeholder_rotate
+            bootstyle="info",
+            command=self.rotate_images
         )
         ToolTip(
             self.rotate_button,
-            text="Rotate images 90° clockwise\n• Feature coming soon\n• Will help compare images with different orientations",
+            text="Rotate both images 90° clockwise\n• Keyboard shortcut: R\n• Temporary rotation for visual comparison\n• Does not modify the actual image files",
             bootstyle="info"
         )
         self.rotate_button.grid(row=1, column=6, padx=2, sticky='we')
         self.rotate_button.grid_remove()
 
-    def _placeholder_previous(self):
-        """Placeholder for future Previous feature."""
-        notifier.info("Previous comparison feature is not yet implemented.")
+    def go_to_previous(self):
+        """
+        Go back to the previous image pair.
 
-    def _placeholder_rotate(self):
-        """Placeholder for future Rotate feature."""
-        notifier.info("Image rotation feature is not yet implemented.")
+        Calls the process controller directly to move back one step in review.
+        If the previous action was archiving an image, it will be restored.
+        """
+        if self.process_controller:
+            self.process_controller.go_to_previous_pair()
+        else:
+            notifier.warning("Process controller not initialized")
+
+    def rotate_images(self):
+        """
+        Rotate both displayed images by 90° clockwise.
+
+        This is a temporary visual rotation only - does not modify the actual files.
+        Rotates through 0° → 90° → 180° → 270° → 0°
+        """
+        # Increment rotation by 90 degrees
+        self.rotation_angle = (self.rotation_angle + 90) % 360
+
+        # Re-display the current images with new rotation
+        if self.current_image_path1 and self.current_image_path2:
+            self._refresh_image_display()
+        else:
+            notifier.warning("No images to rotate")
+
+    def _update_previous_button_state(self):
+        """
+        Update the state of the Previous button based on review history.
+
+        The button is enabled only if there's history to go back to.
+        """
+        # Direct access to process controller (no traversal!)
+        if self.process_controller and hasattr(self.process_controller, 'review_history'):
+            # Enable button if there's history
+            if len(self.process_controller.review_history) > 0:
+                self.previous_button.config(state='normal')
+            else:
+                self.previous_button.config(state='disabled')
+        else:
+            # Process controller not initialized or no history tracking
+            self.previous_button.config(state='disabled')
 
     def setup_keyboard_shortcuts(self, window):
         """
@@ -463,6 +508,7 @@ class SimilarityFrame(ttk.Frame):
         Keyboard schema:
                 |   Up (↑)   |
         | Left (←) | Down (↓) | Right (→) |
+                |     R      |
 
         Args:
             window: Main window to bind shortcuts to
@@ -472,17 +518,19 @@ class SimilarityFrame(ttk.Frame):
         window.bind('<Right>', lambda _: self.set_archive_choice(
             self.current_image_path2))
         window.bind('<Down>', lambda _: self.skip_operation())
-        window.bind('<Up>', lambda _: self._placeholder_previous())
+        window.bind('<Up>', lambda _: self.go_to_previous())
+        window.bind('<r>', lambda _: self.rotate_images())
+        window.bind('<R>', lambda _: self.rotate_images())
 
     def select_folder(self):
         """Opens dialog to select folder containing images."""
         try:
-            initial_dir = self.controller.image_folder if self.controller.image_folder else None
-            self.controller.image_folder = filedialog.askdirectory(
+            initial_dir = self.app_controller.image_folder if self.app_controller.image_folder else None
+            self.app_controller.image_folder = filedialog.askdirectory(
                 initialdir=initial_dir)
-            if self.controller.image_folder:
+            if self.app_controller.image_folder:
                 self.folder_path_label.config(
-                    text=f"Folder selected: {self.controller.image_folder}"
+                    text=f"Folder selected: {self.app_controller.image_folder}"
                 )
                 self.start_button.config(state='normal')
         except Exception as e:
@@ -548,27 +596,13 @@ class SimilarityFrame(ttk.Frame):
         """
         self.current_image_path1 = image_path1
         self.current_image_path2 = image_path2
+        self.current_similarity_score = similarity_score
 
-        try:
-            img1 = Image.open(image_path1)
-            img2 = Image.open(image_path2)
-        except Exception as e:
-            notifier.error("Error opening images", exception=e)
-            return None
+        # Reset rotation angle when showing new images
+        self.rotation_angle = 0
 
-        # Get frame dimensions
-        frame_width = self.image_frame.winfo_width() // 2 - 20
-        frame_height = self.image_frame.winfo_height() - 60
-
-        # Resize images
-        img1.thumbnail((frame_width, frame_height), Image.LANCZOS)
-        img2.thumbnail((frame_width, frame_height), Image.LANCZOS)
-
-        self.img1_tk = ImageTk.PhotoImage(img1)
-        self.img2_tk = ImageTk.PhotoImage(img2)
-
-        self.image_label1.config(image=self.img1_tk)
-        self.image_label2.config(image=self.img2_tk)
+        # Display the images
+        self._refresh_image_display()
 
         # Update labels and info line
         self.image_name_label1.config(text=os.path.basename(image_path1))
@@ -588,10 +622,46 @@ class SimilarityFrame(ttk.Frame):
         self.open_button.grid()
         self.rotate_button.grid()
 
+        # Enable Previous button (will be enabled/disabled based on history)
+        self._update_previous_button_state()
+
         self.choice_var = BooleanVar()
         self.winfo_toplevel().wait_variable(self.choice_var)
 
         return self.choice
+
+    def _refresh_image_display(self):
+        """
+        Refresh the display of both images with current rotation angle.
+
+        This method loads and displays the images, applying the current rotation
+        if any. Called when showing new images or when rotating existing ones.
+        """
+        try:
+            img1 = Image.open(self.current_image_path1)
+            img2 = Image.open(self.current_image_path2)
+        except Exception as e:
+            notifier.error("Error opening images", exception=e)
+            return
+
+        # Apply rotation if needed
+        if self.rotation_angle != 0:
+            img1 = img1.rotate(-self.rotation_angle, expand=True)
+            img2 = img2.rotate(-self.rotation_angle, expand=True)
+
+        # Get frame dimensions
+        frame_width = self.image_frame.winfo_width() // 2 - 20
+        frame_height = self.image_frame.winfo_height() - 60
+
+        # Resize images
+        img1.thumbnail((frame_width, frame_height), Image.Resampling.LANCZOS)
+        img2.thumbnail((frame_width, frame_height), Image.Resampling.LANCZOS)
+
+        self.img1_tk = ImageTk.PhotoImage(img1)
+        self.img2_tk = ImageTk.PhotoImage(img2)
+
+        self.image_label1.config(image=self.img1_tk)
+        self.image_label2.config(image=self.img2_tk)
 
     def set_archive_choice(self, selected_image_path):
         """Sets the selected image to be archived."""
@@ -803,8 +873,8 @@ class SimilarityFrame(ttk.Frame):
         self.clear_summary()
 
         # Restore folder path if available
-        if self.controller.image_folder:
+        if self.app_controller.image_folder:
             self.folder_path_label.config(
-                text=f"Folder selected: {self.controller.image_folder}"
+                text=f"Folder selected: {self.app_controller.image_folder}"
             )
             self.start_button.config(state='normal')

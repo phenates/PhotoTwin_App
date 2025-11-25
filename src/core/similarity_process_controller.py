@@ -33,7 +33,7 @@ class SimilarityProcessController:
 
     Attributes:
         app_window: Main application window (for UI callbacks)
-        ui_manager: UI manager for displaying images and updates
+        ui_frame: UI frame for displaying images and updates
         image_folder: Path to folder containing images
         threshold: Similarity threshold percentage
         hash_size: Hash resolution size
@@ -51,7 +51,7 @@ class SimilarityProcessController:
         state: 'idle' | 'analyzing' | 'reviewing'
     """
 
-    def __init__(self, app_window, ui_manager, image_folder: str,
+    def __init__(self, app_window, ui_frame, image_folder: str,
                  threshold: float, hash_size: int, file_utils: FileUtils,
                  use_kdtree_optimization: bool = False,
                  hash_processor: Optional[SimilarityAnalysisHashProcessor] = None):
@@ -60,7 +60,7 @@ class SimilarityProcessController:
 
         Args:
             app_window: Main application window
-            ui_manager: UI manager instance
+            ui_frame: SimilarityFrame instance (UI component)
             image_folder: Path to folder containing images
             threshold: Similarity threshold percentage (0-100)
             hash_size: Hash resolution size (typically 8 or 16)
@@ -71,7 +71,7 @@ class SimilarityProcessController:
         """
         # Dependencies
         self.app_window = app_window
-        self.ui_manager = ui_manager
+        self.ui_frame = ui_frame
         self.image_folder = image_folder
         self.threshold = threshold
         self.hash_size = hash_size
@@ -90,6 +90,12 @@ class SimilarityProcessController:
         self.review_index = 0
         self.review_stopped = False
 
+        # History tracking for "Previous" functionality
+        self.review_history = []  # List of (index, archived_image_path or None)
+
+        # Pending Tkinter callbacks (for cleanup on shutdown)
+        self._pending_callbacks = []
+
         # Performance metrics
         self._hash_calculation_time = 0.0
         self._analysis_time = 0.0
@@ -101,6 +107,40 @@ class SimilarityProcessController:
         self._start_time = 0.0
 
     # ==================== PUBLIC API ====================
+
+    def cleanup(self):
+        """
+        Clean up resources and cancel pending callbacks.
+
+        Should be called when the application is closing to prevent
+        "invalid command name" errors from pending Tkinter callbacks.
+        """
+        # Cancel all pending Tkinter callbacks
+        for callback_id in self._pending_callbacks:
+            try:
+                self.app_window.after_cancel(callback_id)
+            except Exception:
+                pass  # Ignore errors if callback already executed or window destroyed
+        self._pending_callbacks.clear()
+
+        # Stop any running analysis
+        if self.state in ('analyzing', 'reviewing'):
+            self.stop()
+
+    def _schedule_callback(self, delay_ms: int, callback):
+        """
+        Schedule a Tkinter callback and track it for cleanup.
+
+        Args:
+            delay_ms: Delay in milliseconds
+            callback: Function to call
+
+        Returns:
+            Callback ID (can be used with after_cancel)
+        """
+        callback_id = self.app_window.after(delay_ms, callback)
+        self._pending_callbacks.append(callback_id)
+        return callback_id
 
     def start(self):
         """
@@ -120,10 +160,10 @@ class SimilarityProcessController:
             notifier.info("Starting similarity process...")
 
             # Clear any previous summary page
-            self.ui_manager.clear_summary()
+            self.ui_frame.clear_summary()
 
             # Reset progress to 0% and show percentage
-            self.ui_manager.update_progress(
+            self.ui_frame.update_progress(
                 "Starting similarity process...", 0.0)
 
             # Reset statistics
@@ -136,9 +176,9 @@ class SimilarityProcessController:
             self.state = 'analyzing'
 
             # Disable start button, enable stop button
-            self.ui_manager.start_button.config(state='disabled')
-            if hasattr(self.ui_manager, 'stop_button'):
-                self.ui_manager.stop_button.config(state='normal')
+            self.ui_frame.start_button.config(state='disabled')
+            if hasattr(self.ui_frame, 'stop_button'):
+                self.ui_frame.stop_button.config(state='normal')
 
             # Force UI update before starting analysis
             self.app_window.update_idletasks()
@@ -148,9 +188,9 @@ class SimilarityProcessController:
 
         except Exception as e:
             self.state = 'idle'  # Reset state on error
-            self.ui_manager.start_button.config(state='normal')
-            if hasattr(self.ui_manager, 'stop_button'):
-                self.ui_manager.stop_button.config(state='disabled')
+            self.ui_frame.start_button.config(state='normal')
+            if hasattr(self.ui_frame, 'stop_button'):
+                self.ui_frame.stop_button.config(state='disabled')
             notifier.error("An error occurred while starting the finding process",
                            exception=e
                            )
@@ -169,7 +209,7 @@ class SimilarityProcessController:
             notifier.info("Stopping review...")
 
             # Force stop the review by triggering choice_var
-            self.ui_manager.force_stop_review()
+            self.ui_frame.force_stop_review()
             return
 
         if self.state == 'analyzing':
@@ -177,7 +217,7 @@ class SimilarityProcessController:
             if self.analysis_worker and self.analysis_worker.is_alive():
                 notifier.info("Stopping comparison worker...")
                 self.analysis_worker.stop()
-                self.ui_manager.update_progress_status(
+                self.ui_frame.update_progress_status(
                     "Stopping comparison...")
                 self.state = 'stopping'
             return
@@ -197,6 +237,38 @@ class SimilarityProcessController:
         if self.analysis_worker and self.analysis_worker.is_alive():
             self.analysis_worker.resume()
             notifier.info("Analysis resumed")
+
+    def go_to_previous_pair(self):
+        """
+        Go back to the previous image pair in review mode.
+
+        This method restores the previous state, including:
+        - Restoring archived images if they were archived
+        - Moving the review index back by one
+        - Re-displaying the previous pair
+        """
+        # Only available in review mode
+        if self.state != 'reviewing':
+            notifier.warning("Previous functionality is only available during review")
+            return
+
+        # Check if there's history to go back to
+        if len(self.review_history) < 1:
+            notifier.info("Already at the first comparison")
+            return
+
+        # Pop the last action from history
+        last_index, archived_image = self.review_history.pop()
+
+        # Restore archived image if one was archived
+        if archived_image:
+            self._restore_image_from_archive(archived_image)
+
+        # Move back the review index
+        self.review_index = last_index
+
+        # Re-display the previous pair
+        self._display_next_pair()
 
     # ==================== PHASE 1: ANALYSIS ====================
 
@@ -232,7 +304,7 @@ class SimilarityProcessController:
         # Step 2: Calculate hashes (at Controller level for persistent caching)
         notifier.info("Calculating image hashes...")
         # Show status WITHOUT percentage (blocking operation)
-        self.ui_manager.update_progress_status(
+        self.ui_frame.update_progress_status(
             "Calculating image hashes...", show_percentage=False)
 
         # Force UI update before blocking hash calculation
@@ -301,9 +373,9 @@ class SimilarityProcessController:
                     "Comparison completed but worker is None",
                     show_dialog=True
                 )
-                self.ui_manager.start_button.config(state='normal')
-                if hasattr(self.ui_manager, 'stop_button'):
-                    self.ui_manager.stop_button.config(state='disabled')
+                self.ui_frame.start_button.config(state='normal')
+                if hasattr(self.ui_frame, 'stop_button'):
+                    self.ui_frame.stop_button.config(state='disabled')
                 return
 
             # Check for errors
@@ -312,9 +384,9 @@ class SimilarityProcessController:
                     f"An error occurred during analysis: {self.analysis_worker.error}",
                     show_dialog=True
                 )
-                self.ui_manager.start_button.config(state='normal')
-                if hasattr(self.ui_manager, 'stop_button'):
-                    self.ui_manager.stop_button.config(state='disabled')
+                self.ui_frame.start_button.config(state='normal')
+                if hasattr(self.ui_frame, 'stop_button'):
+                    self.ui_frame.stop_button.config(state='disabled')
                 return
 
             # Get similar pairs found
@@ -349,7 +421,7 @@ class SimilarityProcessController:
 
             if similar_pairs_count == 0:
                 notifier.success("No duplicates found")
-                self.ui_manager.update_progress_status(
+                self.ui_frame.update_progress_status(
                     "Search completed - No duplicates found", show_percentage=False
                 )
                 # Conclude the similarity process (Phase 1 only, no review needed)
@@ -386,7 +458,7 @@ class SimilarityProcessController:
 
         def update_ui():
             percentage = (current / total) * 100
-            self.ui_manager.update_progress(
+            self.ui_frame.update_progress(
                 f"Analysing image {current}/{total}",
                 percentage
             )
@@ -411,7 +483,7 @@ class SimilarityProcessController:
             f"_launch_review called with {len(similar_pairs)} similar pairs")
 
         # Update status
-        self.ui_manager.update_progress(
+        self.ui_frame.update_progress(
             f"Interactive review: {len(similar_pairs)} duplicate(s) to process",
             0.0
         )
@@ -422,6 +494,7 @@ class SimilarityProcessController:
         self.review_index = 0
         self.similar_pairs = similar_pairs
         self.review_stopped = False
+        self.review_history = []  # Reset history for new review session
         notifier.debug("Review state initialized")
 
         # Show first duplicate
@@ -453,24 +526,27 @@ class SimilarityProcessController:
 
         # Update progress
         percentage = (current / total) * 100
-        self.ui_manager.update_progress(
+        self.ui_frame.update_progress(
             f"Reviewing similare {current}/{total}",
             percentage
         )
 
         # Show images and get user choice
-        choice = self.ui_manager.show_images(img1, img2, similarity)
+        choice = self.ui_frame.show_images(img1, img2, similarity)
+
+        # Track this step in history (for Previous functionality)
+        self.review_history.append((self.review_index, choice))
 
         # Handle user choice
         if choice is None:
             # Skip - continue to next
             self.review_index += 1
-            self.app_window.after(100, self._display_next_pair)
+            self._schedule_callback(100, self._display_next_pair)
         else:
             # Archive selected image
             self._move_image_to_archive(choice)
             self.review_index += 1
-            self.app_window.after(100, self._display_next_pair)
+            self._schedule_callback(100, self._display_next_pair)
 
     def _on_review_complete(self):
         """
@@ -480,7 +556,7 @@ class SimilarityProcessController:
         and concludes the entire similarity workflow.
         """
         notifier.success("Review complete - All duplicates processed")
-        self.ui_manager.update_progress(
+        self.ui_frame.update_progress(
             "Review complete - All duplicates have been processed",
             100.0
         )
@@ -503,7 +579,7 @@ class SimilarityProcessController:
         remaining = len(self.similar_pairs) - self.review_index
         notifier.info(
             f"Review stopped - {remaining} duplicate(s) not processed")
-        self.ui_manager.update_progress_status(
+        self.ui_frame.update_progress_status(
             f"Review stopped - {remaining} duplicate(s) remaining"
         )
 
@@ -543,6 +619,42 @@ class SimilarityProcessController:
                 exception=e
             )
 
+    def _restore_image_from_archive(self, file_path: str):
+        """
+        Restore an archived image back to the main folder.
+
+        This is used when the user goes back to a previous comparison
+        and the image needs to be unarchived.
+
+        Args:
+            file_path: Original path of the image (in main folder, not archive)
+        """
+        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
+        archive_path = os.path.join(
+            archive_folder,
+            os.path.basename(file_path)
+        )
+
+        try:
+            # Check if the archived file exists
+            if not os.path.exists(archive_path):
+                notifier.warning(
+                    f"Archived image '{os.path.basename(file_path)}' not found in archive"
+                )
+                return
+
+            # Move it back to the original location
+            self.file_utils.move_file(archive_path, file_path)
+            self._images_archived -= 1  # Decrement archived count
+            notifier.success(
+                f"Image '{os.path.basename(file_path)}' restored from archive"
+            )
+        except Exception as e:
+            notifier.error(
+                f"Failed to restore '{os.path.basename(file_path)}' from archive",
+                exception=e
+            )
+
     def _conclude_process(self):
         """
         Conclude the entire similarity workflow.
@@ -552,7 +664,7 @@ class SimilarityProcessController:
         for the similarity workflow.
         """
         notifier.success("Similarity search completed !!!")
-        self.ui_manager.update_progress_status(
+        self.ui_frame.update_progress_status(
             "Similarity search completed !!!", show_percentage=False)
 
         # Calculate total time
@@ -576,12 +688,12 @@ class SimilarityProcessController:
         }
 
         # Display summary page
-        self.ui_manager.show_summary(stats)
+        self.ui_frame.show_summary(stats)
 
         # Reset process state
         self.state = 'idle'
 
         # Re-enable UI buttons
-        self.ui_manager.start_button.config(state='normal')
-        if hasattr(self.ui_manager, 'stop_button'):
-            self.ui_manager.stop_button.config(state='disabled')
+        self.ui_frame.start_button.config(state='normal')
+        if hasattr(self.ui_frame, 'stop_button'):
+            self.ui_frame.stop_button.config(state='disabled')
