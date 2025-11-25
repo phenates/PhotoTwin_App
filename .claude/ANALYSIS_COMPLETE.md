@@ -887,11 +887,11 @@ def determine_similarity_score(hash1: str, hash2: str) -> float:
   - Impact: High | Effort: 3 hours
   - Split SimilarityTab, RenameTab into separate classes
 
-- [ ] **Replace polling with threading events**
+- [x] **Replace polling with threading events**
   - Impact: High | Effort: 1 hour
   - Eliminate time.sleep() in [main.py:586-591](../src/main.py#L586-L591)
 
-- [ ] **Add comprehensive type hints**
+- [x] **Add comprehensive type hints**
   - Impact: Medium | Effort: 2-3 hours
   - Focus on public methods first
 
