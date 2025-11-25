@@ -20,7 +20,7 @@ class TopButtonBarManager:
     - Handle button click events and notify parent
     """
 
-    def __init__(self, parent, on_button_click_callback):
+    def __init__(self, parent, on_button_click_callback, on_help_click_callback=None):
         """
         Initialize the top button bar.
 
@@ -28,9 +28,12 @@ class TopButtonBarManager:
             parent: Parent widget
             on_button_click_callback: Callback function when a button is clicked
                                      Signature: callback(frame_name: str)
+            on_help_click_callback: Callback function when Help button is clicked
+                                   Signature: callback()
         """
         self.parent = parent
         self.on_button_click = on_button_click_callback
+        self.on_help_click_external = on_help_click_callback
         self.buttons = {}
         self.active_button = None
 
@@ -42,16 +45,17 @@ class TopButtonBarManager:
         self.button_bar_frame = ttk.Frame(self.parent)
         self.button_bar_frame.grid(row=1, column=1, sticky='ew', padx=10, pady=(10, 5))
 
-        # Configure grid to center buttons
-        self.button_bar_frame.columnconfigure(1, weight=1)
-        self.button_bar_frame.columnconfigure(2, weight=0)
-        self.button_bar_frame.columnconfigure(3, weight=1)
+        # Configure grid: left spacer, center buttons, right spacer
+        self.button_bar_frame.columnconfigure(1, weight=1)  # Left spacer
+        self.button_bar_frame.columnconfigure(2, weight=0)  # Center buttons
+        self.button_bar_frame.columnconfigure(3, weight=1)  # Right spacer
+        self.button_bar_frame.columnconfigure(4, weight=0)  # Help button
 
         # Create buttons container (centered)
         buttons_container = ttk.Frame(self.button_bar_frame)
         buttons_container.grid(row=1, column=2)
 
-        # Define buttons (name, icon, text)
+        # Define navigation buttons (name, icon, text)
         button_configs = [
             ("welcome", "🏠", "Home"),
             ("similarity", "🔍", "Similarity"),
@@ -59,11 +63,21 @@ class TopButtonBarManager:
             ("settings", "⚙️", "Settings")
         ]
 
-        # Create buttons
+        # Create navigation buttons
         for idx, (name, icon, text) in enumerate(button_configs):
             btn = self._create_button(buttons_container, name, icon, text)
             btn.grid(row=1, column=idx+1, padx=5, pady=5)
             self.buttons[name] = btn
+
+        # Create Help button on the right (separate from navigation)
+        self.help_button = ttk.Button(
+            self.button_bar_frame,
+            text="📖 Help",
+            bootstyle="info-outline",
+            width=12,
+            command=self._on_help_clicked
+        )
+        self.help_button.grid(row=1, column=4, padx=(5, 0), pady=5)
 
         # Set first button as active by default
         self.set_active_button("welcome")
@@ -128,3 +142,8 @@ class TopButtonBarManager:
             str: Name of the active button
         """
         return self.active_button
+
+    def _on_help_clicked(self):
+        """Handles Help button click event."""
+        if self.on_help_click_external:
+            self.on_help_click_external()

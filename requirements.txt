@@ -5,3 +5,4 @@ exifread>=3.0.0
 markdown>=3.5.1
 scipy>=1.0.0
 numpy>=1.11
+tkinterweb>=4.9.0

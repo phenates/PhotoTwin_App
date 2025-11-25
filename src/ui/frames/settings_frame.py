@@ -326,7 +326,12 @@ class SettingsFrame(ttk.Frame):
 
             # Save to disk
             if self.controller.settings.save():
-                notifier.info("Settings saved successfully!", show_dialog=True)
+                from ttkbootstrap.dialogs import Messagebox
+                Messagebox.show_info(
+                    message="Settings saved successfully!\n\nPlease restart the application for all changes to take effect\n(especially theme and font size).",
+                    title="Settings Saved",
+                    parent=self.winfo_toplevel()
+                )
             else:
                 notifier.error("Failed to save settings", show_dialog=True)
         except Exception as e:

@@ -127,7 +127,8 @@ class UIController:
         """Creates the top navigation button bar."""
         self.button_bar = TopButtonBarManager(
             self.app_window,
-            on_button_click_callback=self.on_navigation_change
+            on_button_click_callback=self.on_navigation_change,
+            on_help_click_callback=self.on_help_clicked
         )
 
     def _setup_frame_manager(self):
@@ -187,6 +188,16 @@ class UIController:
         else:
             # Hide log for frames that don't need it
             self.log_manager.hide()
+
+    def on_help_clicked(self):
+        """
+        Handles Help button click event.
+        Opens the README documentation in browser.
+        """
+        # Get the welcome frame which has the help method
+        welcome_frame = self.frame_manager.get_frame('welcome')
+        if welcome_frame and hasattr(welcome_frame, '_open_readme_in_browser'):
+            welcome_frame._open_readme_in_browser()
 
     def get_current_frame(self):
         """
