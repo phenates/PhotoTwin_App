@@ -305,6 +305,17 @@ class PhotoTwinApp:
             )
             return False
 
+    def go_to_previous_pair(self):
+        """
+        Go back to the previous image pair in review mode.
+
+        Delegates to the SimilarityProcessController to handle going back.
+        """
+        if hasattr(self, 'similarity_controller') and self.similarity_controller:
+            self.similarity_controller.go_to_previous_pair()
+        else:
+            notifier.warning("No active similarity process")
+
     def stop_similarity_process(self):
         """
         Stops the background comparison process or review.

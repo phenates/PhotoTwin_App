@@ -90,6 +90,9 @@ class SimilarityProcessController:
         self.review_index = 0
         self.review_stopped = False
 
+        # History tracking for "Previous" functionality
+        self.review_history = []  # List of (index, archived_image_path or None)
+
         # Performance metrics
         self._hash_calculation_time = 0.0
         self._analysis_time = 0.0
@@ -197,6 +200,38 @@ class SimilarityProcessController:
         if self.analysis_worker and self.analysis_worker.is_alive():
             self.analysis_worker.resume()
             notifier.info("Analysis resumed")
+
+    def go_to_previous_pair(self):
+        """
+        Go back to the previous image pair in review mode.
+
+        This method restores the previous state, including:
+        - Restoring archived images if they were archived
+        - Moving the review index back by one
+        - Re-displaying the previous pair
+        """
+        # Only available in review mode
+        if self.state != 'reviewing':
+            notifier.warning("Previous functionality is only available during review")
+            return
+
+        # Check if there's history to go back to
+        if len(self.review_history) < 1:
+            notifier.info("Already at the first comparison")
+            return
+
+        # Pop the last action from history
+        last_index, archived_image = self.review_history.pop()
+
+        # Restore archived image if one was archived
+        if archived_image:
+            self._restore_image_from_archive(archived_image)
+
+        # Move back the review index
+        self.review_index = last_index
+
+        # Re-display the previous pair
+        self._display_next_pair()
 
     # ==================== PHASE 1: ANALYSIS ====================
 
@@ -422,6 +457,7 @@ class SimilarityProcessController:
         self.review_index = 0
         self.similar_pairs = similar_pairs
         self.review_stopped = False
+        self.review_history = []  # Reset history for new review session
         notifier.debug("Review state initialized")
 
         # Show first duplicate
@@ -460,6 +496,9 @@ class SimilarityProcessController:
 
         # Show images and get user choice
         choice = self.ui_manager.show_images(img1, img2, similarity)
+
+        # Track this step in history (for Previous functionality)
+        self.review_history.append((self.review_index, choice))
 
         # Handle user choice
         if choice is None:
@@ -540,6 +579,42 @@ class SimilarityProcessController:
         except Exception as e:
             notifier.error(
                 f"Failed to archive '{os.path.basename(file_path)}'",
+                exception=e
+            )
+
+    def _restore_image_from_archive(self, file_path: str):
+        """
+        Restore an archived image back to the main folder.
+
+        This is used when the user goes back to a previous comparison
+        and the image needs to be unarchived.
+
+        Args:
+            file_path: Original path of the image (in main folder, not archive)
+        """
+        archive_folder = os.path.join(self.image_folder, ARCHIVE_FOLDER_NAME)
+        archive_path = os.path.join(
+            archive_folder,
+            os.path.basename(file_path)
+        )
+
+        try:
+            # Check if the archived file exists
+            if not os.path.exists(archive_path):
+                notifier.warning(
+                    f"Archived image '{os.path.basename(file_path)}' not found in archive"
+                )
+                return
+
+            # Move it back to the original location
+            self.file_utils.move_file(archive_path, file_path)
+            self._images_archived -= 1  # Decrement archived count
+            notifier.success(
+                f"Image '{os.path.basename(file_path)}' restored from archive"
+            )
+        except Exception as e:
+            notifier.error(
+                f"Failed to restore '{os.path.basename(file_path)}' from archive",
                 exception=e
             )
 
