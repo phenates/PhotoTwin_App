@@ -583,8 +583,8 @@ class SimilarityProcessController:
             percentage
         )
 
-        # Show images and get user choice
-        choice = self.ui_frame.show_images(img1, img2, similarity)
+        # Show images and get user choice (pass root folder for relative path display)
+        choice = self.ui_frame.show_images(img1, img2, similarity, root_folder=self.image_folder)
 
         # Track this step in history (for Previous functionality)
         self.review_history.append((self.review_index, choice))
@@ -761,7 +761,8 @@ class SimilarityProcessController:
             'analysis_time': self._analysis_time,
             'total_time': total_time,
             'algorithm': algorithm_name,
-            'archive_folders': self._archive_folders  # Dict {folder_path: count}
+            'archive_folders': self._archive_folders,  # Dict {folder_path: count}
+            'root_folder': self.image_folder  # Root folder for relative path calculation
         }
 
         # Display summary page

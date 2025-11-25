@@ -518,6 +518,40 @@ class SimilarityFrame(ttk.Frame):
         window.bind('<r>', lambda _: self.rotate_images())
         window.bind('<R>', lambda _: self.rotate_images())
 
+    def _get_display_path(self, full_path, root_folder, max_levels=3):
+        """
+        Get a display-friendly relative path with truncation.
+
+        Args:
+            full_path: Absolute path to the image
+            root_folder: Root folder path (to calculate relative path)
+            max_levels: Maximum number of directory levels to display (default: 3)
+
+        Returns:
+            tuple: (display_path, full_relative_path) where display_path may be truncated
+        """
+        try:
+            # Calculate relative path from root
+            rel_path = os.path.relpath(full_path, root_folder)
+
+            # Split path into components
+            parts = rel_path.split(os.sep)
+
+            # If path has more levels than max_levels, truncate
+            if len(parts) > max_levels:
+                # Keep last max_levels parts and add "..." prefix
+                truncated_parts = ['...'] + parts[-(max_levels):]
+                display_path = os.sep.join(truncated_parts)
+            else:
+                display_path = rel_path
+
+            return display_path, rel_path
+        except Exception as e:
+            # Fallback to basename if relative path calculation fails
+            notifier.debug(f"Error calculating relative path: {e}")
+            basename = os.path.basename(full_path)
+            return basename, basename
+
 
     def update_progress_status(self, text: str, show_percentage: bool = True):
         """
@@ -565,7 +599,7 @@ class SimilarityFrame(ttk.Frame):
             bootstyle=bootstyle
         )
 
-    def show_images(self, image_path1, image_path2, similarity_score):
+    def show_images(self, image_path1, image_path2, similarity_score, root_folder=None):
         """
         Displays two images side by side with similarity score.
 
@@ -573,6 +607,7 @@ class SimilarityFrame(ttk.Frame):
             image_path1: Path to first image
             image_path2: Path to second image
             similarity_score: Similarity score in percentage
+            root_folder: Root folder path for calculating relative paths (optional)
 
         Returns:
             Path of selected image to archive, or None if skipped
@@ -587,9 +622,36 @@ class SimilarityFrame(ttk.Frame):
         # Display the images
         self._refresh_image_display()
 
-        # Update labels and info line
-        self.image_name_label1.config(text=os.path.basename(image_path1))
-        self.image_name_label2.config(text=os.path.basename(image_path2))
+        # Update labels with relative paths
+        if root_folder:
+            # Get display paths (truncated) and full relative paths (for tooltip)
+            display_path1, full_rel_path1 = self._get_display_path(image_path1, root_folder)
+            display_path2, full_rel_path2 = self._get_display_path(image_path2, root_folder)
+
+            self.image_name_label1.config(text=display_path1)
+            self.image_name_label2.config(text=display_path2)
+
+            # Add tooltips with full relative paths
+            if hasattr(self, '_tooltip1'):
+                self._tooltip1 = None  # Clear old tooltip
+            if hasattr(self, '_tooltip2'):
+                self._tooltip2 = None
+
+            self._tooltip1 = ToolTip(
+                self.image_name_label1,
+                text=full_rel_path1,
+                bootstyle="info"
+            )
+            self._tooltip2 = ToolTip(
+                self.image_name_label2,
+                text=full_rel_path2,
+                bootstyle="info"
+            )
+        else:
+            # Fallback to basename if no root folder provided
+            self.image_name_label1.config(text=os.path.basename(image_path1))
+            self.image_name_label2.config(text=os.path.basename(image_path2))
+
         self.info_label.config(
             text=f"Similarity: {similarity_score:.2f}%")
 
@@ -788,9 +850,10 @@ class SimilarityFrame(ttk.Frame):
 
         # Archive folders section (if any archives were created)
         archive_folders = stats.get('archive_folders', {})
+        root_folder = stats.get('root_folder', None)
         if archive_folders:
             self._create_archive_folders_section(
-                summary_frame, archive_folders)
+                summary_frame, archive_folders, root_folder)
 
         # Performance details
         details_frame = ttk.Labelframe(
@@ -818,13 +881,14 @@ class SimilarityFrame(ttk.Frame):
         # Store reference to remove later
         self._summary_frame = summary_frame
 
-    def _create_archive_folders_section(self, parent, archive_folders: dict):
+    def _create_archive_folders_section(self, parent, archive_folders: dict, root_folder=None):
         """
         Create a section showing archive folders with clickable links.
 
         Args:
             parent: Parent widget
             archive_folders: Dictionary {archive_folder_path: images_count}
+            root_folder: Root folder path for calculating relative paths (optional)
         """
         archive_frame = ttk.Labelframe(
             parent, text=" 📦 Archive Folders ")
@@ -847,13 +911,33 @@ class SimilarityFrame(ttk.Frame):
             folder_frame = ttk.Frame(links_container)
             folder_frame.pack(fill='x', pady=2, anchor='w')
 
-            # Clickable link button
-            folder_name = os.path.basename(
-                os.path.dirname(folder_path))  # Parent folder name
-            if not folder_name:
-                folder_name = "Root"
+            # Calculate relative path for display
+            if root_folder:
+                try:
+                    # Get parent folder of the archive (the source folder)
+                    source_folder = os.path.dirname(folder_path)
+                    # Calculate relative path from root
+                    rel_path = os.path.relpath(source_folder, root_folder)
 
-            link_text = f"📁 {folder_name}/{ARCHIVE_FOLDER_NAME} ({count} image{'s' if count > 1 else ''})"
+                    # Build display text with relative path
+                    if rel_path == '.':
+                        # Archive is directly in root folder
+                        link_text = f"📁 {ARCHIVE_FOLDER_NAME} ({count} image{'s' if count > 1 else ''})"
+                    else:
+                        # Archive is in a subfolder
+                        link_text = f"📁 {rel_path}/{ARCHIVE_FOLDER_NAME} ({count} image{'s' if count > 1 else ''})"
+                except Exception:
+                    # Fallback to basename if relative path calculation fails
+                    folder_name = os.path.basename(os.path.dirname(folder_path))
+                    if not folder_name:
+                        folder_name = "Root"
+                    link_text = f"📁 {folder_name}/{ARCHIVE_FOLDER_NAME} ({count} image{'s' if count > 1 else ''})"
+            else:
+                # Fallback to basename if no root folder provided
+                folder_name = os.path.basename(os.path.dirname(folder_path))
+                if not folder_name:
+                    folder_name = "Root"
+                link_text = f"📁 {folder_name}/{ARCHIVE_FOLDER_NAME} ({count} image{'s' if count > 1 else ''})"
 
             folder_link = ttk.Button(
                 folder_frame,
