@@ -7,7 +7,9 @@ Handles perceptual hash calculation for images with parallel processing.
 Separated from comparison logic for better architecture.
 """
 
+import os
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 import imagehash
 from PIL import Image
@@ -22,16 +24,53 @@ class SimilarityAnalysisHashProcessor:
     This class is responsible ONLY for hash calculation, not comparison.
     Comparison logic is handled by SimilarityAnalysisComparator.
 
+    The hash calculation is cached using LRU cache based on (file_path, file_mtime, hash_size)
+    to avoid recalculating hashes for unchanged images.
+
     Methods:
         compute_image_hash(image_path, hash_size): Computes the hash of a given image.
         parallel_process_image_hashes(image_paths, hash_size, max_workers=None): Processes image
                                                                                 hashes in parallel.
     """
 
-    @staticmethod
-    def compute_image_hash(image_path, hash_size):
+    def __init__(self):
+        """Initialize the hash processor with cache."""
+        # Initialize cache statistics
+        self._cache_hits = 0
+        self._cache_misses = 0
+
+    @lru_cache(maxsize=1000)
+    def _compute_image_hash_cached(self, image_path, file_mtime, hash_size):
         """
-        Compute the hash of a given image.
+        Compute the hash of a given image with caching.
+
+        The cache key includes file modification time to detect file changes.
+
+        Args:
+            image_path (str): The path to the image.
+            file_mtime (float): File modification time (used for cache invalidation).
+            hash_size (int): The size for resizing images before hashing.
+
+        Returns:
+            imagehash.ImageHash or None if error.
+        """
+        try:
+            image = Image.open(image_path)
+            image = image.resize((hash_size, hash_size),
+                                 Image.Resampling.LANCZOS)
+            image_hash = imagehash.phash(image)
+            return image_hash
+        except FileNotFoundError as e:
+            notifier.error(f"Image file not found: {image_path}", exception=e)
+            return None
+        except Exception as e:
+            notifier.error(
+                f"Error computing hash for {image_path}", exception=e)
+            return None
+
+    def compute_image_hash(self, image_path, hash_size):
+        """
+        Compute the hash of a given image with cache support.
 
         Args:
             image_path (str): The path to the image.
@@ -41,18 +80,27 @@ class SimilarityAnalysisHashProcessor:
             tuple: (image_path, imagehash.ImageHash) or (image_path, None) if error.
         """
         try:
-            # notifier.debug(f"Computing hash for: {image_path}")
-            image = Image.open(image_path)
-            image = image.resize((hash_size, hash_size),
-                                 Image.Resampling.LANCZOS)
-            image_hash = imagehash.phash(image)
+            # Get file modification time for cache key
+            file_mtime = os.path.getmtime(image_path)
+
+            # Check cache info before calling
+            cache_info_before = self._compute_image_hash_cached.cache_info()
+
+            # Compute hash (with caching)
+            image_hash = self._compute_image_hash_cached(
+                image_path, file_mtime, hash_size)
+
+            # Track cache statistics
+            cache_info_after = self._compute_image_hash_cached.cache_info()
+            if cache_info_after.hits > cache_info_before.hits:
+                self._cache_hits += 1
+            else:
+                self._cache_misses += 1
+
             return image_path, image_hash
-        except FileNotFoundError as e:
-            notifier.error(f"Image file not found: {image_path}", exception=e)
-            return image_path, None
         except Exception as e:
             notifier.error(
-                f"Error computing hash for {image_path}", exception=e)
+                f"Error accessing file {image_path}", exception=e)
             return image_path, None
 
     def parallel_process_image_hashes(self, image_paths, hash_size, max_workers=None):
@@ -75,7 +123,10 @@ class SimilarityAnalysisHashProcessor:
             dict: A dictionary of image paths and their hashes.
         """
         try:
-            # notifier.debug(f"Processes in parallel images: {image_paths}")
+            # Reset statistics for this batch
+            self._cache_hits = 0
+            self._cache_misses = 0
+
             hashes = {}
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 results = executor.map(
@@ -84,7 +135,38 @@ class SimilarityAnalysisHashProcessor:
                 )
                 for path, hash_val in results:
                     hashes[path] = hash_val
+
+            # Log cache statistics
+            total = self._cache_hits + self._cache_misses
+            if total > 0:
+                hit_rate = (self._cache_hits / total) * 100
+                notifier.debug(
+                    f"Hash cache: {self._cache_hits}/{total} hits ({hit_rate:.1f}% hit rate)"
+                )
+
             return hashes
         except Exception as e:
             notifier.error("Error processing images in parallel", exception=e)
             return {}
+
+    def get_cache_info(self):
+        """
+        Get cache information for debugging.
+
+        Returns:
+            dict: Cache statistics including hits, misses, size, and maxsize.
+        """
+        cache_info = self._compute_image_hash_cached.cache_info()
+        return {
+            'hits': cache_info.hits,
+            'misses': cache_info.misses,
+            'size': cache_info.currsize,
+            'maxsize': cache_info.maxsize
+        }
+
+    def clear_cache(self):
+        """Clear the hash cache."""
+        self._compute_image_hash_cached.cache_clear()
+        self._cache_hits = 0
+        self._cache_misses = 0
+        notifier.info("Hash cache cleared")

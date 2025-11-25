@@ -30,11 +30,12 @@ VERSION_HISTORY = {
     "1.6.0": "feat: UI ttkBootstrap migration",
     "1.7.0": "feat: add two phases (compare/review) for Similarity function",
     "1.8.0": "refactor: Extract similarity workflow to SimilarityProcessController",
-    "1.9.0": "Architecture refactoring + K-d Tree optimization implementation",
+    "1.9.0": "feat: Architecture refactoring + K-d Tree optimization implementation",
     "1.10.0": "feat: New UI design & refactor UI architecture",
     "1.11.0": "feat: add Previous comparaison with restore & rotation images functionality to review mode ",
     "1.12.0": "feat: add recursive fonctionality from selected folder (root folder)",
 }
+
 
 def get_version():
     """

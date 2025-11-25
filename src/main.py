@@ -29,6 +29,7 @@ from ttkbootstrap.constants import *
 
 from src.config.constants import APP_NAME, REQUIRED_LIBRARIES, VERSION
 from src.config.settings_manager import SettingsManager
+from src.core.similarity_analysis_hash_processor import SimilarityAnalysisHashProcessor
 from src.core.similarity_process_controller import SimilarityProcessController
 from src.ui.ui_controller import UIController
 from src.utils.app_notifier import notifier
@@ -93,6 +94,11 @@ class PhotoTwinApp:
         # INITIALIZE CORE COMPONENTS
         self.ui_controller = UIController(self.app_window, self, self.settings)
         self.file_utils = FileUtils()
+
+        # INITIALIZE PERSISTENT HASH PROCESSOR (for LRU cache persistence)
+        # This instance is shared across multiple similarity analyses to maintain cache
+        self.similarity_hash_processor = SimilarityAnalysisHashProcessor()
+        notifier.debug("Initialized persistent hash processor with LRU cache")
 
         # INITIALIZE SIMILARITY CONTROLLER (after UI controller)
         self.similarity_controller = None  # Will be initialized when needed
@@ -276,7 +282,8 @@ class PhotoTwinApp:
             threshold=self.threshold,
             hash_size=self.hash_size,
             file_utils=self.file_utils,
-            use_kdtree_optimization=similarity_frame.use_lsh_var.get()
+            use_kdtree_optimization=similarity_frame.use_lsh_var.get(),
+            hash_processor=self.similarity_hash_processor  # Pass persistent hash processor for cache persistence
         )
 
         # Inject the controller into the similarity frame for direct access
