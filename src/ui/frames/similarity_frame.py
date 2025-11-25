@@ -76,7 +76,7 @@ class SimilarityFrame(ttk.Frame):
 
         # Configure grid weights
         controls_frame.columnconfigure(1, weight=1)  # Folder section
-        controls_frame.columnconfigure(2, weight=3)  # Parameters section
+        controls_frame.columnconfigure(2, weight=2)  # Parameters section
 
         # Column 1: Folder selection
         self._setup_folder_section(controls_frame, row=1, column=1)
@@ -163,7 +163,7 @@ class SimilarityFrame(ttk.Frame):
         # K-d Tree Optimization checkbox
         self.lsh_checkbox = ttk.Checkbutton(
             parent,
-            text="Use K-d Tree Optimization ",
+            text=" Use K-d Tree Optimization  ",
             variable=self.use_lsh_var
         )
         self.lsh_checkbox.grid(

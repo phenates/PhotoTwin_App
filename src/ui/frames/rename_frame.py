@@ -64,7 +64,7 @@ class RenameFrame(ttk.Frame):
 
         # Configure grid weights
         controls_frame.columnconfigure(1, weight=1)  # Folder section
-        controls_frame.columnconfigure(2, weight=3)  # Parameters section
+        controls_frame.columnconfigure(2, weight=2)  # Parameters section
 
         # Column 1: Folder selection
         self._setup_folder_section(controls_frame, row=1, column=1)
