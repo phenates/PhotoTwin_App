@@ -39,7 +39,7 @@ class SimilarityAnalysisHashProcessor:
         self._cache_hits = 0
         self._cache_misses = 0
 
-    @lru_cache(maxsize=1000)
+    @lru_cache(maxsize=2048)
     def _compute_image_hash_cached(self, image_path, file_mtime, hash_size):
         """
         Compute the hash of a given image with caching.

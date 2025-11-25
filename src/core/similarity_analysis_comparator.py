@@ -120,12 +120,8 @@ class SimilarityAnalysisComparator(threading.Thread):
 
             # Choose algorithm based on optimization flag
             if self.use_kdtree_optimization:
-                notifier.info(
-                    "Analysis using K-d Tree optimized algorithm")
                 self._analyze_kdtree()
             else:
-                notifier.info(
-                    "Analysis using classic algorithm")
                 self._analyze_classic()
 
             self.analysis_time = time.time() - start_time
@@ -160,16 +156,14 @@ class SimilarityAnalysisComparator(threading.Thread):
         filenames = list(self.hashes.keys())
         total_images = len(filenames)
 
-        notifier.debug(
-            f"Similarity analysing (Classic comparison): {total_images} images")
-
         # Compare all pairs
         analyzed_pairs = set()
 
         for i, filename in enumerate(filenames):
             # Check if stopped
             if self._stop_event.is_set():
-                notifier.info("Worker thread stopped by user")
+                notifier.info(
+                    "Similarity Analysis comparaison worker thread stopped by user")
                 return
 
             # Check if paused
@@ -195,21 +189,6 @@ class SimilarityAnalysisComparator(threading.Thread):
             # Update progress
             if self.progress_callback:
                 self.progress_callback(i + 1, total_images)
-
-        # Calculate theoretical comparisons
-        theoretical_comparisons = (total_images * (total_images - 1)) // 2
-
-        notifier.success(
-            f"Classic analysis complete: Found {len(self.similar_pairs_found)} duplicate(s)"
-        )
-        notifier.debug(
-            f"Classic O(n²) Algorithm Performance:\n"
-            f"  - Total images: {total_images}\n"
-            f"  - Theoretical comparisons: {theoretical_comparisons:,}\n"
-            f"  - Duplicates found: {len(self.similar_pairs_found)}\n"
-            f"  - Analysis time: {self.analysis_time:.2f}s\n"
-            f"  - Time per comparison: {self.analysis_time / theoretical_comparisons * 1000:.2f}ms"
-        )
 
     def _compare_with_all_images(
         self,
@@ -303,8 +282,7 @@ class SimilarityAnalysisComparator(threading.Thread):
         filenames = list(self.hashes.keys())
         total_images = len(filenames)
 
-        notifier.debug(
-            f"K-d Tree optimization: Processing {total_images} images")
+        notifier.debug("Comparison using K-d Tree optimized algorithm")
 
         # Step 1: Build K-d Tree index
         if self._stop_event.is_set():
@@ -366,22 +344,6 @@ class SimilarityAnalysisComparator(threading.Thread):
             # Update progress
             if self.progress_callback:
                 self.progress_callback(i + 1, total_images)
-
-        # Calculate theoretical classic comparisons for comparison
-        theoretical_classic_comparisons = (
-            total_images * (total_images - 1)) // 2
-
-        notifier.success(
-            f"K-d Tree analysis complete: Found {len(self.similar_pairs_found)} duplicate(s)"
-        )
-        notifier.debug(
-            f"K-d Tree O(n log n) Algorithm Performance:\n"
-            f"  - Total images: {total_images}\n"
-            f"  - Classic O(n²) comparisons: {theoretical_classic_comparisons:,}\n"
-            f"  - Duplicates found: {len(self.similar_pairs_found)}\n"
-            f"  - Analysis time: {self.analysis_time:.2f}s\n"
-            f"  - Speedup vs Classic: ~{theoretical_classic_comparisons / (total_images * 10):.1f}x (estimated)"
-        )
 
     def _build_kdtree_index(self) -> Tuple[cKDTree, np.ndarray, List[str]]:
         """

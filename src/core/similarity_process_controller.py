@@ -91,7 +91,8 @@ class SimilarityProcessController:
         self.review_stopped = False
 
         # History tracking for "Previous" functionality
-        self.review_history = []  # List of (index, archived_image_path or None)
+        # List of (index, archived_image_path or None)
+        self.review_history = []
 
         # Pending Tkinter callbacks (for cleanup on shutdown)
         self._pending_callbacks = []
@@ -161,6 +162,12 @@ class SimilarityProcessController:
 
         try:
             notifier.info("Starting similarity process...")
+            notifier.info(
+                f"Root folder: {self.image_folder}, "
+                f"Threshold: {self.threshold}, "
+                f"Hash resolution: {self.hash_size}, "
+                f"Algo. K-d Tree: {self.use_kdtree_optimization}"
+            )
 
             # Clear any previous summary page
             self.ui_frame.clear_summary()
@@ -253,7 +260,8 @@ class SimilarityProcessController:
         """
         # Only available in review mode
         if self.state != 'reviewing':
-            notifier.warning("Previous functionality is only available during review")
+            notifier.warning(
+                "Previous functionality is only available during review")
             return
 
         # Check if there's history to go back to
@@ -292,7 +300,7 @@ class SimilarityProcessController:
         """
         # Log algorithm choice
         # algorithm_name = "K-d Tree optimized (O(n log n))" if self.use_kdtree_optimization else "Classic (O(n²))"
-        # notifier.info(f"Starting analysis with {algorithm_name} algorithm")
+        notifier.debug("Similarity Analysis (Phase 1) started...")
 
         # Step 1: Get all image paths
         image_paths = self._retrieve_image_file_paths()
@@ -306,7 +314,7 @@ class SimilarityProcessController:
         notifier.info(f"Found {total_images} images to analyze")
 
         # Step 2: Calculate hashes (at Controller level for persistent caching)
-        notifier.info("Calculating image hashes...")
+        notifier.debug("Calculating images hashes...")
         # Show status WITHOUT percentage (blocking operation)
         self.ui_frame.update_progress_status(
             "Calculating image hashes...", show_percentage=False)
@@ -322,13 +330,14 @@ class SimilarityProcessController:
         )
         self._hash_calculation_time = time.time() - hash_start_time
 
-        notifier.debug(
-            f"Hashes calculated for {len(hashes)} images in "
-            f"{self._hash_calculation_time:.2f}s "
-            f"({self._hash_calculation_time / len(hashes):.3f}s per image)"
-        )
+        # Get cache statistics
+        cache_stats = self.hash_processor.get_cache_info()
+        self._cache_hits = cache_stats['hits']
+        self._cache_misses = cache_stats['misses']
+        self._cache_size = cache_stats['size']
 
         # Step 3: Create comparator worker with pre-computed hashes
+        notifier.debug("Comparing images hashes...")
         self.analysis_worker = SimilarityAnalysisComparator(
             hashes=hashes,  # ← Pass pre-computed hashes
             threshold=self.threshold,
@@ -416,9 +425,6 @@ class SimilarityProcessController:
         to safely update the UI from the main thread.
         """
         def complete_ui():
-            notifier.debug(
-                "_on_analysis_complete: complete_ui called")
-
             # Guard clause: verify worker exists
             if not self.analysis_worker:
                 notifier.error(
@@ -445,23 +451,41 @@ class SimilarityProcessController:
             similar_pairs = self.analysis_worker.similar_pairs_found
             similar_pairs_count = len(similar_pairs)
             self._total_duplicates_found = similar_pairs_count
-            notifier.debug(f"Similar pairs found: {similar_pairs_count}")
 
             # Get analysis time from worker
             self._analysis_time = self.analysis_worker.analysis_time
 
-            # Log complete performance summary
+            # Log consolidated performance summary
             algorithm_name = (
                 "K-d Tree O(n log n)"
                 if self.use_kdtree_optimization
                 else "Classic O(n²)"
             )
             total_time = self._hash_calculation_time + self._analysis_time
+            theoretical_comparisons = (
+                self._total_images_analyzed * (self._total_images_analyzed - 1)
+            ) // 2
+
+            # Format cache info
+            cache_total = self._cache_hits + self._cache_misses
+            if cache_total > 0:
+                cache_hit_rate = (self._cache_hits / cache_total) * 100
+                cache_info = (
+                    f"Hash cache: {self._cache_hits}/{cache_total} hits "
+                    f"({cache_hit_rate:.1f}% hit rate), "
+                    f"cache size: {self._cache_size}"
+                )
+            else:
+                cache_info = "Hash cache: N/A"
+
             notifier.debug(
                 f"\n{'='*60}\n"
                 f"PERFORMANCE SUMMARY\n"
                 f"{'='*60}\n"
                 f"Algorithm: {algorithm_name}\n"
+                f"Total images: {self._total_images_analyzed}\n"
+                f"Theoretical comparisons: {theoretical_comparisons:,}\n"
+                f"{cache_info}\n"
                 f"Phase 1 - Hash Calculation: {self._hash_calculation_time:.2f}s "
                 f"({self._hash_calculation_time / total_time * 100:.1f}%)\n"
                 f"Phase 2 - Analysis/Comparison: {self._analysis_time:.2f}s "
@@ -474,24 +498,21 @@ class SimilarityProcessController:
             if similar_pairs_count == 0:
                 notifier.success("No duplicates found")
                 self.ui_frame.update_progress_status(
-                    "Search completed - No duplicates found", show_percentage=False
+                    "Analysis completed - No duplicates found", show_percentage=False
                 )
                 # Conclude the similarity process (Phase 1 only, no review needed)
                 self._conclude_process()
                 return
 
             # Show success notification with toast
-            notifier.debug(
-                f"About to show toast notification for {similar_pairs_count} duplicates")
             notifier.success(
                 f"Analysis complete: {similar_pairs_count} duplicate(s) found",
                 show_toast=True
             )
 
             # Start Phase 2: Interactive review
-            notifier.debug("Starting Phase 2: Interactive review")
+            notifier.debug("Similarity Review (Phase 2) started...")
             self._launch_review(similar_pairs)
-            notifier.debug("Phase 2 started")
 
         # Schedule UI update on main thread
         self.app_window.after(0, complete_ui)
@@ -531,15 +552,11 @@ class SimilarityProcessController:
         Args:
             similar_pairs: List of (img1, img2, similarity) tuples
         """
-        notifier.debug(
-            f"_launch_review called with {len(similar_pairs)} similar pairs")
-
         # Update status
         self.ui_frame.update_progress(
             f"Interactive review: {len(similar_pairs)} duplicate(s) to process",
             0.0
         )
-        notifier.debug("Status updated")
 
         # Store review state
         self.state = 'reviewing'  # Set state to reviewing
@@ -547,12 +564,9 @@ class SimilarityProcessController:
         self.similar_pairs = similar_pairs
         self.review_stopped = False
         self.review_history = []  # Reset history for new review session
-        notifier.debug("Review state initialized")
 
         # Show first duplicate
-        notifier.debug("About to show first duplicate")
         self._display_next_pair()
-        notifier.debug("_display_next_pair called")
 
     def _display_next_pair(self):
         """
@@ -584,7 +598,8 @@ class SimilarityProcessController:
         )
 
         # Show images and get user choice (pass root folder for relative path display)
-        choice = self.ui_frame.show_images(img1, img2, similarity, root_folder=self.image_folder)
+        choice = self.ui_frame.show_images(
+            img1, img2, similarity, root_folder=self.image_folder)
 
         # Track this step in history (for Previous functionality)
         self.review_history.append((self.review_index, choice))
@@ -607,7 +622,7 @@ class SimilarityProcessController:
         Completes the review process (Phase 2), cleans up review state,
         and concludes the entire similarity workflow.
         """
-        notifier.success("Review complete - All duplicates processed")
+        notifier.info("Review complete - All duplicates processed")
         self.ui_frame.update_progress(
             "Review complete - All duplicates have been processed",
             100.0
@@ -761,7 +776,8 @@ class SimilarityProcessController:
             'analysis_time': self._analysis_time,
             'total_time': total_time,
             'algorithm': algorithm_name,
-            'archive_folders': self._archive_folders,  # Dict {folder_path: count}
+            # Dict {folder_path: count}
+            'archive_folders': self._archive_folders,
             'root_folder': self.image_folder  # Root folder for relative path calculation
         }
 

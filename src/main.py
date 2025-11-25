@@ -98,7 +98,6 @@ class PhotoTwinApp:
         # INITIALIZE PERSISTENT HASH PROCESSOR (for LRU cache persistence)
         # This instance is shared across multiple similarity analyses to maintain cache
         self.similarity_hash_processor = SimilarityAnalysisHashProcessor()
-        notifier.debug("Initialized persistent hash processor with LRU cache")
 
         # INITIALIZE SIMILARITY CONTROLLER (after UI controller)
         self.similarity_controller = None  # Will be initialized when needed
@@ -243,6 +242,7 @@ class PhotoTwinApp:
         This method checks if all necessary libraries are installed and raises an error
         if any libraries are missing, providing instructions on how to install them.
         """
+        notifier.debug("Verifies required libraries...")
         missing_libraries = []
         for library, package in self.required_libraries.items():
             if library not in ["os", "sys", "shutil", "subprocess", "multiprocessing"]:
@@ -283,7 +283,8 @@ class PhotoTwinApp:
             hash_size=self.hash_size,
             file_utils=self.file_utils,
             use_kdtree_optimization=similarity_frame.use_lsh_var.get(),
-            hash_processor=self.similarity_hash_processor  # Pass persistent hash processor for cache persistence
+            # Pass persistent hash processor for cache persistence
+            hash_processor=self.similarity_hash_processor
         )
 
         # Inject the controller into the similarity frame for direct access
