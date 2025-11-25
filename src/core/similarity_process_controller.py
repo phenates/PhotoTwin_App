@@ -10,7 +10,7 @@ analysis and interactive review phases.
 
 import os
 import time
-from typing import Optional
+from typing import Dict, List, Optional, Tuple
 
 from src.config.constants import ARCHIVE_FOLDER_NAME, SUPPORTED_IMAGE_FORMATS
 from src.core.similarity_analysis_comparator import SimilarityAnalysisComparator
@@ -112,7 +112,7 @@ class SimilarityProcessController:
 
     # ==================== PUBLIC API ====================
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         """
         Clean up resources and cancel pending callbacks.
 
@@ -131,7 +131,7 @@ class SimilarityProcessController:
         if self.state in ('analyzing', 'reviewing'):
             self.stop()
 
-    def _schedule_callback(self, delay_ms: int, callback):
+    def _schedule_callback(self, delay_ms: int, callback) -> str:
         """
         Schedule a Tkinter callback and track it for cleanup.
 
