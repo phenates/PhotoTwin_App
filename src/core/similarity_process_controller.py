@@ -93,6 +93,9 @@ class SimilarityProcessController:
         # History tracking for "Previous" functionality
         self.review_history = []  # List of (index, archived_image_path or None)
 
+        # Pending Tkinter callbacks (for cleanup on shutdown)
+        self._pending_callbacks = []
+
         # Performance metrics
         self._hash_calculation_time = 0.0
         self._analysis_time = 0.0
@@ -104,6 +107,40 @@ class SimilarityProcessController:
         self._start_time = 0.0
 
     # ==================== PUBLIC API ====================
+
+    def cleanup(self):
+        """
+        Clean up resources and cancel pending callbacks.
+
+        Should be called when the application is closing to prevent
+        "invalid command name" errors from pending Tkinter callbacks.
+        """
+        # Cancel all pending Tkinter callbacks
+        for callback_id in self._pending_callbacks:
+            try:
+                self.app_window.after_cancel(callback_id)
+            except Exception:
+                pass  # Ignore errors if callback already executed or window destroyed
+        self._pending_callbacks.clear()
+
+        # Stop any running analysis
+        if self.state in ('analyzing', 'reviewing'):
+            self.stop()
+
+    def _schedule_callback(self, delay_ms: int, callback):
+        """
+        Schedule a Tkinter callback and track it for cleanup.
+
+        Args:
+            delay_ms: Delay in milliseconds
+            callback: Function to call
+
+        Returns:
+            Callback ID (can be used with after_cancel)
+        """
+        callback_id = self.app_window.after(delay_ms, callback)
+        self._pending_callbacks.append(callback_id)
+        return callback_id
 
     def start(self):
         """
@@ -504,12 +541,12 @@ class SimilarityProcessController:
         if choice is None:
             # Skip - continue to next
             self.review_index += 1
-            self.app_window.after(100, self._display_next_pair)
+            self._schedule_callback(100, self._display_next_pair)
         else:
             # Archive selected image
             self._move_image_to_archive(choice)
             self.review_index += 1
-            self.app_window.after(100, self._display_next_pair)
+            self._schedule_callback(100, self._display_next_pair)
 
     def _on_review_complete(self):
         """

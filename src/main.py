@@ -331,6 +331,20 @@ class PhotoTwinApp:
         else:
             notifier.debug("No active similarity process to stop")
 
+    def close_app(self):
+        """
+        Clean up resources and close the application.
+
+        Called when the user closes the window. Ensures proper cleanup
+        of background processes and pending callbacks.
+        """
+        # Clean up similarity controller (cancel pending callbacks)
+        if hasattr(self, 'similarity_controller') and self.similarity_controller:
+            self.similarity_controller.cleanup()
+
+        # Destroy the window
+        self.app_window.destroy()
+
 
 def main():
     """
