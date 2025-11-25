@@ -13,7 +13,9 @@
       "Bash(python:*)",
       "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/core/similarity_process_controller.py)",
       "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/core/image_renamer.py)",
-      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/ui/frames/rename_frame.py)"
+      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/ui/frames/rename_frame.py)",
+      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/ui/sections/folder_selection_section.py)",
+      "Bash(\"E:\\4_IT\\40_IT-Projets\\PhotoTwin_App\\venv\\Scripts\\python.exe\" -m py_compile src/ui/sections/__init__.py)"
     ],
     "deny": [],
     "ask": []

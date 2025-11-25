@@ -9,7 +9,7 @@ Frame for the similarity detection functionality.
 import os
 import subprocess
 import sys
-from tkinter import BooleanVar, filedialog
+from tkinter import BooleanVar
 
 import ttkbootstrap as ttk
 from PIL import Image, ImageTk
@@ -19,8 +19,8 @@ from ttkbootstrap.validation import *
 
 from src.utils.app_notifier import notifier
 from src.utils.metadata_viewer import MetadataViewer
-
-from src.config.constants import SUPPORTED_IMAGE_FORMATS, ARCHIVE_FOLDER_NAME
+from src.ui.sections import FolderSelectionSection
+from src.config.constants import ARCHIVE_FOLDER_NAME
 
 
 class SimilarityFrame(ttk.Frame):
@@ -48,6 +48,9 @@ class SimilarityFrame(ttk.Frame):
 
         # Process controller (will be injected by MainApp after creation)
         self.process_controller = None
+
+        # Folder selection section (will be initialized in _setup_ui)
+        self.folder_section = None
 
         # Current image state
         self.current_image_path1 = ""
@@ -97,50 +100,23 @@ class SimilarityFrame(ttk.Frame):
 
     def _setup_folder_section(self, parent, row, column):
         """Creates folder selection section with stats display."""
-        section = ttk.Labelframe(parent, text=" Root Folder: ")
-        section.grid(row=row, column=column, padx=5, pady=5, sticky='nsew')
-        section.columnconfigure(1, weight=1)
-
-        # Button
-        select_btn = ttk.Button(
-            section,
-            text="Select Root Folder",
-            bootstyle="primary",
-            command=self.select_folder
+        self.folder_section = FolderSelectionSection(
+            parent=parent,
+            app_controller=self.app_controller,
+            on_folder_selected=self._on_folder_selected,
+            process_controller=self.process_controller
         )
-        ToolTip(
-            select_btn,
-            text="Select the root folder containing images to analyze (searches recursively)",
-            bootstyle="info"
-        )
-        select_btn.grid(row=1, column=1, pady=5, padx=5)
+        self.folder_section.create(row=row, column=column)
 
-        # Path label
-        self.folder_path_label = ttk.Label(
-            section,
-            text="No folder selected",
-            wraplength=450
-        )
-        self.folder_path_label.grid(
-            row=2, column=1, padx=5, pady=(0, 5))
+    def _on_folder_selected(self, folder_path):
+        """
+        Callback when a folder is selected.
 
-        # Stats container (initially hidden)
-        self.stats_frame = ttk.Frame(section)
-        self.stats_frame.grid(row=3, column=1, padx=5, pady=(0, 5))
-        self.stats_frame.grid_remove()  # Hide initially
-
-        # Stats labels (using icons + text in columns)
-        self.subfolders_label = ttk.Label(
-            self.stats_frame,
-            text="📁 Subfolders: 0"
-        )
-        self.subfolders_label.grid(row=1, column=1, padx=(0, 10))
-
-        self.images_label = ttk.Label(
-            self.stats_frame,
-            text="📷 Images: 0"
-        )
-        self.images_label.grid(row=1, column=2, padx=(0, 10))
+        Args:
+            folder_path: Path to the selected folder
+        """
+        # Enable start button
+        self.start_button.config(state='normal')
 
     def _setup_parameters_section(self, parent, row, column):
         """Creates parameters and actions section."""
@@ -542,69 +518,6 @@ class SimilarityFrame(ttk.Frame):
         window.bind('<r>', lambda _: self.rotate_images())
         window.bind('<R>', lambda _: self.rotate_images())
 
-    def select_folder(self):
-        """Opens dialog to select folder containing images and displays stats."""
-        try:
-            initial_dir = self.app_controller.image_folder if self.app_controller.image_folder else None
-            self.app_controller.image_folder = filedialog.askdirectory(
-                initialdir=initial_dir)
-            if self.app_controller.image_folder:
-                # Update path label
-                self.folder_path_label.config(
-                    text=f"📂 {self.app_controller.image_folder}"
-                )
-
-                # Calculate and display folder statistics
-                self._update_folder_stats()
-
-                self.start_button.config(state='normal')
-        except Exception as e:
-            notifier.error("Failed to select folder", exception=e)
-
-    def _update_folder_stats(self):
-        """Calculate and display folder statistics (subfolders and images count)."""
-        try:
-            # We need a temporary controller instance to calculate stats
-            # Use process_controller if available, otherwise calculate directly
-            if self.process_controller:
-                stats = self.process_controller.get_folder_stats()
-            else:
-                # Fallback: calculate stats directly (simplified version)
-                subfolders = set()
-                images_count = 0
-
-                for root, dirs, files in os.walk(self.app_controller.image_folder):
-                    # Skip archive folders
-                    dirs[:] = [d for d in dirs if d != ARCHIVE_FOLDER_NAME]
-
-                    # Count subdirectories
-                    for d in dirs:
-                        subfolders.add(os.path.join(root, d))
-
-                    # Count images
-                    for f in files:
-                        if f.lower().endswith(SUPPORTED_IMAGE_FORMATS):
-                            images_count += 1
-
-                stats = {
-                    'subfolders_count': len(subfolders),
-                    'images_count': images_count
-                }
-
-            # Update stats labels
-            self.subfolders_label.config(
-                text=f"📁 Subfolders: {stats['subfolders_count']}"
-            )
-            self.images_label.config(
-                text=f"📷 Images: {stats['images_count']}"
-            )
-
-            # Show stats frame
-            self.stats_frame.grid()
-
-        except Exception as e:
-            notifier.error(
-                "Failed to calculate folder statistics", exception=e)
 
     def update_progress_status(self, text: str, show_percentage: bool = True):
         """
@@ -1017,9 +930,7 @@ class SimilarityFrame(ttk.Frame):
         self.clear_summary()
 
         # Restore folder path and stats if available
-        if self.app_controller.image_folder:
-            self.folder_path_label.config(
-                text=f"📂 {self.app_controller.image_folder}"
-            )
-            self._update_folder_stats()
-            self.start_button.config(state='normal')
+        if self.folder_section:
+            self.folder_section.restore_folder_display()
+            if self.app_controller.image_folder:
+                self.start_button.config(state='normal')
