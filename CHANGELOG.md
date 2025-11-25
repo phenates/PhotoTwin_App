@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.11.0] - 2025-11-25
+
+### feat
+- feat: add Previous comparaison with restore & rotation images functionality to review mode 
+
 ## [1.10.0] - 2025-11-25
 
 ### feat

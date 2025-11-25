@@ -11,8 +11,8 @@ Format: MAJOR.MINOR.PATCH
 - PATCH: Bug fixes, small improvements
 """
 
-__version__ = "1.10.0"
-__version_info__ = (1, 10, 0)
+__version__ = "1.11.0"
+__version_info__ = (1, 11, 0)
 
 # Version history
 VERSION_HISTORY = {
@@ -32,6 +32,7 @@ VERSION_HISTORY = {
     "1.8.0": "refactor: Extract similarity workflow to SimilarityProcessController",
     "1.9.0": "Architecture refactoring + K-d Tree optimization implementation",
     "1.10.0": "feat: New UI design & refactor UI architecture",
+    "1.11.0": "feat: add Previous comparaison with restore & rotation images functionality to review mode ",
 }
 
 def get_version():
