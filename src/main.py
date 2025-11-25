@@ -156,7 +156,10 @@ class PhotoTwinApp:
         """
         For development: tries to load icon from assets folder.
         For PyInstaller packages: uses the embedded icon from the executable.
+
+        Windows note: .ico files provide better taskbar/title bar support than .png
         """
+
         try:
             # For Windows .exe package, use icon embedded by PyInstaller
             if getattr(sys, 'frozen', False):
@@ -165,15 +168,23 @@ class PhotoTwinApp:
                     "Loaded window icon from PyInstaller executable")
             else:
                 # Development mode: load icon from assets
-                icon_path = "assets/icons/icon-32.png"
-                if os.path.exists(icon_path):
-                    icon = PhotoImage(file=icon_path)
-                    self.app_window.iconphoto(True, icon)
-                    notifier.debug(f"Loaded window icon from {icon_path}")
+                # Try .ico first (better Windows support), fallback to .png
+                ico_path = "assets/icons/PhotoTwin_logo-icon-32.ico"
+                png_path = "assets/icons/PhotoTwin_logo-icon-64.png"
+
+                if os.path.exists(ico_path):
+                    self.app_window.iconbitmap(ico_path)
+                    notifier.debug(f"Loaded window icon from {ico_path}")
+                elif os.path.exists(png_path):
+                    # Keep reference to prevent garbage collection
+                    self.window_icon = PhotoImage(file=png_path)
+                    self.app_window.iconphoto(True, self.window_icon)
+                    notifier.debug(f"Loaded window icon from {png_path}")
                 else:
-                    notifier.debug("No icon file found, using default")
-        except Exception:
-            notifier.warning("Failed to set window icon")
+                    notifier.debug(
+                        "No icon file found (tried .ico and .png), using default")
+        except Exception as e:
+            notifier.warning(f"Failed to set window icon: {e}")
 
         # Make window resizable
         self.app_window.resizable(True, True)

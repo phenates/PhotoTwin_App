@@ -97,9 +97,9 @@ class UIController:
 
         # Title fonts (for headers)
         style.configure('Title.TLabel', font=(
-            'Helvetica', base_font_size + 8, 'bold'))
+            'Helvetica', base_font_size + 12, 'bold'))
         style.configure('Subtitle.TLabel', font=(
-            'Helvetica', base_font_size + 2, 'bold'))
+            'Helvetica', base_font_size + 4, 'bold'))
 
     def setup_ui(self):
         """Sets up the main user interface."""

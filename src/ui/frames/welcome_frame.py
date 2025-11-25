@@ -7,11 +7,13 @@ Dashboard and help/description frame for the PhotoTwin application.
 """
 
 import os
+import platform
+import tkinter as tk
 
 import markdown
 import ttkbootstrap as ttk
-from ttkbootstrap.constants import *
 from tkinterweb import HtmlFrame
+from ttkbootstrap.constants import *
 
 from src.config.constants import VERSION
 
@@ -73,13 +75,24 @@ class WelcomeFrame(ttk.Frame):
         dashboard_frame.columnconfigure(2, weight=1)
         dashboard_frame.columnconfigure(3, weight=1)
 
-        # Welcome title
-        # app_version = self.controller.settings.version if self.controller.settings else "v..."
-        title_label = ttk.Label(
-            dashboard_frame,
-            text=f"! Welcome to PhotoTwin {VERSION} !",
-            style="Title.TLabel"
-        )
+        # Welcome title with icon
+        try:
+            self.icon = tk.PhotoImage(
+                file="assets/icons/PhotoTwin_logo-icon-64.png")
+            title_label = ttk.Label(
+                dashboard_frame,
+                text=f"  Welcome to PhotoTwin - {VERSION}",
+                style="Title.TLabel",
+                image=self.icon,
+                compound="top"
+            )
+        except tk.TclError:
+            # Fallback if image not found
+            title_label = ttk.Label(
+                dashboard_frame,
+                text=f"📷 Welcome to PhotoTwin - {VERSION}",
+                style="Title.TLabel"
+            )
         title_label.grid(row=1, column=1, columnspan=3, pady=(0, 15))
 
         # Stats cards (placeholders for future implementation)
@@ -164,7 +177,7 @@ class WelcomeFrame(ttk.Frame):
         # HtmlFrame for rendering Markdown as HTML
         self.html_frame = HtmlFrame(
             help_frame,
-            messages_enabled=False,
+            messages_enabled=False
         )
         self.html_frame.grid(row=1, column=1, sticky='nsew')
 
@@ -384,7 +397,8 @@ Click "Open in Browser" to view them with proper rendering.
 </html>"""
 
             # Create temp directory in user folder
-            temp_dir = os.path.join(os.path.expanduser('~'), '.phototwin', 'temp')
+            temp_dir = os.path.join(
+                os.path.expanduser('~'), '.phototwin', 'temp')
             os.makedirs(temp_dir, exist_ok=True)
 
             # Write HTML file
@@ -393,7 +407,6 @@ Click "Open in Browser" to view them with proper rendering.
                 f.write(html_content)
 
             # Open HTML in default browser
-            import platform
             if platform.system() == 'Windows':
                 os.startfile(temp_html_path)
             else:
@@ -502,7 +515,7 @@ Click "Open in Browser" to view them with proper rendering.
     <style>
         body {{
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-            font-size: {current_font_size}px;
+            font-size: {current_font_size + 5}px;
             line-height: 1.6;
             color: {colors['text']};
             background-color: {colors['bg']};
