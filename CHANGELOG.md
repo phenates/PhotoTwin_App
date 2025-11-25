@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.12.0] - 2025-11-25
+
+### feat
+- feat: add recursive fonctionality from selected folder (root folder)
+
 ## [1.11.0] - 2025-11-25
 
 ### feat
