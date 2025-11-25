@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.0] - 2025-11-25
+
+### feat
+- feat: New UI design & refactor UI architecture
+
 ## [1.9.0] - 2025-11-23
 
 feat: Architecture refactoring + K-d Tree optimization (O(n log n))
