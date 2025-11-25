@@ -196,7 +196,7 @@ class WelcomeFrame(ttk.Frame):
 
 PhotoTwin is a powerful image management tool with the following features:
 
-## 🔍 Similarity Detection
+## 🔍 ✎ Similarity Detection
 
 - Find duplicate or similar images in your photo collection
 - Advanced perceptual hashing algorithm for accurate detection

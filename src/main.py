@@ -27,9 +27,11 @@ from tkinter import PhotoImage
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 
+import src.config.constants as constants
 from src.config.constants import APP_NAME, REQUIRED_LIBRARIES, VERSION
 from src.config.settings_manager import SettingsManager
-from src.core.similarity_analysis_hash_processor import SimilarityAnalysisHashProcessor
+from src.core.similarity_analysis_hash_processor import \
+    SimilarityAnalysisHashProcessor
 from src.core.similarity_process_controller import SimilarityProcessController
 from src.ui.ui_controller import UIController
 from src.utils.app_notifier import notifier
@@ -73,8 +75,9 @@ class PhotoTwinApp:
         # WINDOW REFERENCE
         self.app_window = app_window
 
-        # LOAD USER PREFERENCES (single loading point)
+        # Load settings & constants (single loading point)
         self.settings = SettingsManager.load()
+        self.constants = constants
 
         # INITIALIZE APPLICATION STATE
         # From preferences

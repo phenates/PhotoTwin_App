@@ -57,10 +57,10 @@ class SettingsFrame(ttk.Frame):
        # Row 1: Apparence section
         self._setup_appearance_section(self)
 
-        # Row 1: Default Path section
-        self._setup_paths_section(self)
+        # Row 2: Default Path section
+        # self._setup_paths_section(self)
 
-        # Row 1: Buttons section
+        # Row 3: Buttons section
         self._setup_actions_section(self)
 
     def _setup_appearance_section(self, parent):
